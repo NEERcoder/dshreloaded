@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { RouterProvider, useLocation } from "./lib/router";
 import { CursorProvider } from "./context/CursorContext";
 import { AuthProvider } from "./context/AuthContext";
@@ -50,6 +50,10 @@ import TeamPage from "./pages/TeamPage";
 import TermsPage from "./pages/TermsPage";
 import PrivacyPolicyPage from "./pages/PrivacyPolicyPage";
 import SettingsPage from "./pages/SettingsPage";
+// Heavy (templates + print) and student-only, so it loads on demand.
+const ResumesPage = lazy(() => import("./pages/ResumesPage"));
+const InternshipApplyPage = lazy(() => import("./pages/InternshipApplyPage"));
+const MyApplicationsPage = lazy(() => import("./pages/MyApplicationsPage"));
 
 /**
  * The homepage feed. It is the shell's content whenever no section is picked,
@@ -128,6 +132,26 @@ function RouteContent({ path }: { path: string }) {
   else if (path === "/terms" || path === "/terms-and-conditions") page = <TermsPage />;
   else if (path === "/privacy" || path === "/privacy-policy") page = <PrivacyPolicyPage />;
   else if (path === "/settings") page = <SettingsPage />;
+  // Resume Builder / External Resume management — reached from the Internships section.
+  else if (path.startsWith("/apply/")) {
+    // Apply with JAVLIN: only internships an admin set to that mode ever link here.
+    const id = path.replace("/apply/", "").replace(/\/$/, "");
+    page = (
+      <Suspense fallback={null}>
+        <InternshipApplyPage key={id} internshipId={id} />
+      </Suspense>
+    );
+  } else if (path === "/applications") {
+    page = (
+      <Suspense fallback={null}>
+        <MyApplicationsPage />
+      </Suspense>
+    );
+  } else if (path === "/resumes") page = (
+    <Suspense fallback={null}>
+      <ResumesPage />
+    </Suspense>
+  );
   else page = <HomeFeed />;
 
   return <>{page}</>;

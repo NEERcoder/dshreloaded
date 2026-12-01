@@ -1,0 +1,88 @@
+/*
+ * JAVLIN resume templates. This one stylesheet drives BOTH the on-screen preview
+ * and the print/PDF iframe (it is imported with ?raw into the iframe), so what the
+ * student previews is what the PDF contains.
+ *
+ * ATS notes: real text only, one reading order, no tables for layout, no images,
+ * standard section names. Colour is decoration — the document is fully legible
+ * in black on white.
+ *
+ * A4 = 210 × 297 mm. In print the page margin comes from @page; on screen the
+ * same margin is drawn as padding on .rs-sheet.
+ */
+.rs-doc {
+  --rs-navy: #071a33;
+  --rs-blue: #1769ff;
+  --rs-soft: #e6eeff;
+  --rs-gray: #475569;
+  --rs-line: #d5deea;
+  --rs-orange: #ff7a30;
+  box-sizing: border-box;
+  color: #0f1b2d;
+  font-family: Inter, "Helvetica Neue", Arial, "Segoe UI", sans-serif;
+  font-size: 10pt;
+  line-height: 1.42;
+  text-align: left;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.rs-doc *, .rs-doc *::before, .rs-doc *::after { box-sizing: border-box; }
+.rs-doc h1, .rs-doc h2, .rs-doc h3, .rs-doc p, .rs-doc ul { margin: 0; padding: 0; }
+.rs-doc a { color: inherit; text-decoration: none; }
+.rs-doc ul { list-style: none; }
+
+/* ----- shared pieces ----- */
+.rs-contact { display: flex; flex-wrap: wrap; gap: 2px 14px; font-size: 9pt; color: var(--rs-gray); }
+.rs-section { margin-top: 13px; }
+.rs-section__title { break-after: avoid; page-break-after: avoid; }
+.rs-entry { break-inside: avoid; page-break-inside: avoid; margin-top: 8px; }
+.rs-entry:first-of-type { margin-top: 6px; }
+.rs-row { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.rs-row__main { font-weight: 700; min-width: 0; overflow-wrap: anywhere; }
+.rs-row__when { flex: none; font-size: 9pt; color: var(--rs-gray); white-space: nowrap; }
+.rs-sub { color: var(--rs-gray); font-size: 9.5pt; overflow-wrap: anywhere; }
+.rs-body { margin-top: 3px; overflow-wrap: anywhere; }
+.rs-body p + p { margin-top: 2px; }
+.rs-bullets li { position: relative; padding-left: 12px; margin-top: 1.5px; overflow-wrap: anywhere; }
+.rs-bullets li::before { content: "•"; position: absolute; left: 1px; }
+.rs-link { color: var(--rs-blue); overflow-wrap: anywhere; }
+.rs-skillrow { margin-top: 3px; overflow-wrap: anywhere; }
+.rs-skillrow b { font-weight: 700; }
+
+/* ----- Template 1: Minimal ----- */
+.rs-minimal .rs-name { font-size: 22pt; font-weight: 800; letter-spacing: -0.01em; color: var(--rs-navy); line-height: 1.1; }
+.rs-minimal .rs-headline { margin-top: 3px; font-size: 10.5pt; color: var(--rs-gray); }
+.rs-minimal .rs-contact { margin-top: 6px; }
+.rs-minimal .rs-head { padding-bottom: 9px; border-bottom: 1.5px solid var(--rs-navy); }
+.rs-minimal .rs-section__title {
+  font-size: 9.5pt; font-weight: 800; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--rs-navy); padding-bottom: 2px; border-bottom: 0.75px solid var(--rs-line);
+}
+
+/* ----- Template 2: Modern ----- */
+.rs-modern .rs-head {
+  background: var(--rs-navy); color: #fff; border-radius: 6px; padding: 16px 18px 14px;
+  border-bottom: 3px solid var(--rs-orange);
+}
+.rs-modern .rs-name { font-family: "Playfair Display", Georgia, "Times New Roman", serif; font-size: 24pt; font-weight: 700; line-height: 1.1; }
+.rs-modern .rs-headline { margin-top: 4px; font-size: 10.5pt; color: #c9d8f5; }
+.rs-modern .rs-contact { margin-top: 8px; color: #dbe6fb; }
+.rs-modern .rs-section__title {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 10pt; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--rs-blue);
+}
+.rs-modern .rs-section__title::before { content: ""; width: 4px; height: 12px; border-radius: 2px; background: var(--rs-orange); flex: none; }
+.rs-modern .rs-section__title::after { content: ""; flex: 1; height: 0.75px; background: var(--rs-line); }
+.rs-modern .rs-row__main { color: var(--rs-navy); }
+.rs-modern .rs-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.rs-modern .rs-chip { background: var(--rs-soft); color: var(--rs-navy); border-radius: 999px; padding: 1px 9px; font-size: 9pt; font-weight: 600; }
+.rs-modern .rs-chipgroup { margin-top: 5px; }
+.rs-modern .rs-chipgroup > b { font-size: 8.5pt; text-transform: uppercase; letter-spacing: 0.06em; color: var(--rs-gray); }
+
+/* ----- on-screen sheet (the preview only; print uses @page) ----- */
+.rs-sheet {
+  width: 210mm; min-height: 297mm; padding: 12mm 14mm; background: #fff;
+  box-shadow: 0 1px 3px rgba(7, 26, 51, 0.12), 0 12px 32px rgba(7, 26, 51, 0.1);
+  transform-origin: top left;
+}
+.rs-empty { color: #94a3b8; font-style: italic; }
