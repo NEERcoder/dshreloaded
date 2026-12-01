@@ -124,6 +124,8 @@ export type OpportunityRecord = {
   duration: string | null;
   deadline: string | null;
   applicationUrl: string | null;
+  /** Internships only. Absent/unknown means "external" (the behaviour that existed before dual mode). */
+  applicationMode?: "external" | "javlin";
   imageUrl: string | null;
   status: "draft" | "published" | "closed" | "archived";
   featured: boolean;

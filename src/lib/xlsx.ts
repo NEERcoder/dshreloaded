@@ -28,9 +28,9 @@ function crc32(bytes: Uint8Array): number {
   return (crc ^ 0xffffffff) >>> 0;
 }
 
-type ZipEntry = { name: string; data: Uint8Array };
+export type ZipEntry = { name: string; data: Uint8Array };
 
-function encodeText(value: string): Uint8Array {
+export function encodeText(value: string): Uint8Array {
   return new TextEncoder().encode(value);
 }
 
@@ -46,7 +46,7 @@ function uint32(value: number): number[] {
 const DOS_TIME = 0;
 const DOS_DATE = 0x21; // 1980-01-01, the epoch DOS expects
 
-function buildZip(entries: ZipEntry[]): Uint8Array {
+export function buildZip(entries: ZipEntry[]): Uint8Array {
   const chunks: Uint8Array[] = [];
   const central: Uint8Array[] = [];
   let offset = 0;
@@ -187,7 +187,8 @@ function sheetXml(spec: SheetSpec): string {
   ].join("");
 }
 
-export function buildWorkbook(sheets: SheetSpec[]): Blob {
+/** The raw `.xlsx` bytes. `buildWorkbook` wraps these in a Blob; the application ZIP export embeds them. */
+export function buildWorkbookBytes(sheets: SheetSpec[]): Uint8Array {
   const entries: ZipEntry[] = [];
   const push = (name: string, text: string) => entries.push({ name, data: encodeText(text) });
 
@@ -262,8 +263,11 @@ export function buildWorkbook(sheets: SheetSpec[]): Blob {
 
   sheets.forEach((sheet, index) => push(`xl/worksheets/sheet${index + 1}.xml`, sheetXml(sheet)));
 
-  const zip = buildZip(entries);
-  return new Blob([zip as unknown as BlobPart], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+  return buildZip(entries);
+}
+
+export function buildWorkbook(sheets: SheetSpec[]): Blob {
+  return new Blob([buildWorkbookBytes(sheets) as unknown as BlobPart], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
 }
 
 /** `YYYY-MM-DD` in Indian Standard Time, which is how a deadline is read. */

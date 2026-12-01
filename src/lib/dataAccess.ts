@@ -1,3 +1,4 @@
+import { validateCompanyUrl } from "./applications/mode";
 import { supabase, isSupabaseConfigured } from "./supabase";
 import { sanitizeExternalUrl } from "./urlSafety";
 import { deadlineInstant } from "./deadline";
@@ -338,6 +339,8 @@ const mapOpportunity = (row: Record<string, unknown>): OpportunityRecord => ({
   duration: row.duration ? String(row.duration) : null,
   deadline: row.deadline ? String(row.deadline) : null,
   applicationUrl: row.application_url ? String(row.application_url) : null,
+  // Migration 034. A project without it simply has no column: everything is external.
+  applicationMode: row.application_mode === "javlin" ? "javlin" : "external",
   imageUrl: row.image_url ? String(row.image_url) : null,
   status: (row.status as OpportunityRecord["status"]) ?? "draft",
   featured: Boolean(row.featured),
@@ -985,6 +988,8 @@ export async function saveOpportunity(input: OpportunityInput, id?: string): Pro
       duration: input.duration,
       deadline: derivedDate,
       application_url: input.applicationUrl,
+      // Migration 034. Only internships may be javlin; everything else is forced external.
+      application_mode: input.category === "internship" && input.applicationMode === "javlin" ? "javlin" : "external",
       image_url: input.imageUrl,
       status: input.status,
       featured: input.featured,
@@ -1023,6 +1028,8 @@ export async function saveOpportunity(input: OpportunityInput, id?: string): Pro
       // Migration 016. Same retry contract: an unapplied migration must never
       // break opportunity creation.
       "stream",
+      // Migration 034 — see the guard below: JAVLIN mode is NEVER silently dropped.
+      "application_mode",
     ];
     const corePayload = Object.fromEntries(
       Object.entries(payload).filter(([key]) => !extendedKeys.includes(key))
@@ -1033,8 +1040,22 @@ export async function saveOpportunity(input: OpportunityInput, id?: string): Pro
         ? await client.from("opportunities").update(body).eq("id", id).select("*").single()
         : await client.from("opportunities").insert(body).select("*").single();
 
+    // Defence in depth for the admin form: an external internship must carry a valid
+    // https URL (the database trigger in 034 enforces the same rule).
+    if (input.category === "internship" && payload.application_mode === "external") {
+      const checked = validateCompanyUrl(input.applicationUrl);
+      if (!checked.ok) return failure(null, new Error(checked.message));
+    }
+
     let result = await write(payload);
     if (result.error && /could not find the .*column|PGRST204/i.test(result.error.message)) {
+      // A write that asked for JAVLIN mode must not "succeed" as an external internship
+      // just because migration 034 is missing. Refuse, loudly.
+      if (payload.application_mode === "javlin") {
+        return failure(null, new Error(
+          "Apply with JAVLIN needs the application database migrations (034–038) to be run first. Nothing was saved."
+        ));
+      }
       result = await write(corePayload);
     }
     if (result.error) return failure(null, result.error);
