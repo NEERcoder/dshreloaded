@@ -134,7 +134,7 @@ export default function ResumesPage() {
 
   const shell = (children: React.ReactNode, title = "My resumes | JAVLIN") => (
     <PageShell title={title} description="Build a JAVLIN resume or add an existing one, then apply to internships faster." backgroundPreset="opportunities">
-      <div className="container-px mx-auto max-w-5xl py-6 sm:py-10">
+      <div className="container-px mx-auto max-w-6xl py-5 sm:py-8">
         <Link href="/opportunities/internships" className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider text-brand-blue hover:underline">
           <Icon name="arrow-left" className="h-4 w-4" /> Internships
         </Link>

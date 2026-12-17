@@ -49,12 +49,12 @@ export default function MobileMenu({ open, onClose }: MobileMenuProps) {
         onClick={onClose}
       />
       <div
-        className={`absolute top-0 left-0 flex h-full w-[82%] max-w-sm flex-col bg-white/90 backdrop-blur-xl shadow-lift border-r border-white/70 transition-transform duration-300 ${
+        className={`absolute top-0 left-0 flex h-full w-[86%] max-w-[320px] flex-col border-r border-surface-border bg-white shadow-lift transition-transform duration-300 ${
           open ? "translate-x-0" : "-translate-x-full"
         }`}
         style={{ transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1)" }}
       >
-        <div className="flex shrink-0 items-center justify-between h-16 px-5 border-b border-surface-border">
+        <div className="flex h-14 shrink-0 items-center justify-between border-b border-surface-border px-4">
           <BrandMark className="h-8 w-auto" />
           <button
             ref={closeButtonRef}

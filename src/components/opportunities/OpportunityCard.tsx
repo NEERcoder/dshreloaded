@@ -52,7 +52,7 @@ export default function OpportunityCard({ item }: { item: OpportunityRecord }) {
     <TiltCard className="h-full">
       <article
         data-cursor="view"
-        className="card card-interactive h-full flex flex-col overflow-hidden bg-white"
+        className="card card-interactive h-full flex flex-col overflow-hidden border-surface-border bg-white"
       >
         {/* Poster */}
         {item.imageUrl ? (
@@ -61,7 +61,7 @@ export default function OpportunityCard({ item }: { item: OpportunityRecord }) {
           </Link>
         ) : null}
 
-        <div className="p-4 flex flex-col flex-1 justify-between sm:p-6">
+        <div className="flex flex-1 flex-col justify-between p-4 sm:p-5">
           <div>
             <div className="flex items-center justify-between gap-2">
               <span className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wider ${CATEGORY_BADGE[item.category] ?? "bg-surface-soft text-ink-600"}`}>
@@ -83,15 +83,15 @@ export default function OpportunityCard({ item }: { item: OpportunityRecord }) {
                 )}
               </div>
             </div>
-            {/* The title is the primary target, so it keeps a 44px box at every
-                width — a one-line title on desktop used to collapse to ~28px. */}
+            <p className="mt-3 text-[12px] font-bold uppercase tracking-[0.08em] text-ink-500">
+              {item.organization}
+            </p>
             <Link
               href={href}
-              className="card-title mt-1 flex min-h-[44px] items-center text-left text-ink-900 hover:text-brand-blue transition-colors w-full line-clamp-2 sm:mt-2 sm:text-lg"
+              className="mt-1 block min-h-[42px] w-full line-clamp-2 text-[16px] font-extrabold leading-[1.35] text-ink-900 transition-colors hover:text-brand-blue"
             >
               {item.title}
             </Link>
-            <p className="mt-1 truncate text-sm font-semibold text-ink-600">{item.organization}</p>
 
             {/* What a student scans for. The description, eligibility and everything
                 else live on the detail view — a feed of prose cards is not skimmable,
@@ -99,12 +99,12 @@ export default function OpportunityCard({ item }: { item: OpportunityRecord }) {
                 own text, never a guess, and each token is read by its icon (the same
                 icon set the detail page already uses for these fields). */}
             {facts.length > 0 && (
-              <ul className="mt-2.5 flex flex-wrap gap-1.5">
+              <ul className="mt-3 grid grid-cols-2 gap-1.5">
                 {facts.map((fact) =>
                   fact.tone ? (
                     <RewardPill key={fact.key} as="li" tone={fact.tone} value={fact.value} />
                   ) : (
-                    <li key={fact.key} className="fact-token">
+                    <li key={fact.key} className="fact-token min-w-0">
                       <Icon name={fact.icon} className="h-3.5 w-3.5 shrink-0" />
                       <span className="min-w-0 truncate">{fact.value}</span>
                     </li>

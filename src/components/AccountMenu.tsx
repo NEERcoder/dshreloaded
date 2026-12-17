@@ -93,7 +93,7 @@ export default function AccountMenu({ className = "" }: { className?: string }) 
       {open && (
         <div
           role="menu"
-          className="glass-card glass-edge absolute right-0 top-[calc(100%+0.5rem)] z-50 w-64 p-1.5 shadow-lift"
+          className="glass-card glass-edge absolute right-0 top-[calc(100%+0.5rem)] z-50 w-[280px] max-w-[calc(100vw-20px)] rounded-xl p-1.5 shadow-lift"
         >
           {user ? (
             <>

@@ -10,7 +10,7 @@ export default function OpportunityDetailPage({ opportunityId }: { opportunityId
       description="Full details, eligibility and application link for this verified opportunity."
       backgroundPreset="opportunities"
     >
-      <div className="container-px max-w-4xl mx-auto py-6 sm:py-8">
+      <div className="container-px max-w-[62rem] mx-auto py-5 sm:py-7">
         <Link
           href="/opportunities"
           className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider text-brand-blue hover:underline"

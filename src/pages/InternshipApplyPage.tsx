@@ -108,7 +108,7 @@ export default function InternshipApplyPage({ internshipId }: { internshipId: st
 
   const shell = (body: React.ReactNode) => (
     <PageShell title={`Apply${form ? ` · ${form.internship.title}` : ""} | JAVLIN`} description="Apply to this internship with JAVLIN." backgroundPreset="opportunities">
-      <div className="container-px mx-auto max-w-2xl py-6 sm:py-10">
+      <div className="container-px mx-auto max-w-[46rem] py-5 sm:py-8">
         <Link href={`/opportunities/${internshipId}`} className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider text-brand-blue hover:underline">
           <Icon name="arrow-left" className="h-4 w-4" /> Internship details
         </Link>

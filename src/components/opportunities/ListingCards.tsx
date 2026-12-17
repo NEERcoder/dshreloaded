@@ -195,9 +195,12 @@ export function WideListingCard({ item }: { item: OpportunityRecord }) {
         </Panel>
       )}
 
-      <Panel title="About">
-        <p className="line-clamp-4 text-[12px] leading-relaxed text-ink-600">{item.description}</p>
-      </Panel>
+      <Link
+        href={href}
+        className="hidden text-[12px] font-bold text-brand-blue hover:underline lg:self-end xl:block"
+      >
+        View details
+      </Link>
     </article>
   );
 }

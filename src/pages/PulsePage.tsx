@@ -112,7 +112,7 @@ export default function PulsePage() {
     >
       <section className="feed-band container-px pb-8 pt-3 sm:pt-4">
         <h1 className="sr-only">Pulse — campus news</h1>
-        <div className="mb-5 flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-surface-border pb-3">
+        <div className="mb-4 flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-surface-border pb-3">
           <div className="flex min-w-0 flex-wrap items-center gap-2" role="group" aria-label="News topics">
             {topicOptions.length > 1 && (
               <>

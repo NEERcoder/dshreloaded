@@ -14,7 +14,7 @@ type AuthFrameProps = {
 export default function AuthFrame({ lead, children }: AuthFrameProps) {
   return (
     <section className="flex min-h-[calc(100dvh-4rem)] items-center px-4 py-6 sm:min-h-[calc(100dvh-5rem)]">
-      <div className="mx-auto w-full max-w-[24rem] rounded-xl border border-surface-border bg-white p-5 shadow-card sm:p-6">
+      <div className="mx-auto w-full max-w-[26rem] rounded-xl border border-surface-border bg-white p-5 shadow-card sm:p-6">
         {lead}
         <div className="mt-5">{children}</div>
       </div>

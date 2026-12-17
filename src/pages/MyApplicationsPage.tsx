@@ -56,7 +56,7 @@ export default function MyApplicationsPage() {
         <Link href="/opportunities/internships" className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider text-brand-blue hover:underline">
           <Icon name="arrow-left" className="h-4 w-4" /> Internships
         </Link>
-        <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-ink-900">My applications</h1>
+        <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-ink-900">Applications</h1>
         {children}
       </div>
     </PageShell>
@@ -78,7 +78,7 @@ export default function MyApplicationsPage() {
       ) : (
         <ul className="mt-5 grid gap-3">
           {apps.map((a) => (
-            <li key={a.id} className="card p-4">
+            <li key={a.id} className="card p-4 sm:p-5">
               <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
                   <h2 className="break-words text-[15px] font-extrabold text-ink-900">{a.internshipTitle}</h2>

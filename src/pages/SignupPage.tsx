@@ -368,7 +368,7 @@ export default function SignupPage() {
       backgroundPreset="explore"
     >
       <AuthFrame lead={<AuthLead quote={QUOTE} caption={QUOTE_BY} />}>
-        <h1 className="text-lg font-semibold text-ink-900">Create your account</h1>
+        <h1 className="text-xl font-extrabold tracking-tight text-ink-900">Create account</h1>
 
         <form onSubmit={submit} className="mt-3 space-y-3" noValidate>
           <MethodTabs

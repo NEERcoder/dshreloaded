@@ -23,7 +23,7 @@ export default function CategoryCard({ category, index }: CategoryCardProps) {
 
   return (
     <div
-      className={`cat-tile pillar-${category.id} flex h-full animate-fade-up flex-col`}
+      className={`cat-tile pillar-${category.id} flex h-full animate-fade-up flex-col rounded-xl`}
       style={{ animationDelay: `${index * 60}ms` }}
     >
       <div className="cat-tile__identity">

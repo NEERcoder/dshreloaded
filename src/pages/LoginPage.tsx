@@ -385,18 +385,15 @@ export default function LoginPage() {
       description="Log in to your JAVLIN student account."
       backgroundPreset="explore"
     >
-      <section className="container-px py-10 sm:py-14">
-        <div className="mx-auto max-w-md animate-fade-up">
-          <BrandMark className="h-10 w-auto" />
-          <p className="eyebrow mt-4">STUDENT ACCOUNT</p>
-          <h1 className="page-title mt-3">
-            Welcome back.
-          </h1>
-          <p className="mt-3 text-sm leading-relaxed text-ink-500">
-            Log in to view and manage your JAVLIN profile.
-          </p>
+      <section className="container-px flex min-h-[calc(100dvh-4rem)] items-center py-8 sm:min-h-[calc(100dvh-5rem)] sm:py-10">
+        <div className="mx-auto w-full max-w-[26rem] animate-fade-up">
+          <div className="mb-6">
+            <BrandMark className="h-9 w-auto" />
+            <p className="eyebrow mt-5">Student account</p>
+            <h1 className="mt-2 text-[28px] font-extrabold tracking-tight text-ink-900">Welcome back</h1>
+          </div>
 
-          <div className="mt-8">
+          <div className="mb-4">
             <MethodTabs
               value={method}
               onChange={(next) => {

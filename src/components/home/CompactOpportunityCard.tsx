@@ -63,10 +63,12 @@ export default function CompactOpportunityCard({ item, isNew, imageForward = fal
             )}
           </div>
         </div>
-        <h3 className="card-title mt-2.5 line-clamp-2 text-ink-900 transition-colors group-hover:text-brand-blue sm:mt-3">
+        <p className="mt-2.5 text-[11px] font-bold uppercase tracking-[0.08em] text-ink-500 sm:mt-3">
+          {item.organization}
+        </p>
+        <h3 className="mt-1 line-clamp-2 text-[15px] font-extrabold leading-[1.35] text-ink-900 transition-colors group-hover:text-brand-blue">
           {item.title}
         </h3>
-        <p className="mt-1 line-clamp-1 text-xs font-semibold text-ink-600">{item.organization}</p>
         <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-4">
           {item.mode && (
             <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-ink-500">

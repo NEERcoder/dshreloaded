@@ -390,7 +390,7 @@ export default function CirclePage() {
         </div>
       </div>
 
-      <section className="container-px py-6 sm:py-8">
+      <section className="container-px py-5 sm:py-6">
         {authLoading || loading ? (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {Array.from({ length: 8 }).map((_, index) => (
@@ -406,7 +406,7 @@ export default function CirclePage() {
             )}
 
             {!error && students.length > 0 && !meOnDirectory && (
-              <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-blue/15 bg-brand-blue-soft px-4 py-3">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-blue/15 bg-brand-blue-soft px-4 py-3">
                 <p className="text-sm font-semibold text-brand-blue">
                   Your profile isn't listed in CIRCLE yet. Add your details so others can find you.
                 </p>
@@ -452,7 +452,7 @@ export default function CirclePage() {
               )}
             </div>
 
-            <div className="mt-8">
+            <div className="mt-4">
               {students.length === 0 ? (
                 <div className="w-full rounded-2xl border-2 border-dashed border-surface-border bg-white/80 px-6 py-10 sm:py-12 text-center">
                   <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-brand-blue-soft text-brand-blue">
