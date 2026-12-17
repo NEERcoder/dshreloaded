@@ -1,4 +1,4 @@
-/**
+﻿/**
  * A minimal `.xlsx` writer with no dependency.
  *
  * An `.xlsx` file is a ZIP of XML parts. Excel and LibreOffice both accept a
@@ -187,7 +187,7 @@ function sheetXml(spec: SheetSpec): string {
   ].join("");
 }
 
-/** Raw workbook bytes so browser exports can embed the workbook in another ZIP. */
+/** The raw `.xlsx` bytes. `buildWorkbook` wraps these in a Blob; the application ZIP export embeds them. */
 export function buildWorkbookBytes(sheets: SheetSpec[]): Uint8Array {
   const entries: ZipEntry[] = [];
   const push = (name: string, text: string) => entries.push({ name, data: encodeText(text) });

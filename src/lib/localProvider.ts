@@ -1,4 +1,4 @@
-import { officialDuColleges, type CollegeRecord } from "../data/colleges";
+﻿import { officialDuColleges, type CollegeRecord } from "../data/colleges";
 export type { CollegeRecord };
 import { mentors as seedMentors } from "../data/mentors";
 import { videos as seedVideos } from "../data/videos";
@@ -124,7 +124,7 @@ export type OpportunityRecord = {
   duration: string | null;
   deadline: string | null;
   applicationUrl: string | null;
-  /** Migration 034; absent legacy values behave as external applications. */
+  /** Internships only. Absent/unknown means "external" (the behaviour that existed before dual mode). */
   applicationMode?: "external" | "javlin";
   imageUrl: string | null;
   status: "draft" | "published" | "closed" | "archived";

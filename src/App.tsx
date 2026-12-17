@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from "react";
+﻿import { lazy, Suspense, useState } from "react";
 import { RouterProvider, useLocation } from "./lib/router";
 import { CursorProvider } from "./context/CursorContext";
 import { AuthProvider } from "./context/AuthContext";
@@ -13,6 +13,7 @@ import SectionTabs from "./components/SectionTabs";
 import Hero from "./components/Hero";
 import FeaturedOpportunityTicker from "./components/FeaturedOpportunityTicker";
 import Footer from "./components/Footer";
+import InteractiveDotGrid from "./components/InteractiveDotGrid";
 import AimPreview from "./components/home/AimPreview";
 import FieldPreview from "./components/home/FieldPreview";
 import CrewPreview from "./components/home/CrewPreview";
@@ -23,7 +24,6 @@ import ReviewsPreview from "./components/home/ReviewsPreview";
 import OrganizerCta from "./components/home/OrganizerCta";
 import JoinPreview from "./components/home/JoinPreview";
 import { isOpportunityCategoryParam } from "./lib/opportunityRoute";
-const InteractiveDotGrid = lazy(() => import("./components/InteractiveDotGrid"));
 const ExplorePage = lazy(() => import("./pages/ExplorePage"));
 const CollegePage = lazy(() => import("./pages/CollegePage"));
 const JoinPage = lazy(() => import("./pages/JoinPage"));
@@ -41,6 +41,7 @@ const PulsePage = lazy(() => import("./pages/PulsePage"));
 const OpportunitySectionPage = lazy(() => import("./pages/OpportunitySectionPage"));
 const EventsPage = lazy(() => import("./pages/EventsPage"));
 const CollegeReviewsPage = lazy(() => import("./pages/CollegeReviewsPage"));
+const AdminPage = lazy(() => import("./pages/AdminPage"));
 const LoginPage = lazy(() => import("./pages/LoginPage"));
 const SignupPage = lazy(() => import("./pages/SignupPage"));
 const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage"));
@@ -49,10 +50,9 @@ const TeamPage = lazy(() => import("./pages/TeamPage"));
 const TermsPage = lazy(() => import("./pages/TermsPage"));
 const PrivacyPolicyPage = lazy(() => import("./pages/PrivacyPolicyPage"));
 const SettingsPage = lazy(() => import("./pages/SettingsPage"));
+const ResumesPage = lazy(() => import("./pages/ResumesPage"));
 const InternshipApplyPage = lazy(() => import("./pages/InternshipApplyPage"));
 const MyApplicationsPage = lazy(() => import("./pages/MyApplicationsPage"));
-const ResumesPage = lazy(() => import("./pages/ResumesPage"));
-const AdminPage = lazy(() => import("./pages/AdminPage"));
 
 /**
  * The homepage feed. It is the shell's content whenever no section is picked,
@@ -110,9 +110,6 @@ function RouteContent({ path }: { path: string }) {
   else if (path.startsWith("/explore/")) page = <CollegePage slug={path.replace("/explore/", "").replace(/\/$/, "")} />;
   else if (path === "/join") page = <JoinPage />;
   else if (path.startsWith("/join/")) page = <JoinPage roleId={path.replace("/join/", "").replace(/\/$/, "")} />;
-  else if (path.startsWith("/apply/")) page = <InternshipApplyPage internshipId={path.slice("/apply/".length).replace(/\/$/, "")} />;
-  else if (path === "/applications" || path === "/my-applications") page = <MyApplicationsPage />;
-  else if (path === "/resumes") page = <ResumesPage />;
   else if (path === "/opportunities") page = <OpportunitiesPage />;
   else if (path.startsWith("/opportunities/")) {
     // One path, two meanings: the four known slugs are category filters, and
@@ -134,6 +131,26 @@ function RouteContent({ path }: { path: string }) {
   else if (path === "/terms" || path === "/terms-and-conditions") page = <TermsPage />;
   else if (path === "/privacy" || path === "/privacy-policy") page = <PrivacyPolicyPage />;
   else if (path === "/settings") page = <SettingsPage />;
+  // Resume Builder / External Resume management — reached from the Internships section.
+  else if (path.startsWith("/apply/")) {
+    // Apply with JAVLIN: only internships an admin set to that mode ever link here.
+    const id = path.replace("/apply/", "").replace(/\/$/, "");
+    page = (
+      <Suspense fallback={null}>
+        <InternshipApplyPage key={id} internshipId={id} />
+      </Suspense>
+    );
+  } else if (path === "/applications") {
+    page = (
+      <Suspense fallback={null}>
+        <MyApplicationsPage />
+      </Suspense>
+    );
+  } else if (path === "/resumes") page = (
+    <Suspense fallback={null}>
+      <ResumesPage />
+    </Suspense>
+  );
   else page = <HomeFeed />;
 
   return (

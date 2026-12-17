@@ -1,4 +1,4 @@
-import QuestionBuilder from "./QuestionBuilder";
+﻿import QuestionBuilder from "./QuestionBuilder";
 import { validateCompanyUrl, type ApplicationMode } from "../../lib/applications/mode";
 import type { DraftQuestion } from "../../lib/applications/questions";
 

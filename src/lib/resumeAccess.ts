@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Resume data access — JAVLIN Resume Builder, External Resume, Quick Apply.
  *
  * DATABASE OBJECTS THIS FILE EXPECTS (supabase_manual/prerequisite_resume_tables/001–002):

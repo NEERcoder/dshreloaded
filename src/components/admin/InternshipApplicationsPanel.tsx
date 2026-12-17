@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+﻿import { useCallback, useEffect, useRef, useState } from "react";
 import ResumeModal from "../resume/ResumeModal";
 import StatusBadge from "../applications/StatusBadge";
 import SubmittedApplicationView from "../applications/SubmittedApplicationView";

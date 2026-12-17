@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Data access for the JAVLIN-mode internship application system.
  *
  * DATABASE OBJECTS EXPECTED (supabase_manual/migrations/034–038):

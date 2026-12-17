@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useRef, useState } from "react";
+﻿import { FormEvent, useEffect, useRef, useState } from "react";
 import PageShell from "../components/PageShell";
 import Icon from "../components/Icon";
 import StarRating from "../components/StarRating";
@@ -6,9 +6,12 @@ import PulseAdmin from "../components/admin/PulseAdmin";
 import PosterCropStudio from "../components/admin/PosterCropStudio";
 import RoundsEditor from "../components/admin/RoundsEditor";
 import CompetitionRegistrationsPanel from "../components/admin/CompetitionRegistrationsPanel";
+import PushBroadcastPanel from "../components/admin/PushBroadcastPanel";
 import ApplicationMethodEditor from "../components/admin/ApplicationMethodEditor";
 import InternshipApplicationsPanel from "../components/admin/InternshipApplicationsPanel";
-import PushBroadcastPanel from "../components/admin/PushBroadcastPanel";
+import { adminGetQuestions, adminReplaceQuestions } from "../lib/applicationAccess";
+import { validateCompanyUrl, type ApplicationMode } from "../lib/applications/mode";
+import { draftFromServer, validateDrafts, type DraftQuestion } from "../lib/applications/questions";
 import { CircleAdminSection, EventManager } from "../components/admin/SectionAdminPanels";
 import { isHackathonListing } from "../lib/opportunityKind";
 import { friendlyAuthError } from "../lib/authErrors";
@@ -58,9 +61,6 @@ import {
 import { supabase } from "../lib/supabase";
 import { sanitizeYouTubeUrl, getYouTubeThumbnailUrl } from "../lib/urlSafety";
 import { isoToIstWallClock, istWallClockToIso } from "../lib/deadline";
-import { adminGetQuestions, adminReplaceQuestions } from "../lib/applicationAccess";
-import { draftFromServer, validateDrafts, type DraftQuestion } from "../lib/applications/questions";
-import { modeOf, validateCompanyUrl, type ApplicationMode } from "../lib/applications/mode";
 
 const blankOpportunity: OpportunityInput = {
   title: "",
@@ -310,6 +310,7 @@ function NotAuthorized({ email, onSignOut }: { email?: string; onSignOut: () => 
  */
 type TabType =
   | "internships"
+  | "applications"
   | "certifications"
   | "research"
   | "competitions"
@@ -319,7 +320,6 @@ type TabType =
   | "pulse"
   | "opportunities"
   | "registrations"
-  | "applications"
   | "reviews"
   | "mentors"
   | "videos"
@@ -435,7 +435,7 @@ function AdminDashboard({ email, onSignOut }: { email: string; onSignOut: () => 
           </button>
         </div>
 
-        <div className="mt-8 grid gap-8 lg:grid-cols-[240px_1fr]">
+        <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[240px_minmax(0,1fr)]">
           <aside className="card h-fit space-y-1 p-3">
             <p className="px-3 py-2 text-xs font-bold uppercase tracking-wider text-ink-500">
               Destinations
@@ -445,6 +445,7 @@ function AdminDashboard({ email, onSignOut }: { email: string; onSignOut: () => 
               onPick={setTab}
               items={[
                 { key: "internships", label: "Internships", count: countByCategory("internship") },
+                { key: "applications", label: "Applications", count: null },
                 { key: "certifications", label: "Certifications", count: countByCategory("certification") },
                 { key: "research", label: "Research", count: countByCategory("research") },
                 { key: "competitions", label: "Competitions", count: competitions.length },
@@ -463,7 +464,6 @@ function AdminDashboard({ email, onSignOut }: { email: string; onSignOut: () => 
               items={[
                 { key: "opportunities", label: "All listings", count: opportunities.length },
                 { key: "registrations", label: "Competition Registrations", count: competitions.length },
-                { key: "applications", label: "Internship Applications", count: null },
                 {
                   key: "reviews",
                   label: "Reviews (Moderation)",
@@ -481,7 +481,7 @@ function AdminDashboard({ email, onSignOut }: { email: string; onSignOut: () => 
             />
           </aside>
 
-          <div>
+          <div className="min-w-0">
             {message && (
               <div className="mb-4 flex items-center justify-between rounded-xl bg-brand-blue-soft px-4 py-3 text-sm font-semibold text-brand-blue">
                 <span>{message}</span>
@@ -498,6 +498,7 @@ function AdminDashboard({ email, onSignOut }: { email: string; onSignOut: () => 
                 onSaved={(msg) => { setMessage(msg); refresh(); }}
               />
             )}
+            {tab === "applications" && <InternshipApplicationsPanel onMessage={setMessage} />}
             {tab === "certifications" && (
               <OpportunityManager
                 items={opportunities.filter((item) => item.category === "certification")}
@@ -548,7 +549,6 @@ function AdminDashboard({ email, onSignOut }: { email: string; onSignOut: () => 
                 onSaved={setMessage}
               />
             )}
-            {tab === "applications" && <InternshipApplicationsPanel onMessage={setMessage} />}
             {tab === "reviews" && (
               <ReviewManager
                 reviews={reviews}
@@ -647,15 +647,18 @@ function OpportunityManager({
   // column that does not exist would make the save succeed while silently
   // discarding the choice, which is worse than not offering it.
   const [streamAvailable, setStreamAvailable] = useState(false);
+  // Application method (internships only). Questions are edited locally and saved
+  // atomically with the internship; see ApplicationMethodEditor.
   const [questionDrafts, setQuestionDrafts] = useState<DraftQuestion[]>([]);
   const [loadingQuestions, setLoadingQuestions] = useState(false);
   const [questionLoadError, setQuestionLoadError] = useState<string | null>(null);
-  const [questionsLoaded, setQuestionsLoaded] = useState(true);
   const [urlTouched, setUrlTouched] = useState(false);
   const [draftErrors, setDraftErrors] = useState<Record<string, string>>({});
   const [draftListError, setDraftListError] = useState<string | null>(null);
   const questionLoadRequest = useRef(0);
-  const isInternshipForm = (lockCategory ?? form.category) === "internship";
+  // Normalize category values defensively: the admin destination is authoritative,
+  // while unlocked forms may receive legacy/mixed-case category values.
+  const isInternshipForm = String(lockCategory ?? form.category).trim().toLowerCase() === "internship";
 
   useEffect(() => {
     let cancelled = false;
@@ -685,31 +688,6 @@ function OpportunityManager({
     event.target.value = "";
   }
 
-  async function loadQuestionsFor(internshipId: string) {
-    const request = ++questionLoadRequest.current;
-    setLoadingQuestions(true);
-    setQuestionLoadError(null);
-    setQuestionsLoaded(false);
-    try {
-      const result = await adminGetQuestions(internshipId);
-      if (request !== questionLoadRequest.current) return;
-      if (result.error) {
-        setQuestionLoadError(result.error);
-        onSaved(result.error);
-        return;
-      }
-      setQuestionDrafts(result.data.map(draftFromServer));
-      setQuestionsLoaded(true);
-    } catch (error) {
-      if (request !== questionLoadRequest.current) return;
-      const message = error instanceof Error ? error.message : "Could not load the internship questions.";
-      setQuestionLoadError(message);
-      onSaved(message);
-    } finally {
-      if (request === questionLoadRequest.current) setLoadingQuestions(false);
-    }
-  }
-
   function startEdit(item: OpportunityRecord) {
     setEditingId(item.id);
     setForm({
@@ -727,7 +705,7 @@ function OpportunityManager({
       duration: item.duration || "",
       deadline: item.deadline || "",
       applicationUrl: item.applicationUrl || "",
-      applicationMode: modeOf(item.applicationMode),
+      applicationMode: item.applicationMode === "javlin" ? "javlin" : "external",
       imageUrl: item.imageUrl || "",
       status: item.status,
       featured: item.featured,
@@ -751,13 +729,28 @@ function OpportunityManager({
     setDraftErrors({});
     setDraftListError(null);
     setQuestionLoadError(null);
+    const request = ++questionLoadRequest.current;
     setQuestionDrafts([]);
     if (item.category === "internship") {
-      void loadQuestionsFor(item.id);
+      setLoadingQuestions(true);
+      void adminGetQuestions(item.id).then((r) => {
+        if (request !== questionLoadRequest.current) return;
+        setLoadingQuestions(false);
+        if (r.error) {
+          setQuestionLoadError(r.error);
+          setQuestionDrafts([]);
+          return;
+        }
+        setQuestionLoadError(null);
+        setQuestionDrafts(r.data.map(draftFromServer));
+      }).catch((error) => {
+        if (request !== questionLoadRequest.current) return;
+        setLoadingQuestions(false);
+        setQuestionLoadError(error instanceof Error ? error.message : "Could not load application questions.");
+        setQuestionDrafts([]);
+      });
     } else {
-      questionLoadRequest.current += 1;
       setLoadingQuestions(false);
-      setQuestionsLoaded(false);
     }
   }
 
@@ -773,27 +766,28 @@ function OpportunityManager({
       onSaved("That start date and time is not valid.");
       return;
     }
+    // Application method (internships). External needs a valid https URL; JAVLIN needs valid questions.
     const internship = (lockCategory ?? form.category) === "internship";
-    const mode: ApplicationMode = internship && modeOf(form.applicationMode) === "javlin" ? "javlin" : "external";
-    const existing = editingId ? items.find((item) => item.id === editingId) : undefined;
-    const modeChanged = existing ? modeOf(existing.applicationMode) !== mode : false;
-    if (internship && mode === "javlin" && editingId && (loadingQuestions || !questionsLoaded || questionLoadError)) {
-      onSaved(loadingQuestions ? "Wait for the internship questions to finish loading." : "Reload the questions before saving this internship.");
+    const mode: ApplicationMode = internship && form.applicationMode === "javlin" ? "javlin" : "external";
+    if (internship && mode === "javlin" && (loadingQuestions || questionLoadError)) {
+      onSaved(loadingQuestions
+        ? "Wait for application questions to finish loading before saving."
+        : "Questions could not be loaded. Retry loading questions before saving.");
       return;
     }
     if (internship && mode === "external") {
       const checked = validateCompanyUrl(form.applicationUrl);
-      if (!checked.ok && (!editingId || urlTouched || modeChanged)) {
+      if (!checked.ok) {
         setUrlTouched(true);
         onSaved(checked.message);
         return;
       }
     }
     if (internship && mode === "javlin") {
-      const validation = validateDrafts(questionDrafts);
-      setDraftErrors(validation.errors);
-      setDraftListError(validation.listError);
-      if (validation.listError || Object.keys(validation.errors).length > 0) {
+      const v = validateDrafts(questionDrafts);
+      setDraftErrors(v.errors);
+      setDraftListError(v.listError);
+      if (v.listError || Object.keys(v.errors).length) {
         onSaved("Fix the highlighted application questions before saving.");
         return;
       }
@@ -801,7 +795,6 @@ function OpportunityManager({
     const payload: OpportunityInput = {
       ...form,
       applicationMode: mode,
-      applicationUrl: existing && !urlTouched ? existing.applicationUrl : form.applicationUrl,
       category: lockCategory ?? form.category,
       eligibleCourses: coursesText.split(",").map((s) => s.trim()).filter(Boolean),
       deadlineAt: deadlineIso,
@@ -813,27 +806,16 @@ function OpportunityManager({
     if (result.error) {
       onSaved(result.error);
     } else {
+      let questionNote = "";
       if (internship && mode === "javlin" && result.data) {
-        let questionsError: string | null = null;
-        try {
-          const questionsResult = await adminReplaceQuestions(result.data.id, questionDrafts);
-          questionsError = questionsResult.error;
-        } catch (error) {
-          questionsError = error instanceof Error ? error.message : "Could not save the application questions.";
-        }
-        if (questionsError) {
-          setEditingId(result.data.id);
-          onSaved(`The internship was saved, but its questions were not: ${questionsError} Reopen or save again to retry.`);
-          return;
-        }
+        // Only JAVLIN mode writes questions. Switching to external leaves them stored but inert.
+        const q = await adminReplaceQuestions(result.data.id, questionDrafts);
+        if (q.error) questionNote = ` The internship was saved, but the questions were not: ${q.error} Open it again to retry.`;
       }
-      onSaved(editingId ? "Opportunity updated successfully." : "Opportunity created successfully.");
-      questionLoadRequest.current += 1;
+      onSaved((editingId ? "Opportunity updated successfully." : "Opportunity created successfully.") + questionNote);
       setQuestionDrafts([]);
       setDraftErrors({});
       setDraftListError(null);
-      setQuestionLoadError(null);
-      setQuestionsLoaded(true);
       setUrlTouched(false);
       setForm(blankSection);
       setCoursesText("");
@@ -846,9 +828,7 @@ function OpportunityManager({
   async function remove(id: string) {
     if (!window.confirm("Delete this opportunity?")) return;
     const result = await deleteOpportunity(id);
-    onSaved(result.error && /foreign key|internship_applications|violates/i.test(result.error)
-      ? "This internship has applications and cannot be deleted. Close it instead (set status to closed or draft)."
-      : result.error || "Opportunity deleted.");
+    onSaved(result.error && /foreign key|internship_applications|violates/i.test(result.error) ? "This internship has applications and cannot be deleted. Close it instead (set status to closed or draft)." : result.error || "Opportunity deleted.");
   }
 
   return (
@@ -880,13 +860,7 @@ function OpportunityManager({
               // is rather than offering seven ways to mis-file the row.
               <input id="opportunity-category" value={lockCategory} disabled className="field-input bg-surface-soft" />
             ) : (
-              <select id="opportunity-category" value={form.category} onChange={(e) => {
-                const category = e.target.value as OpportunityRecord["category"];
-                setForm({ ...form, category });
-                if (category === "internship" && editingId && !questionsLoaded && !loadingQuestions) {
-                  void loadQuestionsFor(editingId);
-                }
-              }} className="field-input">
+              <select id="opportunity-category" value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value as OpportunityRecord["category"] })} className="field-input">
                 <option value="internship">Internship</option>
                 <option value="competition">Competition</option>
                 <option value="research">Research</option>
@@ -897,6 +871,45 @@ function OpportunityManager({
               </select>
             )}
           </div>
+          {isInternshipForm && (
+            <div className="sm:col-span-2" data-testid="internship-application-method">
+              <ApplicationMethodEditor
+                mode={form.applicationMode === "javlin" ? "javlin" : "external"}
+                onModeChange={(m) => setForm((current) => ({ ...current, applicationMode: m }))}
+                url={form.applicationUrl || ""}
+                onUrlChange={(u) => { setUrlTouched(true); setForm((current) => ({ ...current, applicationUrl: u })); }}
+                urlTouched={urlTouched}
+                drafts={questionDrafts}
+                onDraftsChange={(d) => { setQuestionDrafts(d); setDraftErrors({}); setDraftListError(null); }}
+                draftErrors={draftErrors}
+                listError={draftListError}
+                loadingQuestions={loadingQuestions}
+                questionLoadError={questionLoadError}
+                onRetryQuestions={() => {
+                  if (!editingId) return;
+                  const request = ++questionLoadRequest.current;
+                  setLoadingQuestions(true);
+                  setQuestionLoadError(null);
+                  void adminGetQuestions(editingId).then((r) => {
+                    if (request !== questionLoadRequest.current) return;
+                    setLoadingQuestions(false);
+                    if (r.error) {
+                      setQuestionLoadError(r.error);
+                      setQuestionDrafts([]);
+                      return;
+                    }
+                    setQuestionLoadError(null);
+                    setQuestionDrafts(r.data.map(draftFromServer));
+                  }).catch((error) => {
+                    if (request !== questionLoadRequest.current) return;
+                    setLoadingQuestions(false);
+                    setQuestionLoadError(error instanceof Error ? error.message : "Could not load application questions.");
+                  });
+                }}
+                isEditing={!!editingId}
+              />
+            </div>
+          )}
           <div>
             <label className="field-label">Field / Domain</label>
             <input value={form.field || ""} onChange={(e) => setForm({ ...form, field: e.target.value })} className="field-input" placeholder="e.g. Physics / Data Science" />
@@ -1017,25 +1030,7 @@ function OpportunityManager({
               placeholder="https://..."
             />
           </div>
-          {isInternshipForm ? (
-            <div className="sm:col-span-2">
-              <ApplicationMethodEditor
-                mode={modeOf(form.applicationMode)}
-                onModeChange={(applicationMode) => setForm({ ...form, applicationMode })}
-                url={form.applicationUrl || ""}
-                onUrlChange={(applicationUrl) => { setUrlTouched(true); setForm({ ...form, applicationUrl }); }}
-                urlTouched={urlTouched}
-                drafts={questionDrafts}
-                onDraftsChange={(drafts) => { setQuestionDrafts(drafts); setDraftErrors({}); setDraftListError(null); }}
-                draftErrors={draftErrors}
-                listError={draftListError}
-                loadingQuestions={loadingQuestions}
-                questionLoadError={questionLoadError}
-                onRetryQuestions={editingId ? () => { void loadQuestionsFor(editingId); } : undefined}
-                isEditing={!!editingId}
-              />
-            </div>
-          ) : (
+          {!isInternshipForm && (
             <div>
               <label className="field-label">Application URL</label>
               <input type="url" value={form.applicationUrl || ""} onChange={(e) => setForm({ ...form, applicationUrl: e.target.value })} className="field-input" placeholder="https://..." />
@@ -1171,21 +1166,7 @@ function OpportunityManager({
         <div className="mt-5 flex flex-wrap gap-2">
           <button className="btn-secondary">{editingId ? "Update Opportunity" : "Create Opportunity"}</button>
           {editingId && (
-            <button type="button" className="btn-ghost" onClick={() => {
-              questionLoadRequest.current += 1;
-              setLoadingQuestions(false);
-              setQuestionDrafts([]);
-              setDraftErrors({});
-              setDraftListError(null);
-              setQuestionLoadError(null);
-              setQuestionsLoaded(true);
-              setUrlTouched(false);
-              setEditingId(undefined);
-              setForm(blankSection);
-              setCoursesText("");
-              setDeadlineIst("");
-              setStartIst("");
-            }}>
+            <button type="button" className="btn-ghost" onClick={() => { setEditingId(undefined); setForm(blankSection); setCoursesText(""); setDeadlineIst(""); setStartIst(""); }}>
               Cancel Edit
             </button>
           )}
