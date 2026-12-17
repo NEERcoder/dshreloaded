@@ -26,7 +26,9 @@ export const SIDEBAR_NAV: SidebarNavItem[] = [
   { label: "Internships", href: "/opportunities/internships", icon: "briefcase", feature: "internship" },
   { label: "Certifications", href: "/opportunities/certifications", icon: "award", feature: "certification" },
   { label: "Competitions", href: "/opportunities/competitions", icon: "trophy", feature: "competition" },
+  { label: "Research", href: "/opportunities/research", icon: "flask" },
   { label: "Circle", href: "/circle", icon: "users" },
+  { label: "Pulse", href: "/pulse", icon: "newspaper" },
   { label: "MARK — Your Achievements", href: "/mark", icon: "award" },
 ];
 

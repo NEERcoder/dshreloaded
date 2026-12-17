@@ -83,7 +83,7 @@ type OpportunityBrowserProps = {
   belongs?: (item: OpportunityRecord) => boolean;
   /**
    * `classic` is the shared toolbar (search, facets, pay, sort) that
-   * `/opportunities`, AIM and FIELD still use. `section` is the redesign's
+   * category pages still use. `section` is the redesign's
    * chrome: the wireframe's own chips and rail, with no generic bar.
    */
   chrome?: "classic" | "section";
@@ -389,6 +389,31 @@ export default function OpportunityBrowser({
           ) : (
             <span />
           )}
+          {chrome === "section" && searchPlaceholder && (
+            <div className="relative min-w-0 flex-1 sm:max-w-sm">
+              <Icon
+                name="search"
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-500"
+              />
+              <input
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder={searchPlaceholder}
+                className="field-input filter-search h-11 w-full pl-10 pr-10 text-sm"
+                aria-label={searchPlaceholder}
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  aria-label="Clear opportunity search"
+                  className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-ink-500 hover:bg-surface-soft hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+                >
+                  <Icon name="close" className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+          )}
           {posting ? <PostingButton posting={posting} /> : null}
         </div>
       )}
@@ -514,9 +539,19 @@ export default function OpportunityBrowser({
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
                     placeholder={searchPlaceholder}
-                    className="field-input filter-search pl-11"
-                    aria-label="Search opportunities"
+                    className="field-input filter-search pl-11 pr-10"
+                    aria-label={searchPlaceholder}
                   />
+                  {search && (
+                    <button
+                      type="button"
+                      onClick={() => setSearch("")}
+                      aria-label="Clear opportunity search"
+                      className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-md text-ink-500 hover:bg-surface-soft hover:text-brand-blue focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+                    >
+                      <Icon name="close" className="h-4 w-4" />
+                    </button>
+                  )}
                 </div>
               )}
 

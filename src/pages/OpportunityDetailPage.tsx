@@ -12,11 +12,11 @@ export default function OpportunityDetailPage({ opportunityId }: { opportunityId
     >
       <div className="container-px max-w-[62rem] mx-auto py-5 sm:py-7">
         <Link
-          href="/opportunities"
+          href="/opportunities/internships"
           className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider text-brand-blue hover:underline"
         >
           <Icon name="arrow-left" className="h-4 w-4" />
-          Back to Opportunity Radar
+          Back to internships
         </Link>
 
         <div className="mt-4 card overflow-hidden">

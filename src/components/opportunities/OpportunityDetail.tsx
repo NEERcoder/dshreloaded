@@ -74,7 +74,7 @@ export default function OpportunityDetail({ opportunityId }: { opportunityId: st
         <p className="mt-1 text-sm text-ink-500">
           {errorMessage ?? "It may have closed or been unpublished."}
         </p>
-        <Link href="/opportunities" className="btn-primary mt-5 inline-flex min-h-[44px] px-4 text-sm">
+        <Link href="/opportunities/internships" className="btn-primary mt-5 inline-flex min-h-[44px] px-4 text-sm">
           <Icon name="arrow-left" className="h-4 w-4" /> Back to Opportunity Radar
         </Link>
       </div>
@@ -110,6 +110,7 @@ export default function OpportunityDetail({ opportunityId }: { opportunityId: st
   );
 
   const categoryBadgeClass = CATEGORY_BADGE[opp.category] ?? "bg-surface-soft text-ink-600";
+  const unavailable = opp.status !== "published";
 
   return (
     <article>
@@ -142,6 +143,40 @@ export default function OpportunityDetail({ opportunityId }: { opportunityId: st
           {opp.title}
         </h1>
         <p className="mt-1 text-base font-semibold text-ink-600">{opp.organization}</p>
+
+        <div className="sticky top-[72px] z-20 mt-5 -mx-1 rounded-xl border border-surface-border bg-white/95 p-2 shadow-card backdrop-blur sm:top-[88px] sm:flex sm:items-center sm:justify-between sm:gap-4 sm:px-3">
+          <div className="hidden min-w-0 sm:block">
+            <p className="truncate text-sm font-extrabold text-ink-900">{opp.title}</p>
+            <p className="truncate text-xs font-semibold text-ink-500">{opp.organization}</p>
+          </div>
+          <div className="flex gap-2 sm:flex-none">
+            {isJavlinApplication ? (
+              unavailable ? (
+                <button type="button" disabled className="btn-primary flex-1 justify-center opacity-60 sm:min-w-[180px]">Applications unavailable</button>
+              ) : (
+                <Link href={`/apply/${opp.id}`} className="btn-primary flex-1 justify-center sm:min-w-[180px]">
+                  Apply now
+                </Link>
+              )
+            ) : safeUrl ? (
+              unavailable ? (
+                <button type="button" disabled className="btn-primary flex-1 justify-center opacity-60 sm:min-w-[180px]">Applications unavailable</button>
+              ) : (
+                <a
+                  href={safeUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="btn-primary flex-1 justify-center sm:min-w-[180px]"
+                >
+                  {isCompetition ? "Open registration" : "Apply now"}
+                  <Icon name="external" className="h-4 w-4" />
+                </a>
+              )
+            ) : (
+              <button type="button" disabled className="btn-primary flex-1 justify-center opacity-60 sm:min-w-[180px]">Application details unavailable</button>
+            )}
+          </div>
+        </div>
 
         {/* 4–6. Deadline, prize, rewards and mode — the things that decide interest,
             each stated separately so a cash prize never reads as merchandise. */}
@@ -274,22 +309,6 @@ export default function OpportunityDetail({ opportunityId }: { opportunityId: st
         {/* 13. Register Now */}
         <CompetitionRegistration opportunity={opp} />
 
-        {isJavlinApplication && (
-          <Link href={`/apply/${opp.id}`} className="btn-primary mt-6 w-full justify-center">
-            Apply Now
-          </Link>
-        )}
-        {safeUrl && !isJavlinApplication && (
-          <a
-            href={safeUrl}
-            target="_blank"
-            rel="noreferrer"
-            className={`${isCompetition && opp.teamFormationEnabled ? "btn-outline-blue" : "btn-primary"} mt-6 w-full justify-center`}
-          >
-            {isCompetition && opp.teamFormationEnabled ? "Continue to Official Registration" : "Apply Now"}{" "}
-            <Icon name="external" className="h-4 w-4" />
-          </a>
-        )}
       </div>
     </article>
   );

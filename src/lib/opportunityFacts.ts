@@ -1,5 +1,6 @@
 import { deadlineInstant, formatDeadlineInIst } from "./deadline";
 import { formatPrizeAmount, stipendTone, teamSizeLabel, type RewardTone } from "./prize";
+import { formatCompensation } from "./formatCompensation";
 import type { OpportunityRecord } from "./localProvider";
 
 /**
@@ -127,7 +128,13 @@ export function listingFacts(item: OpportunityRecord): ListingFact[] {
     const instant = deadlineInstant(item.startAt, null);
     add("starts", "calendar", "Starts", instant === null ? null : formatDeadlineInIst(instant));
   }
-  add("stipend", "wallet", stipendLabelFor(item.category), item.stipend, stipendTone(item.stipend));
+  add(
+    "stipend",
+    "wallet",
+    stipendLabelFor(item.category),
+    formatCompensation(item.stipend),
+    stipendTone(item.stipend)
+  );
   add("courses", "book", "For", item.eligibleCourses.join(", "));
   add("field", "target", "Field", item.field);
 

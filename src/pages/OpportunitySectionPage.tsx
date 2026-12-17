@@ -137,6 +137,17 @@ export default function OpportunitySectionPage({ section }: { section: Opportuni
           {section === "internships" && <ResumeEntryStrip />}
           <OpportunityBrowser
             chrome="section"
+            searchPlaceholder={
+              section === "internships"
+                ? "Search internship title, organisation or location"
+                : section === "certifications"
+                  ? "Search certification title, provider or field"
+                  : section === "research"
+                    ? "Search research title, institution or field"
+                    : section === "competitions"
+                      ? "Search competition title, organiser or location"
+                      : "Search hackathon title, organiser or location"
+            }
             offering={spec.offering}
             categories={spec.categories}
             layout={spec.layout}
