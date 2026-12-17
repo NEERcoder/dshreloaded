@@ -170,8 +170,7 @@ export default function ResumesPage() {
   if (newKind === "builder" || (editing && editing.kind === "builder")) {
     return shell(
       <>
-        <h1 className="mt-4 text-2xl font-extrabold text-ink-900">{editing ? "Edit resume" : "Create your JAVLIN resume"}</h1>
-        <p className="mt-1 text-sm text-ink-600">Fill it in once. We save it and reuse it every time you apply.</p>
+        <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-ink-900">{editing ? "Edit resume" : "Create resume"}</h1>
         <div className="mt-5">
           <ResumeBuilder key={editing?.id ?? "new"} initial={editing} onSaved={afterSave} onCancel={closeEditor} />
         </div>
@@ -183,7 +182,6 @@ export default function ResumesPage() {
     return shell(
       <>
         <h1 className="mt-4 text-2xl font-extrabold text-ink-900">{editing ? "Replace resume link" : "Use an existing resume"}</h1>
-        <p className="mt-1 text-sm text-ink-600">Add a link to a resume you already have. Nothing is uploaded to JAVLIN.</p>
         <div className="mt-5 card p-4 sm:p-6">
           <ExternalResumeForm key={editing?.id ?? "new"} initial={editing} onSaved={afterSave} onCancel={closeEditor} />
         </div>
@@ -208,7 +206,6 @@ export default function ResumesPage() {
       <div className="mt-4 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-extrabold text-ink-900">My resumes</h1>
-          <p className="mt-1 text-sm text-ink-600">Create it once, then apply to internships in a couple of taps.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Link href={withReturn("new=builder")} className="btn-primary min-h-[44px] px-4 text-[13px] font-bold">Create JAVLIN resume</Link>

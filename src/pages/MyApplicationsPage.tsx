@@ -56,8 +56,7 @@ export default function MyApplicationsPage() {
         <Link href="/opportunities/internships" className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider text-brand-blue hover:underline">
           <Icon name="arrow-left" className="h-4 w-4" /> Internships
         </Link>
-        <h1 className="mt-4 text-2xl font-extrabold text-ink-900">My applications</h1>
-        <p className="mt-1 text-sm text-ink-600">Applications you submitted through JAVLIN. Internships that apply on the company’s own website are not listed here.</p>
+        <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-ink-900">My applications</h1>
         {children}
       </div>
     </PageShell>
