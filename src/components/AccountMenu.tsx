@@ -120,6 +120,14 @@ export default function AccountMenu({ className = "" }: { className?: string }) 
                 <FeatureIcon name="profile" className="h-4 w-4 shrink-0" />
                 View Profile
               </Link>
+              <Link href="/resumes" role="menuitem" onClick={() => setOpen(false)} className={`${itemClass} text-ink-900 hover:bg-brand-blue-soft hover:text-brand-blue`}>
+                <Icon name="briefcase" className="h-4 w-4 shrink-0" />
+                My Resumes
+              </Link>
+              <Link href="/applications" role="menuitem" onClick={() => setOpen(false)} className={`${itemClass} text-ink-900 hover:bg-brand-blue-soft hover:text-brand-blue`}>
+                <Icon name="check-circle" className="h-4 w-4 shrink-0" />
+                My Applications
+              </Link>
               <span
                 role="menuitem"
                 aria-disabled="true"

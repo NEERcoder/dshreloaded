@@ -3,6 +3,7 @@ import OpportunityBrowser, { type PostingCta } from "../components/opportunities
 import { isHackathonListing, isNotHackathonListing } from "../lib/opportunityKind";
 import type { FilterOffering } from "../lib/opportunityFilters";
 import type { OpportunityRecord } from "../lib/dataAccess";
+import ResumeEntryStrip from "../components/resume/ResumeEntryStrip";
 
 /**
  * The five opportunity destinations the eight-tab row points at.
@@ -133,6 +134,7 @@ export default function OpportunitySectionPage({ section }: { section: Opportuni
     <PageShell title={spec.metaTitle} description={spec.metaDescription} backgroundPreset="opportunities">
       <section className="feed-band bg-brand-blue-pale/60 backdrop-blur-[2px] border-b border-surface-border pt-3 pb-5 sm:pt-4 sm:pb-6">
         <div className="container-px max-w-7xl mx-auto">
+          {section === "internships" && <ResumeEntryStrip />}
           <OpportunityBrowser
             chrome="section"
             offering={spec.offering}

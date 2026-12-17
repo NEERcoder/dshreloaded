@@ -9,6 +9,7 @@ import { CategoryGlyph } from "../FeatureIcon";
 import { listingFacts } from "../../lib/opportunityFacts";
 import RewardPill from "./RewardPill";
 import type { OpportunityRecord } from "../../lib/dataAccess";
+import { modeOf } from "../../lib/applications/mode";
 
 export const CATEGORY_BADGE: Record<string, string> = {
   internship: "bg-brand-blue-soft text-brand-blue",
@@ -30,6 +31,7 @@ export const CATEGORY_BADGE: Record<string, string> = {
 export default function OpportunityCard({ item }: { item: OpportunityRecord }) {
   const safeUrl = sanitizeExternalUrl(item.applicationUrl);
   const isTeamCompetition = item.category === "competition" && item.teamFormationEnabled;
+  const isJavlinApplication = item.category === "internship" && modeOf(item.applicationMode) === "javlin";
   const href = opportunityHref(item.id);
   /* A feed row carries five facts. Money is the thing a student is actually
      comparing across cards, so it never gets pushed off the end: when a money
@@ -121,7 +123,15 @@ export default function OpportunityCard({ item }: { item: OpportunityRecord }) {
               >
                 Details {isTeamCompetition ? "& Teams" : ""}
               </Link>
-              {safeUrl && (
+              {isJavlinApplication && (
+                <Link
+                  href={`/apply/${item.id}`}
+                  className="btn-outline-blue flex-1 justify-center text-[13px] font-bold"
+                >
+                  Apply
+                </Link>
+              )}
+              {safeUrl && !isJavlinApplication && (
                 <a
                   href={safeUrl}
                   target="_blank"

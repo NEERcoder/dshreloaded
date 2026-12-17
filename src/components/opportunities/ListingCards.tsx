@@ -9,6 +9,7 @@ import { listingFacts } from "../../lib/opportunityFacts";
 import { formatPrizeAmount, teamSizeLabel, type RewardTone } from "../../lib/prize";
 import RewardPill from "./RewardPill";
 import { competitionRegistrationOptions, type OpportunityRecord } from "../../lib/dataAccess";
+import { modeOf } from "../../lib/applications/mode";
 
 /**
  * The feed cards, one layout per destination.
@@ -68,6 +69,16 @@ function FactToken({
 
 function ApplyAction({ item, block = false }: { item: OpportunityRecord; block?: boolean }) {
   const safeUrl = sanitizeExternalUrl(item.applicationUrl);
+  if (item.category === "internship" && modeOf(item.applicationMode) === "javlin") {
+    return (
+      <Link
+        href={`/apply/${item.id}`}
+        className={`btn-primary justify-center text-[13px] font-bold uppercase tracking-wider ${block ? "w-full" : ""}`}
+      >
+        Apply now
+      </Link>
+    );
+  }
   if (!safeUrl) {
     return (
       <Link

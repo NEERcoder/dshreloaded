@@ -22,6 +22,7 @@ import {
 import { isSupabaseConfigured } from "../lib/supabase";
 import { opportunityHref } from "../lib/opportunityRoute";
 import { sanitizeExternalUrl, sanitizeYouTubeUrl, getYouTubeThumbnailUrl } from "../lib/urlSafety";
+import { modeOf } from "../lib/applications/mode";
 
 const videoLabels: Record<string, string> = {
   college_review: "College Review",
@@ -555,10 +556,9 @@ export default function CollegePage({ slug }: { slug: string }) {
 }
 
 function CollegeOpportunityCard({ item }: { item: OpportunityRecord }) {
-  // A real application URL is always http(s) (enforced by sanitizeExternalUrl),
-  // so it can never turn into an in-app navigation. The card itself is the
-  // canonical JAVLIN detail route.
-  const safeAppUrl = sanitizeExternalUrl(item.applicationUrl);
+  // Internal-mode internships must not expose an old external application URL.
+  const javlinApply = item.category === "internship" && modeOf(item.applicationMode) === "javlin";
+  const safeAppUrl = javlinApply ? undefined : sanitizeExternalUrl(item.applicationUrl);
   return (
     <article
       data-cursor="view"
@@ -597,6 +597,13 @@ function CollegeOpportunityCard({ item }: { item: OpportunityRecord }) {
           >
             Apply on Official Site <Icon name="external" className="h-4 w-4" />
           </a>
+        ) : javlinApply ? (
+          <Link
+            href={`/apply/${item.id}`}
+            className="btn-primary mt-4 w-full justify-center"
+          >
+            Apply with JAVLIN <Icon name="arrow" className="h-4 w-4" />
+          </Link>
         ) : (
           <Link
             href={opportunityHref(item.id)}

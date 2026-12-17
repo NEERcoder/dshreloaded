@@ -16,6 +16,7 @@ import CompetitionRegistration from "./CompetitionRegistration";
 import { CategoryGlyph } from "../FeatureIcon";
 import { formatPrizeAmount, teamSizeLabel } from "../../lib/prize";
 import { listingFacts } from "../../lib/opportunityFacts";
+import { modeOf } from "../../lib/applications/mode";
 
 /**
  * The route body behind /opportunities/:id.
@@ -93,6 +94,7 @@ export default function OpportunityDetail({ opportunityId }: { opportunityId: st
   const rounds = opp.rounds ?? [];
   const categoryParam = opportunityCategoryParam(opp.category);
   const isCompetition = opp.category === "competition";
+  const isJavlinApplication = opp.category === "internship" && modeOf(opp.applicationMode) === "javlin";
 
   // Mode, prize, rewards, team size, rounds and courses each get their own,
   // richer block below — the grid carries what is left, from the same builder
@@ -272,7 +274,12 @@ export default function OpportunityDetail({ opportunityId }: { opportunityId: st
         {/* 13. Register Now */}
         <CompetitionRegistration opportunity={opp} />
 
-        {safeUrl && (
+        {isJavlinApplication && (
+          <Link href={`/apply/${opp.id}`} className="btn-primary mt-6 w-full justify-center">
+            Apply Now
+          </Link>
+        )}
+        {safeUrl && !isJavlinApplication && (
           <a
             href={safeUrl}
             target="_blank"

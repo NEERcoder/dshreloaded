@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { RouterProvider, useLocation } from "./lib/router";
 import { CursorProvider } from "./context/CursorContext";
 import { AuthProvider } from "./context/AuthContext";
@@ -13,7 +13,6 @@ import SectionTabs from "./components/SectionTabs";
 import Hero from "./components/Hero";
 import FeaturedOpportunityTicker from "./components/FeaturedOpportunityTicker";
 import Footer from "./components/Footer";
-import InteractiveDotGrid from "./components/InteractiveDotGrid";
 import AimPreview from "./components/home/AimPreview";
 import FieldPreview from "./components/home/FieldPreview";
 import CrewPreview from "./components/home/CrewPreview";
@@ -23,33 +22,37 @@ import PulsePreview from "./components/home/PulsePreview";
 import ReviewsPreview from "./components/home/ReviewsPreview";
 import OrganizerCta from "./components/home/OrganizerCta";
 import JoinPreview from "./components/home/JoinPreview";
-import ExplorePage from "./pages/ExplorePage";
-import CollegePage from "./pages/CollegePage";
-import JoinPage from "./pages/JoinPage";
-import OpportunitiesPage from "./pages/OpportunitiesPage";
-import OpportunityDetailPage from "./pages/OpportunityDetailPage";
 import { isOpportunityCategoryParam } from "./lib/opportunityRoute";
-import AimPage from "./pages/AimPage";
-import FieldPage from "./pages/FieldPage";
-import CrewPage from "./pages/CrewPage";
-import CirclePage from "./pages/CirclePage";
-import ConnectionsPage from "./pages/ConnectionsPage";
-import StudentProfilePage from "./pages/StudentProfilePage";
-import MarkPage from "./pages/MarkPage";
-import NotificationsPage from "./pages/NotificationsPage";
-import PulsePage from "./pages/PulsePage";
-import OpportunitySectionPage from "./pages/OpportunitySectionPage";
-import EventsPage from "./pages/EventsPage";
-import CollegeReviewsPage from "./pages/CollegeReviewsPage";
-import AdminPage from "./pages/AdminPage";
-import LoginPage from "./pages/LoginPage";
-import SignupPage from "./pages/SignupPage";
-import ResetPasswordPage from "./pages/ResetPasswordPage";
-import DashboardPage from "./pages/DashboardPage";
-import TeamPage from "./pages/TeamPage";
-import TermsPage from "./pages/TermsPage";
-import PrivacyPolicyPage from "./pages/PrivacyPolicyPage";
-import SettingsPage from "./pages/SettingsPage";
+const InteractiveDotGrid = lazy(() => import("./components/InteractiveDotGrid"));
+const ExplorePage = lazy(() => import("./pages/ExplorePage"));
+const CollegePage = lazy(() => import("./pages/CollegePage"));
+const JoinPage = lazy(() => import("./pages/JoinPage"));
+const OpportunitiesPage = lazy(() => import("./pages/OpportunitiesPage"));
+const OpportunityDetailPage = lazy(() => import("./pages/OpportunityDetailPage"));
+const AimPage = lazy(() => import("./pages/AimPage"));
+const FieldPage = lazy(() => import("./pages/FieldPage"));
+const CrewPage = lazy(() => import("./pages/CrewPage"));
+const CirclePage = lazy(() => import("./pages/CirclePage"));
+const ConnectionsPage = lazy(() => import("./pages/ConnectionsPage"));
+const StudentProfilePage = lazy(() => import("./pages/StudentProfilePage"));
+const MarkPage = lazy(() => import("./pages/MarkPage"));
+const NotificationsPage = lazy(() => import("./pages/NotificationsPage"));
+const PulsePage = lazy(() => import("./pages/PulsePage"));
+const OpportunitySectionPage = lazy(() => import("./pages/OpportunitySectionPage"));
+const EventsPage = lazy(() => import("./pages/EventsPage"));
+const CollegeReviewsPage = lazy(() => import("./pages/CollegeReviewsPage"));
+const LoginPage = lazy(() => import("./pages/LoginPage"));
+const SignupPage = lazy(() => import("./pages/SignupPage"));
+const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage"));
+const DashboardPage = lazy(() => import("./pages/DashboardPage"));
+const TeamPage = lazy(() => import("./pages/TeamPage"));
+const TermsPage = lazy(() => import("./pages/TermsPage"));
+const PrivacyPolicyPage = lazy(() => import("./pages/PrivacyPolicyPage"));
+const SettingsPage = lazy(() => import("./pages/SettingsPage"));
+const InternshipApplyPage = lazy(() => import("./pages/InternshipApplyPage"));
+const MyApplicationsPage = lazy(() => import("./pages/MyApplicationsPage"));
+const ResumesPage = lazy(() => import("./pages/ResumesPage"));
+const AdminPage = lazy(() => import("./pages/AdminPage"));
 
 /**
  * The homepage feed. It is the shell's content whenever no section is picked,
@@ -107,6 +110,9 @@ function RouteContent({ path }: { path: string }) {
   else if (path.startsWith("/explore/")) page = <CollegePage slug={path.replace("/explore/", "").replace(/\/$/, "")} />;
   else if (path === "/join") page = <JoinPage />;
   else if (path.startsWith("/join/")) page = <JoinPage roleId={path.replace("/join/", "").replace(/\/$/, "")} />;
+  else if (path.startsWith("/apply/")) page = <InternshipApplyPage internshipId={path.slice("/apply/".length).replace(/\/$/, "")} />;
+  else if (path === "/applications" || path === "/my-applications") page = <MyApplicationsPage />;
+  else if (path === "/resumes") page = <ResumesPage />;
   else if (path === "/opportunities") page = <OpportunitiesPage />;
   else if (path.startsWith("/opportunities/")) {
     // One path, two meanings: the four known slugs are category filters, and
@@ -130,7 +136,11 @@ function RouteContent({ path }: { path: string }) {
   else if (path === "/settings") page = <SettingsPage />;
   else page = <HomeFeed />;
 
-  return <>{page}</>;
+  return (
+    <Suspense fallback={<div className="container-px mx-auto max-w-5xl py-10 text-sm text-ink-500" aria-busy="true">Loading page…</div>}>
+      {page}
+    </Suspense>
+  );
 }
 
 /**

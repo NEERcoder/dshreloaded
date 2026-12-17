@@ -1,6 +1,7 @@
 import { supabase, isSupabaseConfigured } from "./supabase";
 import { sanitizeExternalUrl } from "./urlSafety";
 import { deadlineInstant } from "./deadline";
+import { modeOf } from "./applications/mode";
 import {
   buildCollegeSearchIndex,
   searchColleges as scoreCollegeIndex,
@@ -337,7 +338,8 @@ const mapOpportunity = (row: Record<string, unknown>): OpportunityRecord => ({
   stipend: row.stipend ? String(row.stipend) : null,
   duration: row.duration ? String(row.duration) : null,
   deadline: row.deadline ? String(row.deadline) : null,
-  applicationUrl: row.application_url ? String(row.application_url) : null,
+  applicationUrl: row.application_url == null ? null : String(row.application_url),
+  applicationMode: modeOf(row.application_mode),
   imageUrl: row.image_url ? String(row.image_url) : null,
   status: (row.status as OpportunityRecord["status"]) ?? "draft",
   featured: Boolean(row.featured),
@@ -985,6 +987,7 @@ export async function saveOpportunity(input: OpportunityInput, id?: string): Pro
       duration: input.duration,
       deadline: derivedDate,
       application_url: input.applicationUrl,
+      application_mode: modeOf(input.applicationMode),
       image_url: input.imageUrl,
       status: input.status,
       featured: input.featured,
@@ -1024,18 +1027,28 @@ export async function saveOpportunity(input: OpportunityInput, id?: string): Pro
       // break opportunity creation.
       "stream",
     ];
-    const corePayload = Object.fromEntries(
+    const compatibilityPayload = Object.fromEntries(
       Object.entries(payload).filter(([key]) => !extendedKeys.includes(key))
     );
+    const legacyPayload = Object.fromEntries(
+      Object.entries(compatibilityPayload).filter(([key]) => key !== "application_mode")
+    );
 
-    const write = async (body: typeof payload | typeof corePayload) =>
+    const write = async (body: Record<string, unknown>) =>
       id
         ? await client.from("opportunities").update(body).eq("id", id).select("*").single()
         : await client.from("opportunities").insert(body).select("*").single();
 
     let result = await write(payload);
     if (result.error && /could not find the .*column|PGRST204/i.test(result.error.message)) {
-      result = await write(corePayload);
+      result = await write(compatibilityPayload);
+    }
+    if (
+      result.error &&
+      /could not find the .*column|PGRST204/i.test(result.error.message) &&
+      modeOf(input.applicationMode) === "external"
+    ) {
+      result = await write(legacyPayload);
     }
     if (result.error) return failure(null, result.error);
     return remoteSuccess(mapOpportunity(result.data));
