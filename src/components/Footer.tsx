@@ -4,7 +4,6 @@ import { useScrollReveal } from "../hooks/useScrollReveal";
 import { EXTERNAL_LINK_PROPS, ORGANIZER_CTA, ORGANIZER_FORM_URL } from "../lib/organizerCta";
 
 const EXPLORE_LINKS = [
-  { label: "AIM", href: "/aim" },
   { label: "FIELD", href: "/field" },
   { label: "CREW", href: "/crew" },
   { label: "CIRCLE", href: "/circle" },

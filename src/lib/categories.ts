@@ -1,4 +1,4 @@
-export type CategoryId = "aim" | "field" | "crew" | "circle" | "mark" | "pulse";
+export type CategoryId = "field" | "crew" | "circle" | "mark" | "pulse";
 
 export type JavlinCategory = {
   id: CategoryId;
@@ -8,8 +8,7 @@ export type JavlinCategory = {
   iconSrc: string;
   /**
    * The actions the launcher tile offers, in display order. Every href is an
-   * existing route; a tile never invents a destination. AIM splits into its two
-   * pillars, every other area has one. Kept here so the six tiles cannot drift.
+   * existing route; a tile never invents a destination. Kept here so the tiles cannot drift.
    * `icon` names an existing 2D glyph from the shared Icon set — the CTA's own
    * mark, never a replacement for the area's supplied feature artwork.
    */
@@ -29,19 +28,6 @@ export type JavlinCategory = {
 };
 
 export const JAVLIN_CATEGORIES: JavlinCategory[] = [
-  {
-    id: "aim",
-    label: "AIM",
-    href: "/aim",
-    iconSrc: "/categories/aim.png",
-    ctas: [
-      { label: "Internships", href: "/opportunities/internships", icon: "briefcase" },
-      { label: "Certifications", href: "/opportunities/certifications", icon: "award" },
-      { label: "Research", href: "/opportunities/research", icon: "flask" },
-    ],
-    title: "Find your next opportunity.",
-    description: "Internships, Jobs and Certifications.",
-  },
   {
     id: "field",
     label: "FIELD",
@@ -102,7 +88,7 @@ const BY_ID = new Map(JAVLIN_CATEGORIES.map((category) => [category.id, category
  * rail/drawer entries, pages and previews are untouched. The catalogue keeps
  * all six entries so `categoryById` still resolves every area's artwork.
  */
-const LAUNCHER_IDS: CategoryId[] = ["aim", "field", "circle", "pulse"];
+const LAUNCHER_IDS: CategoryId[] = ["field", "circle", "pulse", "crew"];
 
 export const LAUNCHER_CATEGORIES: JavlinCategory[] = LAUNCHER_IDS.map((id) => {
   const category = BY_ID.get(id);

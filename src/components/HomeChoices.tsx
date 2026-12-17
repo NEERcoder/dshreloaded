@@ -65,7 +65,7 @@ export default function HomeChoices() {
                 Find things worth<br className="hidden sm:block" /> applying for.
               </h2>
               <Link
-                href="/opportunities"
+                href="/opportunities/internships"
                 className="inline-flex items-center gap-2 text-sm font-extrabold uppercase tracking-wider text-brand-blue hover:text-brand-blue-dark shrink-0"
               >
                 View all opportunities <Icon name="arrow" className="h-4 w-4" />

@@ -51,7 +51,7 @@ export const platformPanels: PlatformPanelData[] = [
       { label: "Skill Certifications", icon: "award" },
     ],
     cta: "Open Opportunity Radar",
-    ctaHref: "/opportunities",
+    ctaHref: "/opportunities/internships",
     accent: "blue",
     personality: "discovery",
   },

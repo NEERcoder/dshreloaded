@@ -155,7 +155,7 @@ export type FilterOffering = {
   controls: readonly FilterControlKey[];
 };
 
-/** Every control the toolbar offers — what `/opportunities`, AIM and FIELD use. */
+/** Every control the toolbar offers — what opportunity category pages and FIELD use. */
 export const ALL_FILTERS_OFFERED: FilterOffering = {
   facets: ["modes", "fields", "courses", "locations"],
   controls: ["stream", "compensation", "sort", "remoteOnly", "featuredOnly"],
@@ -217,7 +217,7 @@ export function sanitizeFilters(
   // A value was dropped when the blob carried it but this section cannot honour
   // it — a facet saved from another section, or a stream chosen before
   // migration 016 is applied. Only keys this section offers are counted: a
-  // course filter saved from AIM is somebody else's preference, not something
+  // a course filter saved by another section is somebody else's preference, not something
   // the viewer lost, and counting it would make the notice impossible to shake.
   const facets = new Set<FilterFacetKey>(offered.facets);
   const controls = new Set<FilterControlKey>(offered.controls);

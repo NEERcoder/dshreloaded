@@ -13,7 +13,7 @@ import { sanitizeExternalUrl } from "../lib/urlSafety";
  * The page used to mix three sources: published `pulse_posts`, featured
  * opportunities and campus videos. The two displaced ones still exist and are
  * still reachable — opportunity discovery is the six section pages under the tab
- * row (and the AIM/FIELD launchers on the homepage), campus videos are on
+ * row (and the FIELD launcher on the homepage), campus videos are on
  * /explore and on each college page. What is left here is the editorial
  * hierarchy from the reference sheet: one lead story, a Top stories list beside
  * it, then the rest as a grid.

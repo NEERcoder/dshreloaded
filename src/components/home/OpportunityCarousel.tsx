@@ -68,8 +68,8 @@ type OpportunityCarouselProps = {
   items: OpportunityRecord[];
   /**
    * Turns on the Trending treatment: the vertical banner, the previous/next
-   * controls and stepped navigation instead of the continuous marquee. The AIM
-   * and FIELD previews omit it and keep their existing marquee untouched.
+   * controls and stepped navigation instead of the continuous marquee. The
+   * category previews omit it and keep their existing marquee untouched.
    */
   trending?: { loading: boolean };
 };
@@ -181,7 +181,7 @@ export default function OpportunityCarousel({ items, trending }: OpportunityCaro
     lastAction.current = Date.now();
   }, []);
 
-  // The AIM and FIELD previews keep the original continuous marquee: no banner,
+  // Category previews keep the original continuous marquee: no banner,
   // no arrows, no stepped state.
   if (!controlled) {
     return (

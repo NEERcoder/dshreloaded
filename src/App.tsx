@@ -1,4 +1,4 @@
-﻿import { lazy, Suspense, useState } from "react";
+﻿import { lazy, Suspense, useEffect, useState } from "react";
 import { RouterProvider, useLocation } from "./lib/router";
 import { CursorProvider } from "./context/CursorContext";
 import { AuthProvider } from "./context/AuthContext";
@@ -14,7 +14,6 @@ import Hero from "./components/Hero";
 import FeaturedOpportunityTicker from "./components/FeaturedOpportunityTicker";
 import Footer from "./components/Footer";
 import InteractiveDotGrid from "./components/InteractiveDotGrid";
-import AimPreview from "./components/home/AimPreview";
 import FieldPreview from "./components/home/FieldPreview";
 import CrewPreview from "./components/home/CrewPreview";
 import CirclePreview from "./components/home/CirclePreview";
@@ -27,9 +26,7 @@ import { isOpportunityCategoryParam } from "./lib/opportunityRoute";
 const ExplorePage = lazy(() => import("./pages/ExplorePage"));
 const CollegePage = lazy(() => import("./pages/CollegePage"));
 const JoinPage = lazy(() => import("./pages/JoinPage"));
-const OpportunitiesPage = lazy(() => import("./pages/OpportunitiesPage"));
 const OpportunityDetailPage = lazy(() => import("./pages/OpportunityDetailPage"));
-const AimPage = lazy(() => import("./pages/AimPage"));
 const FieldPage = lazy(() => import("./pages/FieldPage"));
 const CrewPage = lazy(() => import("./pages/CrewPage"));
 const CirclePage = lazy(() => import("./pages/CirclePage"));
@@ -54,6 +51,18 @@ const ResumesPage = lazy(() => import("./pages/ResumesPage"));
 const InternshipApplyPage = lazy(() => import("./pages/InternshipApplyPage"));
 const MyApplicationsPage = lazy(() => import("./pages/MyApplicationsPage"));
 
+function HomeRedirect() {
+  const { navigate } = useLocation();
+  useEffect(() => navigate("/", { replace: true }), [navigate]);
+  return null;
+}
+
+function InternshipsRedirect() {
+  const { navigate } = useLocation();
+  useEffect(() => navigate("/opportunities/internships", { replace: true }), [navigate]);
+  return null;
+}
+
 /**
  * The homepage feed. It is the shell's content whenever no section is picked,
  * and it is the only place these pillars are composed.
@@ -68,7 +77,6 @@ function HomeFeed() {
       <FeaturedOpportunityTicker />
 
       {/* 3. Content islands — one per pillar, each on its own surface */}
-      <AimPreview />
       <FieldPreview />
       <CirclePreview />
       <CrewPreview />
@@ -89,7 +97,6 @@ function RouteContent({ path }: { path: string }) {
   let page: React.ReactNode;
 
   if (path === "/dot-grid") page = <InteractiveDotGrid />;
-  else if (path === "/aim") page = <AimPage />;
   else if (path === "/field") page = <FieldPage />;
   else if (path === "/crew") page = <CrewPage />;
   else if (path === "/circle") page = <CirclePage />;
@@ -110,7 +117,10 @@ function RouteContent({ path }: { path: string }) {
   else if (path.startsWith("/explore/")) page = <CollegePage slug={path.replace("/explore/", "").replace(/\/$/, "")} />;
   else if (path === "/join") page = <JoinPage />;
   else if (path.startsWith("/join/")) page = <JoinPage roleId={path.replace("/join/", "").replace(/\/$/, "")} />;
-  else if (path === "/opportunities") page = <OpportunitiesPage />;
+  else if (path === "/aim") {
+    page = <HomeRedirect />;
+  }
+  else if (path === "/opportunities") page = <InternshipsRedirect />;
   else if (path.startsWith("/opportunities/")) {
     // One path, two meanings: the four known slugs are category filters, and
     // anything else on this path is an opportunity id — which keeps the

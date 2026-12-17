@@ -10,7 +10,7 @@ import Icon from "./Icon";
 function ViewAllLink() {
   return (
     <Link
-      href="/opportunities"
+      href="/opportunities/internships"
       className="link-pill group w-fit shrink-0 max-sm:min-w-0 max-sm:shrink max-sm:justify-end max-sm:gap-1 max-sm:px-2.5 max-sm:text-right max-sm:text-[11px] max-sm:leading-tight"
     >
       View all opportunities{" "}

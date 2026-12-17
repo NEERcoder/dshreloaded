@@ -10,7 +10,7 @@ type CategoryCardProps = {
 
 /**
  * One launcher card: the area's name, then either the supplied 3D artwork
- * (AIM, FIELD) or a live preview of what is actually inside it (CIRCLE
+ * (FIELD) or a live preview of what is actually inside it (CIRCLE
  * profiles, PULSE news), then its CTAs.
  *
  * The preview sits in the same slot as the artwork, so adding it cannot make a

@@ -110,7 +110,7 @@ export default function TermsPage() {
             <Section n={3} title="What JAVLIN provides">
               <p>
                 Based on the features present in the application, JAVLIN may provide: opportunity and
-                competition discovery (AIM, FIELD), team formation and membership (CREW), a student
+                competition discovery (FIELD), team formation and membership (CREW), a student
                 directory, connections and notifications (CIRCLE), a personal record of achievements
                 (MARK), campus/news updates (PULSE), college reviews, and student accounts with a
                 profile and privacy controls. Features may be added, changed or discontinued.

@@ -8,9 +8,7 @@ import { LAUNCHER_CATEGORIES } from "../../lib/categories";
  * The panel carries no wordmark of its own — the site header already owns the
  * brand, and the space it used belongs to the cards and the section below them.
  *
- * Phones use a two-column bento: AIM and FIELD fill the first row as the primary
- * cards, CIRCLE and PULSE sit under them as compact supporting cards with live
- * previews. The grid switches to one row of four only when the cards have room.
+ * Phones use a compact two-column bento with FIELD, CIRCLE, PULSE and CREW.
  */
 export default function CategorySelector() {
   return (
