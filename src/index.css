@@ -2,6 +2,44 @@
 @tailwind components;
 @tailwind utilities;
 
+/* UX accessibility primitives: every interactive element needs a replacement
+   for the browser outline, including controls on navy and white surfaces. */
+button,
+a,
+input,
+select,
+textarea,
+[role="button"] {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[role="button"]:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid #1769ff;
+  outline-offset: 3px;
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.92);
+}
+
+.homepage-canvas .nav-control:focus-visible,
+.navy-canvas button:focus-visible,
+.navy-canvas a:focus-visible,
+.section-navy button:focus-visible,
+.section-navy a:focus-visible {
+  outline-color: #60a5fa;
+  box-shadow: 0 0 0 4px rgba(7, 26, 51, 0.92);
+}
+
+.trending-arrow {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 10px;
+}
+
 /* JAVLIN 2.0 product polish:
    This final design pass intentionally overrides the broad legacy visual
    primitives while preserving all existing class names and functionality. */
@@ -907,7 +945,7 @@ table td {
     box-shadow: inset 0 -1px 0 rgba(7, 26, 51, 0.07);
   }
 
-  /* AIM and FIELD carry the supplied artwork in a compact identity row: the
+  /* FIELD carries supplied artwork in a compact identity row: the
      artwork no longer stacks above the label, which is what kept these two
      cards far taller than the preview cards. */
   .cat-tile__identity-row {
@@ -930,7 +968,7 @@ table td {
   }
 
   @media (max-width: 639px) {
-    /* AIM and FIELD only: the preview cards keep their current mobile size. */
+    /* FIELD preview cards keep their compact mobile size. */
     .cat-tile__identity-row {
       min-height: 24px;
       gap: 6px;
@@ -978,7 +1016,7 @@ table td {
   /* ---- live previews inside the compact cards (CIRCLE, PULSE) ----
      One slot, fixed to the height the artwork used to occupy, so a preview can
      never make a card taller. On desktop it is allowed to grow into the space
-     the taller AIM/FIELD cards already reserve. */
+     the taller category cards already reserve. */
   .cat-preview-slot {
     display: flex;
     flex: 0 0 64px;
@@ -2126,7 +2164,7 @@ table td {
   }
 
   /* ------------------------------------------------------------
-     FILTER TOOLBAR — AIM, FIELD and /opportunities share this.
+     FILTER TOOLBAR — category opportunity feeds share this.
 
      It used to be a full-width slab with three stacked rows: search,
      then four selects, then a count line. On a page holding one or two
@@ -3310,8 +3348,8 @@ table td {
 
    Nothing in this file's earlier blocks is rewritten, and every rule
    is gated on `.shell-sections` (the eight section pages) or
-   `.section-navy` (their content subtree), so the homepage, AIM,
-   FIELD, the all-listings page, the admin console and every auth
+   `.section-navy` (their content subtree), so the homepage,
+   FIELD, the admin console and every auth
    screen keep the light values they have today.
    ============================================================ */
 
@@ -3474,9 +3512,6 @@ table td {
 @media (max-width: 1023px) {
   .circle-band__aside {
     order: -1;
-  }
-  .circle-rail {
-    display: none;
   }
 }
 

@@ -339,8 +339,16 @@ export default function CirclePage() {
           right column renders whether or not anyone is signed in, because the
           search and the filters moved into it and a signed-out visitor still
           has to be able to use them. */}
-      <div className="container-px pt-3 sm:pt-4">
-        <h1 className="sr-only">Circle — student directory</h1>
+      <div className="container-px pt-4 sm:pt-5">
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <p className="eyebrow">Student network</p>
+            <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-ink-900 sm:text-3xl">Circle</h1>
+          </div>
+          <p className="max-w-sm text-sm leading-relaxed text-ink-500">
+            Find people across colleges, courses and interests.
+          </p>
+        </div>
         <div className={`circle-band${showProfileBand ? "" : " circle-band--single"}`}>
           {showProfileBand && myProfile && (
             <div className="circle-band__main">

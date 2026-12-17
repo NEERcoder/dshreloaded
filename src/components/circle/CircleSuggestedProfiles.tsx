@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import Icon from "../Icon";
 import { Link } from "../../lib/router";
 import ConnectControl from "./ConnectControl";
@@ -35,8 +35,10 @@ export default function CircleSuggestedProfiles({
   canConnect?: boolean;
 }) {
   const stripRef = useRef<HTMLUListElement>(null);
+  const [dismissed, setDismissed] = useState<Set<string>>(new Set());
+  const visiblePeople = people.filter((person) => !dismissed.has(person.userId));
 
-  if (people.length === 0) return null;
+  if (visiblePeople.length === 0) return null;
 
   function step(direction: number) {
     const strip = stripRef.current;
@@ -51,9 +53,9 @@ export default function CircleSuggestedProfiles({
     <section className="circle-rail card bg-white p-4 sm:p-5" aria-label="Other students">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="min-w-0">
-          <p className="eyebrow">People in CIRCLE</p>
+          <p className="eyebrow">People you may know</p>
           <p className="mt-0.5 text-[11px] text-ink-500">
-            {people.length} public {people.length === 1 ? "profile" : "profiles"}, in directory order.
+            {visiblePeople.length} suggested public {visiblePeople.length === 1 ? "profile" : "profiles"}.
           </p>
         </div>
         <div className="flex gap-2">
@@ -80,15 +82,25 @@ export default function CircleSuggestedProfiles({
         ref={stripRef}
         className="circle-rail__strip h-scroll no-scrollbar mt-3 flex gap-3 pb-1"
       >
-        {people.map((person) => (
+        {visiblePeople.map((person) => (
           <li key={person.userId} data-suggest-card className="circle-suggest">
             <Link href={`/circle/${person.userId}`} className="circle-suggest__link">
               <span className="sr-only">Open {person.fullName}'s profile</span>
             </Link>
             <div className="flex items-start justify-between gap-2">
               <StudentAvatar src={person.avatarUrl} name={person.fullName} className="h-10 w-10 text-xs" />
+              <button
+                type="button"
+                onClick={() => setDismissed((current) => new Set([...current, person.userId]))}
+                aria-label={`Dismiss ${person.fullName}`}
+                className="relative z-[2] flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-ink-500 hover:bg-surface-soft hover:text-ink-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+              >
+                <Icon name="close" className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <div className="mt-1 flex items-center gap-2">
               {canConnect && (
-                <div className="relative z-[1] flex-none">
+                <div className="relative z-[2] flex-none">
                   <ConnectControl
                     variant="compact"
                     peerUserId={person.userId}
