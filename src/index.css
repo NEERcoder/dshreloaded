@@ -3625,7 +3625,7 @@ table td {
 /* Utility remap: this is what keeps ~130 `bg-white` / `text-ink-*` call sites in
    the section components from being edited one by one, and what stops the
    identical `bg-brand-blue-pale/60` band string on CollegePage, JoinPage,
-   ExplorePage and OpportunitiesPage from being caught up in it. */
+   and ExplorePage from being caught up in it. */
 .section-navy .bg-white,
 .section-navy .bg-white\/80,
 .section-navy .bg-surface {
