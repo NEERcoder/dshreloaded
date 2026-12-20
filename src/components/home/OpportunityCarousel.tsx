@@ -53,12 +53,15 @@ function ArrowButton({
 
 function SkeletonCard() {
   return (
-    <div className="card homepage-opportunity-card overflow-hidden shadow-soft">
-      <div className="h-48 skeleton-shimmer sm:h-56" />
-      <div className="space-y-2 p-4">
-        <div className="h-3 w-16 rounded skeleton-shimmer" />
+    <div className="card homepage-opportunity-card home-trending-card overflow-hidden shadow-soft">
+      <div className="aspect-[9/16] skeleton-shimmer" />
+      <div className="space-y-3 p-4">
         <div className="h-4 w-full rounded skeleton-shimmer" />
-        <div className="h-3 w-32 rounded skeleton-shimmer" />
+        <div className="h-3 w-3/4 rounded skeleton-shimmer" />
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          <div className="h-8 rounded skeleton-shimmer" />
+          <div className="h-8 rounded skeleton-shimmer" />
+        </div>
       </div>
     </div>
   );
@@ -243,7 +246,7 @@ export default function OpportunityCarousel({ items, trending }: OpportunityCaro
                 className="h-scroll no-scrollbar flex snap-x snap-proximity gap-3 overflow-x-auto overflow-y-hidden pb-1 sm:gap-4 lg:hidden"
               >
                 {items.map((item) => (
-                  <CompactOpportunityCard key={item.id} item={item} imageForward />
+                  <CompactOpportunityCard key={item.id} item={item} imageForward variant="trending" />
                 ))}
               </div>
 
@@ -257,7 +260,12 @@ export default function OpportunityCarousel({ items, trending }: OpportunityCaro
                   }}
                 >
                   {loopItems.map((item, i) => (
-                    <CompactOpportunityCard key={`${item.id}-${i}`} item={item} imageForward />
+                    <CompactOpportunityCard
+                      key={`${item.id}-${i}`}
+                      item={item}
+                      imageForward
+                      variant="trending"
+                    />
                   ))}
                 </div>
               </div>

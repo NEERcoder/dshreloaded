@@ -1,3 +1,4 @@
+import { useState } from "react";
 import type { OpportunityRecord } from "../../lib/dataAccess";
 import { posterCropStyle } from "../../lib/posterCrop";
 import { CategoryGlyph } from "../FeatureIcon";
@@ -19,16 +20,38 @@ export default function PosterFrame({
   /** CSS aspect-ratio of the frame; the default is the 676:451 card poster. */
   ratio?: string;
 }) {
+  const [ratioWidth, ratioHeight] = ratio.split("/").map(Number);
+  const frameAspect =
+    Number.isFinite(ratioWidth) && ratioWidth > 0 && Number.isFinite(ratioHeight) && ratioHeight > 0
+      ? ratioWidth / ratioHeight
+      : undefined;
+  const imageUrl = item.imageUrl;
+  const [loadedImage, setLoadedImage] = useState<{ url: string; aspect: number } | null>(null);
+  const imageAspect = loadedImage?.url === imageUrl ? loadedImage.aspect : null;
+  const savedAspect = item.posterCrop?.ar;
+  const crop =
+    savedAspect === undefined ||
+    imageAspect === null ||
+    Math.abs(savedAspect - imageAspect) < 0.02
+      ? item.posterCrop
+      : null;
+
   return (
     <div className={`relative w-full overflow-hidden bg-surface-soft ${className}`} style={{ aspectRatio: ratio }}>
-      {item.imageUrl ? (
+      {imageUrl ? (
         <img
-          src={item.imageUrl}
+          src={imageUrl}
           alt={`${item.title} poster`}
           loading="lazy"
           decoding="async"
           className="max-w-none"
-          style={posterCropStyle(item.posterCrop)}
+          onLoad={(event) => {
+            const image = event.currentTarget;
+            if (image.naturalWidth > 0 && image.naturalHeight > 0) {
+              setLoadedImage({ url: imageUrl, aspect: image.naturalWidth / image.naturalHeight });
+            }
+          }}
+          style={posterCropStyle(crop, frameAspect)}
         />
       ) : (
         <span aria-hidden="true" className="poster-empty flex h-full w-full flex-col items-center justify-center gap-1.5">

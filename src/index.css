@@ -4533,3 +4533,156 @@ table td {
     gap: 0.4rem;
   }
 }
+
+.home-trending-card {
+  flex: 0 0 52%;
+  min-width: 0;
+  border-radius: 1rem;
+  background: #fff;
+  color: #071a33;
+}
+
+.home-trending-card__poster {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.home-trending-card__poster-frame {
+  border-radius: 1rem 1rem 0 0;
+}
+
+.home-trending-card__deadline {
+  border-radius: 0.5rem;
+  background: #fff;
+  padding: 0.45rem 0.6rem;
+  color: #087848;
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: none;
+  box-shadow: 0 2px 8px rgba(7, 26, 51, 0.12);
+}
+
+.home-trending-card__deadline svg {
+  display: none;
+}
+
+.home-trending-card__category {
+  position: absolute;
+  bottom: 0.75rem;
+  left: 0.75rem;
+}
+
+.home-trending-card__new {
+  position: absolute;
+  bottom: 0.75rem;
+  right: 0.75rem;
+  border-radius: 9999px;
+  background: #fff;
+  padding: 0.25rem 0.55rem;
+  color: #b42318;
+  font-size: 0.6875rem;
+  font-weight: 800;
+}
+
+.home-trending-card__body {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 10.5rem;
+  flex-direction: column;
+  padding: 0.875rem;
+  border-top: 1px dashed #cbd5e1;
+}
+
+.home-trending-card__body::before,
+.home-trending-card__body::after {
+  position: absolute;
+  top: -0.75rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--javlin-navy, #0b1d42);
+  content: "";
+}
+
+.home-trending-card__body::before {
+  left: -0.75rem;
+}
+
+.home-trending-card__body::after {
+  right: -0.75rem;
+}
+
+.home-trending-card__organization {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  color: #64748b;
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.home-trending-card__monogram {
+  display: flex;
+  width: 1.5rem;
+  height: 1.5rem;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.4rem;
+  background: #e6eeff;
+  color: #1769ff;
+  font-size: 0.6875rem;
+  font-weight: 900;
+}
+
+.home-trending-card__facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin-top: auto;
+  padding-top: 0.75rem;
+  border-top: 1px solid #e2e8f0;
+}
+
+.home-trending-card__fact {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+
+.home-trending-card__fact-label {
+  color: #64748b;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+.home-trending-card__fact-value {
+  display: -webkit-box;
+  overflow: hidden;
+  color: #071a33;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+@media (min-width: 640px) {
+  .home-trending-card {
+    flex-basis: 45%;
+  }
+}
+
+@media (min-width: 1024px) {
+  .home-trending-card {
+    flex-basis: calc((min(64rem, 100vw - 23.5rem) - 4rem) / 5);
+  }
+}

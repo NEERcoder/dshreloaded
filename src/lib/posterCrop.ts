@@ -76,7 +76,10 @@ function hasGeometry(crop: PosterCrop): boolean {
  * listing saved before this feature, or one whose poster has since been
  * replaced — the plain cover crop is used, so nothing looks broken.
  */
-export function posterCropStyle(crop: PosterCrop | null | undefined): CSSProperties {
+export function posterCropStyle(
+  crop: PosterCrop | null | undefined,
+  frameAspect = POSTER_CARD_ASPECT
+): CSSProperties {
   const base: CSSProperties = { position: "absolute", inset: 0 };
   if (!crop) return { ...base, width: "100%", height: "100%", objectFit: "cover" };
   if (!hasGeometry(crop)) {
@@ -91,8 +94,8 @@ export function posterCropStyle(crop: PosterCrop | null | undefined): CSSPropert
     };
   }
   const zoom = zoomOf(crop);
-  const widthRatio = Math.max(1, crop.ar! / POSTER_CARD_ASPECT) * zoom;
-  const heightRatio = Math.max(1, POSTER_CARD_ASPECT / crop.ar!) * zoom;
+  const widthRatio = Math.max(1, crop.ar! / frameAspect) * zoom;
+  const heightRatio = Math.max(1, frameAspect / crop.ar!) * zoom;
   return {
     position: "absolute",
     inset: undefined,
