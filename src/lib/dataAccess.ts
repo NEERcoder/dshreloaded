@@ -1958,11 +1958,10 @@ export async function getFeaturedOpportunities(): Promise<DataResult<Opportunity
       // same terms as every other one — an expired competition must not linger
       // here while being gone from FIELD.
       const result = await selectOpenOpportunities(run);
-      if (!result.error && result.data) {
-        return remoteSuccess(result.data.map(mapOpportunity).filter(isListingOpen));
-      }
-    } catch {
-      // fallback
+      if (result.error) return failure([], result.error);
+      return remoteSuccess((result.data ?? []).map(mapOpportunity).filter(isListingOpen));
+    } catch (error) {
+      return failure([], error);
     }
   }
   const local = await LocalProvider.getOpportunities();

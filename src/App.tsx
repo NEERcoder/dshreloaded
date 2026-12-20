@@ -10,18 +10,9 @@ import { useIsDesktop } from "./hooks/useIsDesktop";
 import Navbar from "./components/Navbar";
 import HomeSidebar from "./components/HomeSidebar";
 import SectionTabs from "./components/SectionTabs";
-import Hero from "./components/Hero";
-import FeaturedOpportunityTicker from "./components/FeaturedOpportunityTicker";
 import Footer from "./components/Footer";
 import InteractiveDotGrid from "./components/InteractiveDotGrid";
-import FieldPreview from "./components/home/FieldPreview";
-import CrewPreview from "./components/home/CrewPreview";
-import CirclePreview from "./components/home/CirclePreview";
-import MarkPreview from "./components/home/MarkPreview";
-import PulsePreview from "./components/home/PulsePreview";
-import ReviewsPreview from "./components/home/ReviewsPreview";
-import OrganizerCta from "./components/home/OrganizerCta";
-import JoinPreview from "./components/home/JoinPreview";
+import HomeOverview from "./components/home/HomeOverview";
 import { isOpportunityCategoryParam } from "./lib/opportunityRoute";
 const ExplorePage = lazy(() => import("./pages/ExplorePage"));
 const CollegePage = lazy(() => import("./pages/CollegePage"));
@@ -68,25 +59,7 @@ function InternshipsRedirect() {
  * and it is the only place these pillars are composed.
  */
 function HomeFeed() {
-  return (
-    <>
-      {/* 1. HERO — the front door and the six-area launcher */}
-      <Hero />
-
-      {/* 2. TRENDING — what is happening right now */}
-      <FeaturedOpportunityTicker />
-
-      {/* 3. Content islands — one per pillar, each on its own surface */}
-      <FieldPreview />
-      <CirclePreview />
-      <CrewPreview />
-      <MarkPreview />
-      <PulsePreview />
-      <ReviewsPreview />
-      <OrganizerCta />
-      <JoinPreview />
-    </>
-  );
+  return <HomeOverview />;
 }
 
 /**
@@ -227,7 +200,7 @@ function SectionShell({ path }: { path: string }) {
           </PageTransition>
         </main>
       </div>
-      {feedLocked ? null : <Footer />}
+      {isHome || feedLocked ? null : <Footer />}
     </div>
   );
 }

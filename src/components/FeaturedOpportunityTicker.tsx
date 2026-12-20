@@ -1,7 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "../lib/router";
 import { opportunityHref } from "../lib/opportunityRoute";
-import { getFeaturedOpportunities, type OpportunityRecord } from "../lib/dataAccess";
+import { getFeaturedOpportunities, getOpportunities, type OpportunityRecord } from "../lib/dataAccess";
 import { useScrollReveal } from "../hooks/useScrollReveal";
 import OpportunityCarousel from "./home/OpportunityCarousel";
 import Icon from "./Icon";
@@ -13,7 +13,7 @@ function ViewAllLink() {
       href="/opportunities/internships"
       className="link-pill group w-fit shrink-0 max-sm:min-w-0 max-sm:shrink max-sm:justify-end max-sm:gap-1 max-sm:px-2.5 max-sm:text-right max-sm:text-[11px] max-sm:leading-tight"
     >
-      View all opportunities{" "}
+      View all{" "}
       <Icon name="arrow" className="h-3.5 w-3.5 shrink-0 max-sm:h-3 max-sm:w-3 max-sm:-rotate-45" />
     </Link>
   );
@@ -23,29 +23,50 @@ function ViewAllLink() {
  * The Trending section. The orange heading and its live dot sit above the
  * carousel; the arrows, track and loading state live in `OpportunityCarousel`.
  */
-export default function FeaturedOpportunityTicker() {
+export default function FeaturedOpportunityTicker({ searchTerm = "" }: { searchTerm?: string }) {
   const [items, setItems] = useState<OpportunityRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const { ref: sectionRef, isVisible } = useScrollReveal<HTMLElement>({ threshold: 0.05 });
 
   useEffect(() => {
     let cancelled = false;
-    getFeaturedOpportunities()
+    setLoading(true);
+    setLoadError(null);
+    setItems([]);
+    const request = searchTerm.trim() ? getOpportunities() : getFeaturedOpportunities();
+    request
       .then((result) => {
         if (cancelled) return;
-        setItems(result.data ?? []);
+        if (result.error) {
+          setLoadError("Please try again in a moment.");
+          setItems([]);
+        } else {
+          setItems(result.data ?? []);
+        }
       })
       .catch(() => {
-        // Don't let a fetch failure break the homepage
+        if (cancelled) return;
+        setLoadError("Please try again in a moment.");
+        setItems([]);
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
       });
     return () => { cancelled = true; };
-  }, []);
+  }, [searchTerm]);
 
-  // Don't render the section at all if there's nothing to show (and not loading)
-  if (!loading && items.length === 0) return null;
+  const visibleItems = useMemo(() => {
+    const query = searchTerm.trim().toLocaleLowerCase();
+    if (!query) return items;
+    return items.filter((item) =>
+      [item.title, item.organization, item.category, item.mode, item.location]
+        .filter(Boolean)
+        .some((value) => value!.toLocaleLowerCase().includes(query))
+    );
+  }, [items, searchTerm]);
+
+  if (!loading && visibleItems.length === 0 && !searchTerm.trim() && !loadError) return null;
 
   return (
     <section
@@ -55,20 +76,35 @@ export default function FeaturedOpportunityTicker() {
     >
       <div className="container-px mb-3">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 max-sm:flex-nowrap max-sm:gap-x-2">
-          <h1 className="eyebrow flex items-center gap-2 text-2xl max-sm:text-xl">
+          <h2 className="eyebrow flex items-center gap-2 text-2xl max-sm:text-xl">
             <span className="live-dot" aria-hidden="true" />
-            Trending
-          </h1>
-          <ViewAllLink />
+            {searchTerm.trim() ? "Search results" : "Trending now"}
+          </h2>
+          {searchTerm.trim() ? (
+            <Link href="/opportunities" className="link-pill group w-fit shrink-0">
+              Browse all opportunities
+              <Icon name="arrow" className="h-3.5 w-3.5 shrink-0" />
+            </Link>
+          ) : <ViewAllLink />}
         </div>
       </div>
 
       <div className="container-px">
-        <OpportunityCarousel items={items} trending={{ loading }} />
+        {loadError ? (
+          <p role="alert" className="rounded-xl border border-white/15 bg-white/10 p-4 text-sm text-white">
+            Opportunities could not be loaded: {loadError}
+          </p>
+        ) : !loading && visibleItems.length === 0 ? (
+          <p role="status" className="rounded-xl border border-white/15 bg-white/10 p-4 text-sm text-white">
+            No opportunities match “{searchTerm.trim()}”. Try another search.
+          </p>
+        ) : (
+          <OpportunityCarousel items={visibleItems} trending={{ loading }} />
+        )}
       </div>
 
       <ul className="sr-only">
-        {items.map((item) => (
+        {visibleItems.map((item) => (
           <li key={item.id}>
             <Link href={opportunityHref(item.id)}>{item.title} at {item.organization}</Link>
           </li>
