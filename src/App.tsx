@@ -5,7 +5,12 @@ import { AuthProvider } from "./context/AuthContext";
 import PageTransition from "./components/PageTransition";
 import PushForeground from "./components/PushForeground";
 import { SectionShellContext } from "./components/PageShell";
-import { isFeedScrollRoot, isSectionPath, isSectionTabPath } from "./lib/sidebarNav";
+import {
+  isFeedScrollRoot,
+  isSectionCanvasRoot,
+  isSectionPath,
+  isSectionTabPath,
+} from "./lib/sidebarNav";
 import { useIsDesktop } from "./hooks/useIsDesktop";
 import Navbar from "./components/Navbar";
 import HomeSidebar from "./components/HomeSidebar";
@@ -79,9 +84,8 @@ function RouteContent({ path }: { path: string }) {
   else if (path === "/mark") page = <MarkPage />;
   else if (path === "/notifications") page = <NotificationsPage />;
   else if (path === "/pulse") page = <PulsePage />;
-  // Dedicated destinations for the two areas the redesign adds. The nested form
-  // is matched too so a future `/events/<id>` link can only ever land here — the
-  // tab above marks itself active for the same prefix (see `activeSectionTab`).
+  // The Events destination also matches future detail paths; those nested paths
+  // deliberately do not show the primary section row.
   else if (path === "/events" || path.startsWith("/events/")) page = <EventsPage />;
   else if (path === "/hackathons" || path.startsWith("/hackathons/"))
     page = <OpportunitySectionPage section="hackathons" />;
@@ -144,17 +148,13 @@ function RouteContent({ path }: { path: string }) {
 }
 
 /**
- * The desktop shell: navbar and rail mounted once, the selected section swapped
- * inside `<main>`. A rail destination renders the real page component — same
- * queries, guards and loading states — with `SectionShellContext` on so its own
- * PageShell drops the duplicate navbar/canvas/footer and keeps only the
- * fixed-navbar clearance. Only the content container animates, so the sidebar
- * and top bar never move.
+ * The shared shell keeps the navbar, primary section row and desktop rail in
+ * place while route content changes. A page rendered here gets
+ * `SectionShellContext` so its own PageShell drops duplicate chrome and keeps
+ * only any required navbar clearance.
  *
- * `/` always renders here. On phones the rail is `display:none` inside its own
- * component, so that is the homepage markup exactly as it was before; every
- * other destination only joins the shell at the rail's own `lg` breakpoint and
- * keeps its standalone page below it.
+ * The seven primary browse pages use this shell at every width; the rail stays
+ * hidden on phones. Other rail destinations join the shell on desktop only.
  */
 function SectionShell({ path }: { path: string }) {
   // The desktop rail is open by default; the navbar hamburger collapses it and
@@ -163,16 +163,15 @@ function SectionShell({ path }: { path: string }) {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const isHome = path === "/";
   const hasTabs = isSectionTabPath(path);
-  // Seven of the eight sections paint the feed inside a fixed-height shell so
-  // the card column is the only thing that scrolls. CIRCLE is excluded, and with
-  // it goes the footer suppression below — its directory still ends in the
-  // footer, which is why the footer is conditional rather than deleted.
+  const navySection = isSectionCanvasRoot(path);
+  // Feed sections use a fixed-height shell so the card column is the only thing
+  // that scrolls. Circle remains a long page with its footer.
   const feedLocked = isFeedScrollRoot(path);
 
   return (
     <div
       className={`${isHome ? "homepage-canvas" : "page-canvas"} relative flex min-h-screen flex-col ${
-        hasTabs ? "shell-sections navy-canvas" : ""
+        navySection ? "shell-sections navy-canvas" : ""
       }${feedLocked ? " shell-locked feed-locked" : ""}${path === "/circle" ? " circle-root" : ""} ${
         sidebarOpen ? "rail-open" : "rail-closed"
       }`}
@@ -181,18 +180,14 @@ function SectionShell({ path }: { path: string }) {
           particle grid is deliberately not mounted here: it costs an animation
           frame on every scroll for decoration a background paint gives free. */}
       <Navbar sidebarOpen={sidebarOpen} onToggleSidebar={() => setSidebarOpen((v) => !v)} />
-      {/* The eight section tabs, above the rail-and-content row so the shell
-          reads taskbar → tabs → sidebar + page. `PageShell` renders the same row
-          for a section page that is standing alone (phones, nested profile
-          routes), and both ask `isSectionTabPath`, so exactly one appears. */}
-      {hasTabs ? <SectionTabs /> : null}
       <div
         className={`relative z-10 mx-auto flex w-full max-w-[1400px] flex-1 gap-6 lg:px-6 ${
           sidebarOpen ? "lg:pl-64" : ""
         }${hasTabs ? " shell-row" : ""}`}
       >
         {sidebarOpen && <HomeSidebar />}
-        <main className={`min-w-0 flex-1${hasTabs ? " section-navy" : ""}`}>
+        <main className={`min-w-0 flex-1${navySection ? " section-navy" : ""}`}>
+          {hasTabs ? <SectionTabs /> : null}
           <PageTransition variant="section">
             <SectionShellContext.Provider value={true}>
               <RouteContent path={path} />
@@ -209,10 +204,10 @@ function AppRouter() {
   const { path } = useLocation();
   const isDesktop = useIsDesktop();
 
-  // Home always lives in the shell; the rail's other destinations join it on
-  // desktop only. Everything else — details, profiles, auth, admin, legal —
-  // keeps its standalone page and the full-route transition.
-  const inShell = path === "/" || (isDesktop && isSectionPath(path));
+  // The seven primary browse pages share one persistent shell at every width.
+  // Legacy rail destinations still join it on desktop; details, profiles, auth,
+  // admin and legal routes keep their standalone layout.
+  const inShell = isSectionTabPath(path) || (isDesktop && isSectionPath(path));
 
   if (inShell) return <SectionShell path={path} />;
 

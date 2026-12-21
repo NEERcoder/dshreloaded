@@ -934,6 +934,41 @@ export async function getOpportunities(category?: OpportunityRecord["category"])
   return localSuccess(localOpportunities);
 }
 
+/**
+ * Count published opportunities that are still open under the same deadline
+ * rule as the public feed. Prefer a read-only exact-count query; use the feed
+ * reader when the deadline column is unavailable or a client-side predicate is
+ * needed to distinguish a subset such as competitions from hackathons.
+ */
+export async function getOpenOpportunityCount(
+  category: OpportunityRecord["category"],
+  belongs?: (item: OpportunityRecord) => boolean
+): Promise<DataResult<number>> {
+  const countVisibleRows = async (): Promise<DataResult<number>> => {
+    const result = await getOpportunities(category);
+    if (result.error) return failure(0, result.error);
+    const matching = result.data.filter(isListingOpen).filter((item) => !belongs || belongs(item));
+    return supabase ? remoteSuccess(matching.length) : localSuccess(matching.length);
+  };
+
+  if (!supabase || belongs) return countVisibleRows();
+
+  try {
+    if (!(await deadlineColumnAvailable())) return countVisibleRows();
+
+    const result = await supabase
+      .from("opportunities")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "published")
+      .eq("category", category)
+      .or(openListingFilter());
+    if (result.error) return failure(0, result.error);
+    return remoteSuccess(result.count ?? 0);
+  } catch (err) {
+    return failure(0, err);
+  }
+}
+
 export async function getOpportunityById(id: string): Promise<DataResult<OpportunityRecord | null>> {
   if (supabase) {
     try {

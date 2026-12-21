@@ -1,10 +1,13 @@
 import { createContext, useContext, useEffect, type ReactNode } from "react";
 import Footer from "./Footer";
-import SectionTabs from "./SectionTabs";
 import type { BackgroundPreset } from "./InteractiveDotGrid";
 import Navbar from "./Navbar";
 import { useLocation } from "../lib/router";
-import { isFeedScrollRoot, isSectionTabPath, isSectionTabRoot } from "../lib/sidebarNav";
+import {
+  isFeedScrollRoot,
+  isSectionCanvasRoot,
+  isSectionTabPath,
+} from "../lib/sidebarNav";
 
 type PageShellProps = {
   children: ReactNode;
@@ -17,12 +20,9 @@ type PageShellProps = {
 };
 
 /**
- * Set by the desktop section shell (App.tsx) around the page it renders inside
- * the homepage rail. A page is still a page — same component, same queries, same
- * guards — but its own navbar, canvas and footer are suppressed because the shell
- * already provides them, and only the content clearance is kept for the fixed
- * top bar. Nothing outside the shell ever reads this, so every standalone route
- * renders exactly as before.
+ * Set by the shared shell (App.tsx) around a page rendered alongside the
+ * persistent section row. Its navbar, canvas and footer are suppressed because
+ * the shell already provides them; only required fixed-navbar clearance remains.
  */
 export const SectionShellContext = createContext(false);
 
@@ -44,14 +44,11 @@ function updateMeta(name: string, content: string, attribute = "name") {
 export default function PageShell({ children, title, description }: PageShellProps) {
   const inShell = useInSectionShell();
   const { path } = useLocation();
-  // The eight section pages carry the tab row. Whichever layout is drawing the
-  // page also draws the row, and the row takes the fixed-navbar clearance with
-  // it — so a page never stacks two clearances and never loses the one it needs.
+  // The shared shell owns the seven-tab row and its navbar clearance.
   const showsTabs = isSectionTabPath(path);
-  // The dark section canvas belongs to the eight pages themselves, not to the
-  // routes nested under them — and on phones, where no shell exists, this is the
-  // only place that knows which one is being rendered.
-  const navySection = isSectionTabRoot(path);
+  // Legacy section surfaces such as Pulse and Hackathons keep their navy canvas
+  // without appearing in the primary navigation.
+  const navySection = isSectionCanvasRoot(path);
   // Below `lg` there is no shell, so this layout owns the locked feed scroll
   // outright: the same classes the shell adds on desktop, applied here.
   const feedLocked = isFeedScrollRoot(path);
@@ -99,7 +96,6 @@ export default function PageShell({ children, title, description }: PageShellPro
     >
       <div className={`shell-chain relative z-10${feedLocked ? " flex flex-col" : ""}`}>
         <Navbar />
-        {showsTabs ? <SectionTabs /> : null}
         <main className={`feed-chain${showsTabs ? "" : " pt-16 sm:pt-20"}${navySection ? " section-navy" : ""}`}>
           {children}
         </main>

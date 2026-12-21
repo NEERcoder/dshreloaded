@@ -343,7 +343,7 @@ export default function CirclePage() {
         <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
             <p className="eyebrow">Student network</p>
-            <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-ink-900 sm:text-3xl">Circle</h1>
+            <h2 className="mt-1 text-2xl font-extrabold tracking-tight text-ink-900 sm:text-3xl">Circle</h2>
           </div>
           <p className="max-w-sm text-sm leading-relaxed text-ink-500">
             Find people across colleges, courses and interests.

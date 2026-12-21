@@ -6,7 +6,7 @@ import type { OpportunityRecord } from "../lib/dataAccess";
 import ResumeEntryStrip from "../components/resume/ResumeEntryStrip";
 
 /**
- * The five opportunity destinations the eight-tab row points at.
+ * The opportunity destinations share one configured listing component.
  *
  * One component, one configuration per section: each page keeps the same data
  * path (one fetch, one filter engine, one preference store) and differs only in

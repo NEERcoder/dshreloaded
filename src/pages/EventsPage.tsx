@@ -153,11 +153,11 @@ export default function EventsPage() {
         <div className="container-px max-w-7xl mx-auto">
           <div className="feed-head">
             <div className="min-w-0">
-              <h1 className="feed-count" aria-live="polite">
+              <h2 className="feed-count" aria-live="polite">
                 {loading
                   ? "Loading college events…"
                   : `${visible.length} of ${events.length} college events`}
-              </h1>
+              </h2>
             </div>
             <div className="post-cta">
               <a href={ORGANIZER_FORM_URL} target="_blank" rel="noreferrer" className="post-cta__button">

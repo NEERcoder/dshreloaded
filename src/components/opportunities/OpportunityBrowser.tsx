@@ -382,9 +382,9 @@ export default function OpportunityBrowser({
         <div className="feed-head">
           {countNoun ? (
             <div className="min-w-0">
-              <h1 className="feed-count" aria-live="polite">
+              <h2 className="feed-count" aria-live="polite">
                 {headingCount()}
-              </h1>
+              </h2>
             </div>
           ) : (
             <span />

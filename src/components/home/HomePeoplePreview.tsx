@@ -36,11 +36,18 @@ export default function HomePeoplePreview() {
     setLoading(true);
     setError(null);
 
-    Promise.all([getStudentDirectory(), getConnectionStates()])
+    Promise.all([getStudentDirectory(24), getConnectionStates()])
       .then(([directory, states]) => {
         if (cancelled) return;
         if (directory.error) setError("Student recommendations couldn't be loaded. Please try again.");
-        else setStudents((directory.data ?? []).filter((student) => student.userId !== user.id).slice(0, 6));
+        else {
+          const candidates = (directory.data ?? []).filter((student) => student.userId !== user.id);
+          for (let index = candidates.length - 1; index > 0; index -= 1) {
+            const swapIndex = Math.floor(Math.random() * (index + 1));
+            [candidates[index], candidates[swapIndex]] = [candidates[swapIndex], candidates[index]];
+          }
+          setStudents(candidates.slice(0, 6));
+        }
         if (states.error) setError("Connection statuses couldn't be loaded. Please try again.");
         setConnections(states.data ?? {});
         setLoading(false);
@@ -86,11 +93,11 @@ export default function HomePeoplePreview() {
 
       {loading || authLoading ? (
         <div className="home-overview__people-grid" aria-busy="true">
-          {Array.from({ length: 3 }, (_, index) => (
+          {Array.from({ length: 6 }, (_, index) => (
             <div key={index} className="home-overview__person-card">
-              <span className="h-10 w-10 rounded-full skeleton-shimmer" />
-              <span className="h-3 w-16 rounded skeleton-shimmer" />
-              <span className="h-3 w-20 rounded skeleton-shimmer" />
+              <span className="h-8 w-8 rounded-full skeleton-shimmer" />
+              <span className="h-2.5 w-16 rounded skeleton-shimmer" />
+              <span className="h-2.5 w-20 rounded skeleton-shimmer" />
               <span className="h-8 w-full rounded-lg skeleton-shimmer" />
             </div>
           ))}
@@ -123,7 +130,7 @@ export default function HomePeoplePreview() {
             return (
               <article key={student.userId} className="home-overview__person-card">
                 <Link href={`/circle/${student.userId}`} className="home-overview__person-link">
-                  <StudentAvatar src={student.avatarUrl} name={student.fullName} className="h-10 w-10 text-sm" />
+                  <StudentAvatar src={student.avatarUrl} name={student.fullName} className="h-8 w-8 text-xs" />
                   <span className="home-overview__person-name">{student.fullName}</span>
                   <span className="home-overview__person-meta">{student.collegeName || student.course || "JAVLIN student"}</span>
                 </Link>
@@ -132,7 +139,7 @@ export default function HomePeoplePreview() {
                     type="button"
                     onClick={() => handleConnection(student, action)}
                     disabled={busy !== null}
-                    className="home-overview__connect"
+                    className={`home-overview__connect${state === "outgoing_pending" ? " is-requested" : ""}`}
                   >
                     {busy?.id === student.userId ? <Icon name="loader" className="h-3.5 w-3.5 animate-spin" /> : null}
                     {label}
