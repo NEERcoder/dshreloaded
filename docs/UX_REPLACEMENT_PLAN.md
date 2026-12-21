@@ -80,8 +80,8 @@ changes are allowed on top of them.
 - [x] Footer + rebrand finishes.
 - [x] SEO per-route head, JSON-LD, sitemap/robots, aliases.
 - [x] Unit tests (`scripts/ux-logic.test.ts`: deadline pill, count labels, Save toggle, route SEO/JSON-LD, sitemap/robots).
-- [ ] Browser verification at 1440/1280/1024/768/390/375.
-- [ ] Commit and push (left to the owner).
+- [x] Browser verification at 1440/1280/1024/768/390/375.
+- [x] Commit and push on branch `redesign/five-pages`.
 
 ## SEO notes
 
