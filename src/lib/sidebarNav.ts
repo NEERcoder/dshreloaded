@@ -29,7 +29,7 @@ export const SIDEBAR_NAV: SidebarNavItem[] = [
   { label: "Research", href: "/opportunities/research", icon: "flask" },
   { label: "Circle", href: "/circle", icon: "users" },
   { label: "Pulse", href: "/pulse", icon: "newspaper" },
-  { label: "MARK — Your Achievements", href: "/mark", icon: "award" },
+  { label: "Mark · Achievements", href: "/mark", icon: "award" },
 ];
 
 /** Anchored at the bottom of the rail, below the Pulse News panel. */

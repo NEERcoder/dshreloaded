@@ -1,5 +1,6 @@
 import PageShell from "../components/PageShell";
 import OpportunityBrowser, { type PostingCta } from "../components/opportunities/OpportunityBrowser";
+import JavlinOpportunityBrowser, { type JavlinLayout } from "../components/opportunities/javlin/JavlinOpportunityBrowser";
 import { isHackathonListing, isNotHackathonListing } from "../lib/opportunityKind";
 import type { FilterOffering } from "../lib/opportunityFilters";
 import type { OpportunityRecord } from "../lib/dataAccess";
@@ -69,7 +70,7 @@ const SECTIONS: Record<OpportunitySectionId, SectionSpec> = {
     categories: ["certification"],
     layout: "certification",
     sidebar: "filters",
-    offering: { facets: ["fields"], controls: ["featuredOnly"] },
+    offering: { facets: ["modes", "locations"], controls: ["compensation", "featuredOnly"] },
     posting: { above: "Limited time deal", label: "List your certification", below: "Free" },
     featuredChipLabel: "Trending",
     keywordRailLabel: "Explore by role",
@@ -85,7 +86,7 @@ const SECTIONS: Record<OpportunitySectionId, SectionSpec> = {
     categories: ["research"],
     layout: "research",
     sidebar: "location",
-    offering: { facets: ["fields", "locations"], controls: ["remoteOnly", "featuredOnly"] },
+    offering: { facets: ["fields", "locations"], controls: ["featuredOnly"] },
     posting: { above: "Limited time", label: "Post a research opportunity", below: "Free" },
     featuredChipLabel: "Trending research",
     keywordRailLabel: "Research areas",
@@ -127,8 +128,52 @@ const SECTIONS: Record<OpportunitySectionId, SectionSpec> = {
   },
 };
 
+const JAVLIN_LAYOUT: Partial<Record<OpportunitySectionId, JavlinLayout>> = {
+  internships: "internship",
+  certifications: "certification",
+  research: "research",
+  competitions: "competition",
+};
+
+const JAVLIN_SEARCH_PLACEHOLDER: Partial<Record<OpportunitySectionId, string>> = {
+  internships: "Search internship title, organisation or location",
+  certifications: "Search certification title, provider or field",
+  research: "Search research title, institution or field",
+  competitions: "Search competition title, organiser or location",
+};
+
 export default function OpportunitySectionPage({ section }: { section: OpportunitySectionId }) {
   const spec = SECTIONS[section];
+  const javlinLayout = JAVLIN_LAYOUT[section];
+
+  if (javlinLayout) {
+    return (
+      <PageShell title={spec.metaTitle} description={spec.metaDescription} backgroundPreset="opportunities">
+        <div className="jv-page">
+          {section === "internships" && <ResumeEntryStrip />}
+          <JavlinOpportunityBrowser
+            categories={spec.categories}
+            layout={javlinLayout}
+            sidebar={spec.sidebar === "filters" ? "filters" : "location"}
+            searchPlaceholder={JAVLIN_SEARCH_PLACEHOLDER[section] ?? "Search listings"}
+            offering={spec.offering}
+            posting={{
+              label: spec.posting.label,
+              above: spec.posting.above,
+              below: spec.posting.below,
+            }}
+            featuredChipLabel={spec.featuredChipLabel}
+            streamChips={spec.streamChips}
+            keywordRailLabel={spec.keywordRailLabel}
+            belongs={spec.belongs}
+            countNoun={spec.countNoun}
+            emptyTitle={spec.emptyTitle}
+            emptyDescription={spec.emptyDescription}
+          />
+        </div>
+      </PageShell>
+    );
+  }
 
   return (
     <PageShell title={spec.metaTitle} description={spec.metaDescription} backgroundPreset="opportunities">

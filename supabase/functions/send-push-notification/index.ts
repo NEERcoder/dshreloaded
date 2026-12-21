@@ -77,8 +77,7 @@ function base64url(bytes: Uint8Array): string {
 
 function pemToPkcs8(pem: string): Uint8Array {
   const body = pem
-    .replace(/-----BEGIN PRIVATE KEY-----/, "")
-    .replace(/-----END PRIVATE KEY-----/, "")
+    .replace(/-----(?:BEGIN|END) [A-Z0-9 ]+-----/g, "")
     .replace(/\s+/g, "");
   const binary = atob(body);
   const bytes = new Uint8Array(binary.length);

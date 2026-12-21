@@ -12,14 +12,12 @@ import {
   type Messaging,
 } from "firebase/messaging";
 
-// Browser-facing configuration only. These are public identifiers (the same
-// values already shipped in the bundle), never service-account credentials.
-// Environment variables win when present; the literals keep the integration
-// working on hosts where the VITE_FIREBASE_* variables are not configured yet.
+// Browser-facing configuration only. The API key and VAPID key come strictly
+// from VITE_* environment variables; never hard-code them in source.
 const env = import.meta.env;
 
 const firebaseConfig = {
-  apiKey: (env.VITE_FIREBASE_API_KEY as string | undefined) ?? "AIzaSyC3oqtzIYWfKFJvkpU4ajYqWCFHO9iwA-s",
+  apiKey: (env.VITE_FIREBASE_API_KEY as string | undefined) ?? "",
   authDomain: (env.VITE_FIREBASE_AUTH_DOMAIN as string | undefined) ?? "javlin-1682b.firebaseapp.com",
   projectId: (env.VITE_FIREBASE_PROJECT_ID as string | undefined) ?? "javlin-1682b",
   storageBucket: (env.VITE_FIREBASE_STORAGE_BUCKET as string | undefined) ?? "javlin-1682b.firebasestorage.app",
@@ -28,15 +26,14 @@ const firebaseConfig = {
   measurementId: (env.VITE_FIREBASE_MEASUREMENT_ID as string | undefined) ?? "G-GJEY9HP0QG",
 };
 
-export const FIREBASE_VAPID_KEY =
-  (env.VITE_FIREBASE_VAPID_KEY as string | undefined) ??
-  "BCELKL_3wUovK5DZmugJQGNvdxaql0lv5KX34xC31z4jeC7MrEC5BirCjU-Qq8nt0o8Wlm68qSQP-nydcc5X9-M";
+export const FIREBASE_VAPID_KEY = (env.VITE_FIREBASE_VAPID_KEY as string | undefined) ?? "";
 
 let app: FirebaseApp | null = null;
 
 /** Single initialization point for the whole app; null outside a browser. */
 export function getFirebaseApp(): FirebaseApp | null {
   if (typeof window === "undefined") return null;
+  if (!firebaseConfig.apiKey) return null;
   if (!app) {
     app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
   }

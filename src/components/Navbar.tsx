@@ -116,6 +116,7 @@ export default function Navbar({ sidebarOpen = true, onToggleSidebar }: NavbarPr
                 draggable={false}
                 className="h-5 w-auto max-w-[40vw] object-contain sm:h-12"
               />
+              <span className="jv-wordmark" aria-hidden="true">JAVLIN</span>
             </Link>
             <button
               type="button"
@@ -144,7 +145,7 @@ export default function Navbar({ sidebarOpen = true, onToggleSidebar }: NavbarPr
               {...EXTERNAL_LINK_PROPS}
               className="btn-primary btn-sm min-h-[44px] px-3 text-[13px] max-sm:order-4 max-sm:max-w-[84px] max-sm:px-2.5 max-sm:text-[12px] max-sm:leading-tight"
             >
-              List Your Event
+              List your event
             </a>
             <AccountMenu className="max-sm:order-6" />
           </div>

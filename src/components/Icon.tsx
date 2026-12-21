@@ -187,6 +187,8 @@ const paths: Record<string, JSX.Element> = {
   ),
   "chevron-down": <path d="M6 9.5l6 6 6-6" />,
   "arrow-left": <path d="M19 12H5M11 6l-6 6 6 6" />,
+  "arrow-up-right": <path d="M7 17L17 7M8 7h9v9" />,
+  "arrow-up-right-thin": <path d="M7 17L17 7M10 7h7v7" />,
   "external": (
     <>
       <path d="M14 4h6v6" />

@@ -230,7 +230,7 @@ export default function HomeChoices() {
                 <p className="text-[11px] font-black uppercase tracking-wider text-brand-red">JOIN OUR TEAM</p>
                 <h3 className="mt-0.5 text-lg font-extrabold text-ink-900">Want to represent your college?</h3>
                 <p className="mt-0.5 text-sm text-ink-500">
-                  Join the DU Science Hub student network and help build the platform.
+                  Join the JAVLIN student network and help build the platform.
                 </p>
               </div>
             </div>

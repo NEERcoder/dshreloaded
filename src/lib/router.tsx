@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode, type MouseEvent } from "react";
 import { smoothScrollToElement } from "./motion";
+import { canonicalizePath } from "./javlinRoute";
 
 type RouterContextType = {
   path: string;
@@ -20,12 +21,24 @@ function splitLocation(to: string): [string, string] {
 }
 
 export function RouterProvider({ children }: { children: ReactNode }) {
-  const [path, setPath] = useState(window.location.pathname);
+  const [path, setPath] = useState(() => canonicalizePath(window.location.pathname));
   const [search, setSearch] = useState(window.location.search);
 
   useEffect(() => {
+    const canonical = canonicalizePath(window.location.pathname);
+    if (canonical !== window.location.pathname) {
+      window.history.replaceState(null, "", canonical + window.location.search);
+    }
+    setPath(canonical);
+  }, []);
+
+  useEffect(() => {
     const onPopState = () => {
-      setPath(window.location.pathname);
+      const canonical = canonicalizePath(window.location.pathname);
+      if (canonical !== window.location.pathname) {
+        window.history.replaceState(null, "", canonical + window.location.search);
+      }
+      setPath(canonical);
       setSearch(window.location.search);
     };
     window.addEventListener("popstate", onPopState);
@@ -35,7 +48,8 @@ export function RouterProvider({ children }: { children: ReactNode }) {
   const navigate = useCallback((to: string, opts?: { replace?: boolean }) => {
     const current = path + search;
     if (to === current) return;
-    const [nextPath, nextQuery] = splitLocation(to);
+    const [rawPath, nextQuery] = splitLocation(to);
+    const nextPath = canonicalizePath(rawPath);
     const url = nextPath + nextQuery;
     if (opts?.replace) {
       window.history.replaceState(null, "", url);
@@ -120,4 +134,3 @@ export const Link = forwardRef<HTMLAnchorElement, LinkProps>(function Link(
     </a>
   );
 });
-

@@ -19,6 +19,7 @@ import Footer from "./components/Footer";
 import InteractiveDotGrid from "./components/InteractiveDotGrid";
 import HomeOverview from "./components/home/HomeOverview";
 import { isOpportunityCategoryParam } from "./lib/opportunityRoute";
+import { isJavlinPage } from "./lib/javlinRoute";
 const ExplorePage = lazy(() => import("./pages/ExplorePage"));
 const CollegePage = lazy(() => import("./pages/CollegePage"));
 const JoinPage = lazy(() => import("./pages/JoinPage"));
@@ -164,17 +165,18 @@ function SectionShell({ path }: { path: string }) {
   const isHome = path === "/";
   const hasTabs = isSectionTabPath(path);
   const navySection = isSectionCanvasRoot(path);
+  const jvPage = isJavlinPage(path);
   // Feed sections use a fixed-height shell so the card column is the only thing
   // that scrolls. Circle remains a long page with its footer.
-  const feedLocked = isFeedScrollRoot(path);
+  const feedLocked = isFeedScrollRoot(path) && !jvPage;
 
   return (
     <div
       className={`${isHome ? "homepage-canvas" : "page-canvas"} relative flex min-h-screen flex-col ${
         navySection ? "shell-sections navy-canvas" : ""
-      }${feedLocked ? " shell-locked feed-locked" : ""}${path === "/circle" ? " circle-root" : ""} ${
-        sidebarOpen ? "rail-open" : "rail-closed"
-      }`}
+      }${feedLocked ? " shell-locked feed-locked" : ""}${path === "/circle" ? " circle-root" : ""}${
+        jvPage ? " jv-shell" : ""
+      } ${sidebarOpen ? "rail-open" : "rail-closed"}`}
     >
       {/* The dot field is one CSS radial-gradient on this wrapper. The canvas
           particle grid is deliberately not mounted here: it costs an animation

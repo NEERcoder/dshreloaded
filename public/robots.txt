@@ -1,4 +1,13 @@
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /dashboard
+Disallow: /settings
+Disallow: /notifications
+Disallow: /applications
+Disallow: /resumes
+Disallow: /login
+Disallow: /signup
+Disallow: /reset-password
 
 Sitemap: https://dusciencehub.in/sitemap.xml

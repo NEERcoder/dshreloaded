@@ -94,6 +94,25 @@ export function formatDeadlineCountdown(
   return { text: `${Math.max(minutes, 1)}m remaining`, tone: "urgent" };
 }
 
+export type DeadlinePillTone = "open" | "urgent" | "closed";
+
+/**
+ * The pill's label and colour, following the JAVLIN board: green while more
+ * than three days remain, orange (urgent) at three days or fewer, "Closed" once
+ * the instant has passed, and no pill at all when no deadline is stored.
+ */
+export function deadlinePillState(
+  instant: number | null,
+  now: number
+): { label: string; tone: DeadlinePillTone } | null {
+  if (instant === null) return null;
+  const { text, tone } = formatDeadlineCountdown(instant, now);
+  if (tone === "none") return null;
+  if (tone === "closed") return { label: "Closed", tone: "closed" };
+  if (tone === "soon" || tone === "urgent") return { label: text, tone: "urgent" };
+  return { label: text, tone: "open" };
+}
+
 /**
  * The deadline as the admin typed it, expressed in Indian Standard Time.
  *

@@ -165,7 +165,11 @@ check("033 membership guard serializes joins with a transaction advisory lock", 
   assert.match(sql, /pg_catalog\.pg_advisory_xact_lock\(/);
   assert.match(sql, /pg_catalog\.hashtextextended\(new\.user_id::text/);
 });
-check("Metadata excludes query and fragment", () => assert.match(read("src/components/PageShell.tsx"), /updateMeta\("og:url", window\.location\.origin \+ window\.location\.pathname/));
+check("Metadata excludes query and fragment", () => {
+  assert.match(read("src/hooks/usePageMeta.ts"), /const normalized = normalizePath\(path\)/);
+  assert.match(read("src/hooks/usePageMeta.ts"), /upsertCanonical\(url\)/);
+  assert.match(read("src/lib/seo.ts"), /path\.split\(\/\[\?#\]\//);
+});
 check("Admin auth uses shared translator", () => assert.match(read("src/pages/AdminPage.tsx"), /friendlyAuthError\(result\.error\.message\)/));
 check("All builds strip application console calls", () => assert.match(read("vite.config.ts"), /command === "build" \? \{ drop: \["console", "debugger"\]/));
 check("Dev server restricts host and binds loopback", () => {

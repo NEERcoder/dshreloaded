@@ -6,7 +6,7 @@ export default function ResumeEntryStrip() {
   return (
     <div className="mb-2 flex items-center justify-between gap-3 rounded-xl border border-surface-border bg-white px-3.5 py-2">
       <p className="min-w-0 text-[12.5px] text-ink-700 sm:text-[13px]">
-        <strong className="font-extrabold text-ink-900">Your resumes.</strong>{" "}
+        <strong className="block font-extrabold text-ink-900">Your resumes.</strong>
         <span className="hidden sm:inline">Save them once and reuse them when an internship applies with JAVLIN.</span>
         <span className="sm:hidden">Save them once.</span>
       </p>

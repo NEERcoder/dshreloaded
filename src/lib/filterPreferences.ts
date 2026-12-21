@@ -39,7 +39,8 @@ import { getUserPreferences, saveUserPreferences } from "./dataAccess";
  * client without a database.
  */
 
-const GUEST_KEY = "javlin.filterPrefs.v1";
+const GUEST_PREFS_STORAGE_ID =
+  (import.meta.env.VITE_GUEST_PREFS_STORAGE_ID as string | undefined) || "javlin.filterPrefs.v1";
 const GUEST_VERSION = 1;
 
 export type StoredFilters = Record<string, unknown>;
@@ -152,7 +153,7 @@ export function readGuestFilters(): StoredFilters | null {
   if (!store) return null;
   let raw: string | null = null;
   try {
-    raw = store.getItem(GUEST_KEY);
+    raw = store.getItem(GUEST_PREFS_STORAGE_ID);
   } catch {
     return null;
   }
@@ -169,7 +170,7 @@ export function readGuestFilters(): StoredFilters | null {
   } catch {
     // Malformed JSON is dropped, not thrown: a broken blob must never break a page.
     try {
-      store.removeItem(GUEST_KEY);
+      store.removeItem(GUEST_PREFS_STORAGE_ID);
     } catch {
       /* nothing else to do */
     }
@@ -182,8 +183,8 @@ export function writeGuestFilters(filters: StoredFilters): void {
   if (!store) return;
   try {
     const envelope: GuestEnvelope = { version: GUEST_VERSION, filters };
-    if (Object.keys(filters).length === 0) store.removeItem(GUEST_KEY);
-    else store.setItem(GUEST_KEY, JSON.stringify(envelope));
+    if (Object.keys(filters).length === 0) store.removeItem(GUEST_PREFS_STORAGE_ID);
+    else store.setItem(GUEST_PREFS_STORAGE_ID, JSON.stringify(envelope));
   } catch {
     /* quota or private mode — the in-memory choice still stands for this visit */
   }
@@ -191,7 +192,7 @@ export function writeGuestFilters(filters: StoredFilters): void {
 
 export function clearGuestFilters(): void {
   try {
-    storage()?.removeItem(GUEST_KEY);
+    storage()?.removeItem(GUEST_PREFS_STORAGE_ID);
   } catch {
     /* nothing to clear */
   }

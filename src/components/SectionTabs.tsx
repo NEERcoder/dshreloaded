@@ -3,7 +3,7 @@ import Icon from "./Icon";
 import { Link, useLocation } from "../lib/router";
 import { SECTION_TABS, activeSectionTab } from "../lib/sidebarNav";
 import { getSectionCounts } from "../lib/sectionSummary";
-import { formatSectionHeading, type SectionCounts } from "../lib/sectionHeading";
+import { sectionHeadingParts, type SectionCounts } from "../lib/sectionHeading";
 
 export default function SectionTabs() {
   const { path } = useLocation();
@@ -29,7 +29,7 @@ export default function SectionTabs() {
   const count = active && active.id !== "all" && active.id !== "circle"
     ? counts?.[active.id]
     : undefined;
-  const heading = active ? formatSectionHeading(active.id, count) : "Home";
+  const parts = active ? sectionHeadingParts(active.id, count) : { before: "Home", accent: null, after: "" };
 
   function moveFocus(event: KeyboardEvent<HTMLAnchorElement>, index: number) {
     const direction =
@@ -46,7 +46,11 @@ export default function SectionTabs() {
   return (
     <div className="section-tabs-bar shrink-0 border-b border-surface-border">
       <div className="section-tabs">
-        <h1 className="section-tabs-heading" aria-live="polite">{heading}</h1>
+        <h1 className="section-tabs-heading" aria-live="polite">
+          {parts.before}
+          {parts.accent ? <span className="section-tabs-heading__accent">{parts.accent}</span> : null}
+          {parts.after}
+        </h1>
         <nav aria-label="Browse sections">
           <div className="section-tabs-strip">
             <span

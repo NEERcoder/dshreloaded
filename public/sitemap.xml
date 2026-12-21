@@ -26,6 +26,11 @@
     <priority>0.8</priority>
   </url>
   <url>
+    <loc>https://dusciencehub.in/opportunities/certifications</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://dusciencehub.in/opportunities/competitions</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
@@ -36,8 +41,33 @@
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://dusciencehub.in/opportunities/certifications</loc>
-    <changefreq>monthly</changefreq>
+    <loc>https://dusciencehub.in/circle</loc>
+    <changefreq>weekly</changefreq>
     <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://dusciencehub.in/events</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://dusciencehub.in/hackathons</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://dusciencehub.in/college-reviews</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://dusciencehub.in/terms</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://dusciencehub.in/privacy</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
   </url>
 </urlset>

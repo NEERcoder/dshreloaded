@@ -10,7 +10,6 @@ expertMode = true
 
 [userenv.shared]
 VITE_SUPABASE_URL = "https://impbwhaigoqjtxzyqvct.supabase.co"
-VITE_SUPABASE_ANON_KEY = "sb_publishable_z4ZAjEgs3Y0DnUT6xTbPnQ_P2puh9kb"
 
 [workflows]
 runButton = "Project"

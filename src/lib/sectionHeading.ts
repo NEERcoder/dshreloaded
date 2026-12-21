@@ -55,3 +55,30 @@ export function formatSectionHeading(
 
   return `${label} ${exactCount === 1 ? copy.singular : copy.plural}`;
 }
+
+export type SectionHeadingParts = {
+  before: string;
+  accent: string | null;
+  after: string;
+};
+
+/**
+ * The same heading split around the emphasised part: the count on listing
+ * pages and "like-minded" on Circle. The plain text of the three parts always
+ * equals `formatSectionHeading`.
+ */
+export function sectionHeadingParts(
+  section: SectionTabId,
+  count?: number | null
+): SectionHeadingParts {
+  const text = formatSectionHeading(section, count);
+  if (section === "circle") {
+    const before = "Connect with ";
+    const accent = "like-minded";
+    return { before, accent, after: text.slice(before.length + accent.length) };
+  }
+  if (section === "all") return { before: text, accent: null, after: "" };
+  const match = /^(\d+\+?)\s+(.*)$/.exec(text);
+  if (!match) return { before: text, accent: null, after: "" };
+  return { before: "", accent: match[1], after: ` ${match[2]}` };
+}
