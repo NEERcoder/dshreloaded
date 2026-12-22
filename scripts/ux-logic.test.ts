@@ -14,6 +14,7 @@ import { formatSectionHeading } from "../src/lib/sectionHeading.ts";
 import { markRedirectPath } from "../src/lib/markRedirect.ts";
 import { ICON_NAMES } from "../src/lib/iconNames.ts";
 import { SECTION_TABS, SIDEBAR_NAV } from "../src/lib/sidebarNav.ts";
+import { mergeSavedIds, unsyncedSavedIds } from "../src/lib/savedListings.ts";
 import {
   badgeCriteriaText,
   countEarnedBadges,
@@ -379,4 +380,29 @@ test("badges feature is wired into the dashboard, admin and migration", () => {
   assert.ok(migration.includes("enable row level security"));
   assert.ok(migration.includes("public.is_admin()"));
   assert.ok(migration.includes("badge-images"));
+});
+
+test("saved listings merge keeps local order, appends server-only ids and dedupes", () => {
+  assert.deepEqual(mergeSavedIds(["a", "b"], ["c", "b", "d"]), ["a", "b", "c", "d"]);
+  assert.deepEqual(mergeSavedIds([], ["x"]), ["x"]);
+  assert.deepEqual(mergeSavedIds(["a", "a", ""], []), ["a"]);
+  assert.deepEqual(mergeSavedIds(["a"], ["a"]), ["a"]);
+  assert.deepEqual(unsyncedSavedIds(["a", "c"], ["a", "b", "c", "b", ""]), ["b"]);
+  assert.deepEqual(unsyncedSavedIds([], ["a", "a"]), ["a"]);
+});
+
+test("saved listings sync is wired with per-user RLS and account-aware hook", () => {
+  const migration = readFileSync(new URL("../supabase/migrations/024_saved_listings.sql", import.meta.url), "utf8");
+  const hook = readFileSync(new URL("../src/hooks/useSavedListings.ts", import.meta.url), "utf8");
+  const access = readFileSync(new URL("../src/lib/savedListingsAccess.ts", import.meta.url), "utf8");
+  assert.ok(migration.includes("enable row level security"));
+  assert.ok(migration.includes("auth.uid() = user_id"));
+  assert.ok(migration.includes("primary key (user_id, opportunity_id)"));
+  assert.ok(!migration.includes("to anon"), "saved listings must not be readable anonymously");
+  assert.ok(hook.includes("mergeSavedIds"));
+  assert.ok(hook.includes("getSavedListingIds"));
+  assert.ok(hook.includes("addSavedListingIds"));
+  assert.ok(hook.includes("removeSavedListing"));
+  assert.ok(access.includes('from(SAVED_TABLE)'));
+  assert.equal((access.match(/\.from\(SAVED_TABLE\)/g) ?? []).length, 3, "read, add and remove should all be user-scoped");
 });

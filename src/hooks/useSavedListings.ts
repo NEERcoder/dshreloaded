@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
+import { useAuth } from "../context/AuthContext";
 import {
   SAVED_LISTINGS_STORAGE,
+  mergeSavedIds,
   parseSavedListings,
   toggleSavedId,
+  unsyncedSavedIds,
 } from "../lib/savedListings";
+import { addSavedListingIds, getSavedListingIds, removeSavedListing } from "../lib/savedListingsAccess";
 
 function readStorage(): string[] {
   try {
@@ -25,6 +29,8 @@ function writeStorage(ids: string[]) {
 const SYNC_EVENT = "javlin:saved-listings";
 
 export function useSavedListings() {
+  const { user } = useAuth();
+  const userId = user?.id ?? null;
   const [ids, setIds] = useState<string[]>(() => readStorage());
 
   useEffect(() => {
@@ -37,14 +43,41 @@ export function useSavedListings() {
     };
   }, []);
 
-  const toggle = useCallback((id: string) => {
-    setIds((current) => {
-      const next = toggleSavedId(current, id);
-      writeStorage(next);
+  // Signed-in: pull the account's saves, merge with this device's, then push
+  // whatever this device had locally. Missing table or offline leaves local
+  // saves untouched (the access module reports `unavailable`, never throws).
+  useEffect(() => {
+    if (!userId) return;
+    let alive = true;
+    void (async () => {
+      const remote = await getSavedListingIds();
+      if (!alive || remote.status !== "ok") return;
+      const merged = mergeSavedIds(readStorage(), remote.ids);
+      writeStorage(merged);
+      setIds(merged);
       window.dispatchEvent(new Event(SYNC_EVENT));
-      return next;
-    });
-  }, []);
+      const missing = unsyncedSavedIds(remote.ids, merged);
+      if (missing.length > 0) await addSavedListingIds(missing);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [userId]);
+
+  const toggle = useCallback(
+    (id: string) => {
+      const saving = !ids.includes(id);
+      const next = toggleSavedId(ids, id);
+      writeStorage(next);
+      setIds(next);
+      window.dispatchEvent(new Event(SYNC_EVENT));
+      if (userId) {
+        if (saving) void addSavedListingIds([id]);
+        else void removeSavedListing(id);
+      }
+    },
+    [ids, userId]
+  );
 
   const isSaved = useCallback((id: string) => ids.includes(id), [ids]);
 
