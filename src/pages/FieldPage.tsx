@@ -15,8 +15,7 @@ export default function FieldPage() {
             Pick your challenge.
           </h1>
           <p className="page-lede mt-3 max-w-2xl">
-            Hackathons, case competitions and contests — filter by what you want to prove. Need a team? CREW has you
-            covered.
+            Hackathons, case competitions and contests.
           </p>
         </div>
       </section>

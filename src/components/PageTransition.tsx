@@ -24,7 +24,7 @@ interface PageTransitionProps {
  *   3. phase = "enter" → 280ms fade-up entrance (180ms for "section")
  *   4. phase = "idle"
  *
- * Skips animation for /admin, /dot-grid, and prefers-reduced-motion.
+ * Skips animation for /admin and prefers-reduced-motion.
  */
 export default function PageTransition({ children, variant = "page" }: PageTransitionProps) {
   const { path } = useLocation();
@@ -35,10 +35,7 @@ export default function PageTransition({ children, variant = "page" }: PageTrans
 
   // Skip animation for these routes
   const skipAnimation =
-    path === "/admin" ||
-    path === "/dot-grid" ||
-    prevPath.current === "/admin" ||
-    prevPath.current === "/dot-grid";
+    path === "/admin" || prevPath.current === "/admin";
 
   useEffect(() => {
     // Same path or initial mount — no transition

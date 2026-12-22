@@ -48,7 +48,7 @@ export default function ProfileEditor({
           {!profile ? (
             <p>Your account is ready — just a few details left before you can use the hub.</p>
           ) : (
-            <p>Everything here appears on your JAVLIN profile.</p>
+            <p>Shown on your profile.</p>
           )}
         </div>
         {profile ? (
@@ -180,7 +180,7 @@ export default function ProfileEditor({
                 if (headlineError) setHeadlineError(null);
               }}
               className="field-input min-h-[64px] resize-y disabled:opacity-60 disabled:cursor-not-allowed"
-              placeholder="A short line shown on your public profile, e.g. BSc Physics student | ML enthusiast"
+              placeholder="e.g. BSc Physics · ML enthusiast"
             />
             <p id="dash-headline-help" className="mt-1 text-[11px] font-semibold text-ink-500">
               Required. A short introduction shown on your public profile — up to 60 words.

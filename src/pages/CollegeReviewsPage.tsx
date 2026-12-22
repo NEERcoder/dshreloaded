@@ -97,7 +97,7 @@ export default function CollegeReviewsPage() {
             Before you choose, hear from students.
           </h1>
           <p className="page-lede mt-3 max-w-2xl">
-            Real reviews from students who've lived it — academics, campus life, and everything in between.
+            Real reviews on academics and campus life.
           </p>
           {!loading && (
             <p className="mt-3 text-xs font-bold uppercase tracking-widest text-ink-500">

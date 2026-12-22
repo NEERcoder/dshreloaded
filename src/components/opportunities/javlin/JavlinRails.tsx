@@ -93,7 +93,7 @@ export function JavlinLocationRail({
       {visible.length === 0 ? (
         <p className="jv-rail__empty">
           {needle
-            ? "No listing in this feed names that place. Clear the search to see the rest."
+            ? "No match here. Clear the search."
             : "No location is stated for the listings in this feed yet."}
         </p>
       ) : (

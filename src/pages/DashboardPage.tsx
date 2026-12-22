@@ -10,6 +10,7 @@ import ProfileStrength from "../components/dashboard/ProfileStrength";
 import ProfileEditor from "../components/dashboard/ProfileEditor";
 import ProfileSummary from "../components/dashboard/ProfileSummary";
 import SavedListingsPanel, { type SavedListingView } from "../components/dashboard/SavedListingsPanel";
+import BadgesPanel, { type BadgesPanelState } from "../components/dashboard/BadgesPanel";
 import {
   getColleges,
   getCurrentUserProfile,
@@ -35,6 +36,8 @@ import {
   type OpportunityRecord,
 } from "../lib/dataAccess";
 import { listMyApplications, type ApplicationRecord } from "../lib/applicationAccess";
+import { getActiveBadges } from "../lib/badgesAccess";
+import { countEarnedBadges, evaluateBadges, type BadgeRecord, type BadgeStats } from "../lib/badges";
 import { deadlineInstant, formatDeadlineCountdown } from "../lib/deadline";
 import { useDeadlineNow } from "../hooks/useDeadlineNow";
 import { useSavedListings } from "../hooks/useSavedListings";
@@ -161,6 +164,9 @@ export default function DashboardPage() {
   const [applications, setApplications] = useState<ApplicationRecord[]>([]);
   const [applicationsError, setApplicationsError] = useState<string | null>(null);
   const [applicationsLoading, setApplicationsLoading] = useState(true);
+  const [badges, setBadges] = useState<BadgeRecord[]>([]);
+  const [badgesState, setBadgesState] = useState<BadgesPanelState>("loading");
+  const [badgesError, setBadgesError] = useState<string | null>(null);
 
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -197,7 +203,7 @@ export default function DashboardPage() {
     setLoadError(null);
     setRecordsError(null);
     const uid = user?.id;
-    const [collegesResult, profileResult, teamsResult, connectionsResult, recordsResult, registrationsResult, applicationsResult] = await Promise.all([
+    const [collegesResult, profileResult, teamsResult, connectionsResult, recordsResult, registrationsResult, applicationsResult, badgesResult] = await Promise.all([
       getColleges(),
       getCurrentUserProfile(),
       getMyCompetitionTeams(),
@@ -207,7 +213,18 @@ export default function DashboardPage() {
         : Promise.resolve({ data: [], error: "No active session.", configured: false }),
       getMyCompetitionRegistrations(),
       listMyApplications(),
+      getActiveBadges(),
     ]);
+
+    if (badgesResult.status === "ok") {
+      setBadges(badgesResult.badges);
+      setBadgesState("ready");
+      setBadgesError(null);
+    } else {
+      setBadges([]);
+      setBadgesState(badgesResult.status);
+      setBadgesError(badgesResult.error);
+    }
     setColleges(collegesResult.data);
     const teams = teamsResult.data ?? [];
     setMyTeams(teams);
@@ -515,8 +532,30 @@ export default function DashboardPage() {
 
   const nextDeadline = useMemo(() => pickNextDeadline(myRegistrations, now), [myRegistrations, now]);
   const resultsWaiting = useMemo(() => awaitingResult(myRegistrations, now), [myRegistrations, now]);
+  const closingSoonCount = useMemo(
+    () =>
+      myRegistrations.filter((reg) => {
+        const instant = deadlineInstant(reg.deadlineAt, reg.deadline);
+        if (instant === null) return false;
+        const tone = formatDeadlineCountdown(instant, now).tone;
+        return tone === "soon" || tone === "urgent";
+      }).length,
+    [myRegistrations, now]
+  );
 
   const pendingSteps = steps.filter((step) => !step.done);
+
+  const badgeStats: BadgeStats = useMemo(
+    () => ({
+      competitions: myRegistrations.length,
+      connections: connectionSummary?.connections ?? 0,
+      internships_applied: applications.length,
+      records: recordsCount ?? 0,
+    }),
+    [myRegistrations.length, connectionSummary, applications.length, recordsCount]
+  );
+  const evaluatedBadges = useMemo(() => evaluateBadges(badges, badgeStats), [badges, badgeStats]);
+  const earnedBadgeCount = countEarnedBadges(evaluatedBadges);
 
   const entriesCount = myRegistrations.length + applications.length;
   const tabs: DashboardTab[] = [
@@ -524,6 +563,7 @@ export default function DashboardPage() {
     { id: "entries", label: "Entries", count: entriesCount },
     { id: "saved", label: "Saved", count: savedIds.length },
     { id: "results", label: "Results", count: resultsWaiting.length },
+    { id: "badges", label: "Badges", count: earnedBadgeCount },
   ];
 
   function handleStepAction(action: DashboardStep["action"]) {
@@ -561,8 +601,8 @@ export default function DashboardPage() {
 
   const displayName = profile?.fullName?.trim().split(/\s+/)[0] || "there";
   const headlineSub = profile
-    ? [selectedCollege?.name, profile.course].filter(Boolean).join(" · ")
-    : "A few details left to finish setting up your JAVLIN profile.";
+    ? [selectedCollege?.name, profile.course].filter(Boolean).join(" · ") || "Add your college and course"
+    : "Add your college and course";
 
   const deadlineCountdown = nextDeadline ? formatDeadlineCountdown(nextDeadline.instant, now) : null;
 
@@ -571,7 +611,7 @@ export default function DashboardPage() {
       ? {
           k: "Circle",
           v: `${connectionSummary.incomingPending} ${connectionSummary.incomingPending === 1 ? "request" : "requests"} waiting`,
-          m: "Answer from your Circle page",
+          m: "Tap to review",
           tone: "blue" as const,
           href: "/circle/connections",
         }
@@ -579,14 +619,14 @@ export default function DashboardPage() {
         ? {
             k: "Notifications",
             v: `${unreadNotifications} unread ${unreadNotifications === 1 ? "update" : "updates"}`,
-            m: "Open the bell to catch up",
+            m: "Open notifications",
             tone: "grey" as const,
             href: "/notifications",
           }
         : {
             k: "Circle",
             v: connectionSummary ? `${connectionSummary.connections} ${connectionSummary.connections === 1 ? "connection" : "connections"}` : "Meet students on CIRCLE",
-            m: connectionSummary ? "Grow your circle this week" : "Connect with students who share your goals",
+            m: connectionSummary ? "Open Circle" : "Find your people",
             tone: "grey" as const,
             href: "/circle",
           };
@@ -620,22 +660,73 @@ export default function DashboardPage() {
             />
           ) : (
             <>
-              <header className="dash-head">
-                <div className="dash-head__copy">
-                  <p className="dash-eyebrow">Your dashboard</p>
-                  <h1 className="dash-title">Hey, {displayName}.</h1>
-                  <p className="dash-sub">Everything you entered, in one tight column. {headlineSub}</p>
+              <header className="dash-deck">
+                <div className="dash-deck__grid" aria-hidden="true" />
+                <div className="dash-deck__glow" aria-hidden="true" />
+                <div className="dash-deck__top">
+                  <div className="dash-deck__copy">
+                    <p className="dash-eyebrow">
+                      <span className="dash-deck__pulse" aria-hidden="true" />
+                      Your dashboard
+                    </p>
+                    <h1 className="dash-title">
+                      Hey, {displayName}<span className="dash-title__dot">.</span>
+                    </h1>
+                    <p className="dash-sub">
+                      <span>{headlineSub}</span>
+                      {closingSoonCount > 0 ? (
+                        <span className="dash-deck__alert">
+                          <i aria-hidden="true" />
+                          {closingSoonCount} closing soon
+                        </span>
+                      ) : null}
+                    </p>
+                  </div>
+                  <div className="dash-head__actions">
+                    <button type="button" className="dash-btn dash-btn--secondary" onClick={startEdit}>
+                      Edit profile
+                    </button>
+                    <Link href={`/circle/${profile.userId}`} className="dash-btn dash-btn--primary">
+                      View profile
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M7 17 17 7M8 7h9v9" />
+                      </svg>
+                    </Link>
+                  </div>
                 </div>
-                <div className="dash-head__actions">
-                  <button type="button" className="dash-btn dash-btn--secondary" onClick={startEdit}>
-                    Edit profile
+                <div className="dash-deck__stats" role="group" aria-label="At a glance">
+                  <button
+                    type="button"
+                    className="dash-deck__stat dash-deck__stat--orange"
+                    onClick={() => setActiveTab("entries")}
+                  >
+                    <span>Entries</span>
+                    <b>{dataLoading ? "—" : myRegistrations.length}</b>
+                    <em>{closingSoonCount > 0 ? `${closingSoonCount} closing soon` : "Open entries"}</em>
                   </button>
-                  <Link href={`/circle/${profile.userId}`} className="dash-btn dash-btn--primary">
-                    View profile
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M7 17 17 7M8 7h9v9" />
-                    </svg>
+                  <Link href="/applications" className="dash-deck__stat dash-deck__stat--blue">
+                    <span>Applications</span>
+                    <b>{applicationsLoading ? "—" : applications.length}</b>
+                    <em>{applicationsError ? "Unavailable" : "Track status"}</em>
                   </Link>
+                  <button
+                    type="button"
+                    className="dash-deck__stat dash-deck__stat--green"
+                    onClick={() => setActiveTab("saved")}
+                  >
+                    <span>Saved</span>
+                    <b>{savedLoading ? "—" : savedItems.length}</b>
+                    <em>{savedError ? "Unavailable" : "For later"}</em>
+                  </button>
+                  <button
+                    type="button"
+                    className="dash-deck__stat dash-deck__stat--violet"
+                    onClick={startEdit}
+                  >
+                    <span>Profile</span>
+                    <b>{strength.percent}%</b>
+                    <em>{pendingSteps.length === 0 ? "All set" : `${pendingSteps.length} left`}</em>
+                  </button>
                 </div>
               </header>
 
@@ -680,8 +771,8 @@ export default function DashboardPage() {
                             </span>
                             <span className="dash-signal__body">
                               <span className="dash-signal__k">Next deadline</span>
-                              <span className="dash-signal__v">No open deadline right now</span>
-                              <span className="dash-signal__m">Browse competitions on FIELD</span>
+                              <span className="dash-signal__v">No open deadline</span>
+                              <span className="dash-signal__m">Browse FIELD</span>
                             </span>
                           </Link>
                         )}
@@ -697,8 +788,8 @@ export default function DashboardPage() {
                             <span className="dash-signal__v">{strength.percent}% complete</span>
                             <span className="dash-signal__m">
                               {pendingSteps.length === 0
-                                ? "Every step is done"
-                                : `${pendingSteps.length} ${pendingSteps.length === 1 ? "step" : "steps"} left — ${pendingSteps[0].label.toLowerCase()}`}
+                                ? "All steps done"
+                                : `${pendingSteps.length} left · ${pendingSteps[0].label}`}
                             </span>
                           </span>
                         </button>
@@ -724,8 +815,7 @@ export default function DashboardPage() {
                         <section className="dash-card" aria-labelledby="dash-entries-title">
                           <div className="dash-card__head">
                             <div>
-                              <h2 id="dash-entries-title">Competitions you entered</h2>
-                              <p>Title, status and the deadline that matters — no posters.</p>
+                              <h2 id="dash-entries-title">Competitions</h2>
                             </div>
                             {myRegistrations.length > 0 && !registrationsError ? (
                               <button type="button" className="dash-link" onClick={() => setActiveTab("entries")}>
@@ -743,10 +833,10 @@ export default function DashboardPage() {
                           ) : myRegistrations.length === 0 ? (
                             <EmptyBox
                               icon="trophy"
-                              title="No competitions entered yet"
-                              copy="Register for a competition on FIELD and a compact status tile appears here."
+                              title="No entries yet"
+                              copy="Register on FIELD to track it here."
                               ctaHref="/field"
-                              ctaLabel="Browse competitions"
+                              ctaLabel="Browse FIELD"
                             />
                           ) : (
                             <>
@@ -774,7 +864,7 @@ export default function DashboardPage() {
 
                           <section className="dash-card" aria-labelledby="dash-teams-title">
                             <div className="dash-card__head">
-                              <h2 id="dash-teams-title">Your teams</h2>
+                              <h2 id="dash-teams-title">Teams</h2>
                               {myTeams.length > 0 ? (
                                 <Link href="/crew" className="dash-link">Crew</Link>
                               ) : null}
@@ -821,8 +911,7 @@ export default function DashboardPage() {
                         <section className="dash-card" aria-labelledby="dash-apps-title">
                           <div className="dash-card__head">
                             <div>
-                              <h2 id="dash-apps-title">Internship applications</h2>
-                              <p>Where each application stands right now.</p>
+                              <h2 id="dash-apps-title">Applications</h2>
                             </div>
                             {applications.length > 0 ? (
                               <Link href="/applications" className="dash-link">All {applications.length}</Link>
@@ -848,7 +937,7 @@ export default function DashboardPage() {
                             <EmptyBox
                               icon="briefcase"
                               title="No applications yet"
-                              copy="Apply to an internship and its status shows up here as it moves."
+                              copy="Apply on Internships to track it here."
                               ctaHref="/opportunities/internships"
                               ctaLabel="Browse internships"
                             />
@@ -877,7 +966,6 @@ export default function DashboardPage() {
                           <div className="dash-card__head">
                             <div>
                               <h2 id="dash-social-title">Circle &amp; records</h2>
-                              <p>Who you know and what you've earned.</p>
                             </div>
                             <Link href="/circle" className="dash-link">Open Circle</Link>
                           </div>
@@ -939,8 +1027,7 @@ export default function DashboardPage() {
                     <section className="dash-card" aria-labelledby="dash-all-entries-title">
                       <div className="dash-card__head">
                         <div>
-                          <h2 id="dash-all-entries-title">Competition entries</h2>
-                          <p>Every competition registration on your account, newest first.</p>
+                          <h2 id="dash-all-entries-title">Entries</h2>
                         </div>
                         <Link href="/field" className="dash-link">Browse FIELD</Link>
                       </div>
@@ -962,7 +1049,7 @@ export default function DashboardPage() {
                         <EmptyBox
                           icon="trophy"
                           title="No competition entries yet"
-                          copy="Register for a competition on FIELD and it appears in this list."
+                          copy="Register on FIELD to see it here."
                           ctaHref="/field"
                           ctaLabel="Browse competitions"
                         />
@@ -1002,7 +1089,6 @@ export default function DashboardPage() {
                         <div className="dash-card__head">
                           <div>
                             <h2 id="dash-teams-tab-title">Teams</h2>
-                            <p>Teams you belong to, with member counts.</p>
                           </div>
                           <Link href="/crew" className="dash-link">CREW</Link>
                         </div>
@@ -1033,8 +1119,7 @@ export default function DashboardPage() {
                       <section className="dash-card" aria-labelledby="dash-apps-tab-title">
                         <div className="dash-card__head">
                           <div>
-                            <h2 id="dash-apps-tab-title">Internship applications</h2>
-                            <p>Submitted, under review, shortlisted and more.</p>
+                            <h2 id="dash-apps-tab-title">Applications</h2>
                           </div>
                           <Link href="/applications" className="dash-link">Open applications</Link>
                         </div>
@@ -1104,7 +1189,6 @@ export default function DashboardPage() {
                     <div className="dash-card__head">
                       <div>
                         <h2 id="dash-results-title">Results</h2>
-                        <p>Entries whose deadline has closed. Results appear here once an organiser publishes them.</p>
                       </div>
                     </div>
                     {registrationsError ? (
@@ -1113,7 +1197,7 @@ export default function DashboardPage() {
                       <EmptyBox
                         icon="trophy"
                         title="No results yet"
-                        copy="When a competition you entered closes and publishes its result, it lands here."
+                        copy="Closed entries with published results show up here."
                         ctaHref="/field"
                         ctaLabel="Browse competitions"
                       />
@@ -1140,6 +1224,17 @@ export default function DashboardPage() {
                       </div>
                     )}
                   </section>
+                </div>
+              ) : null}
+
+              {activeTab === "badges" ? (
+                <div className="dash-panel" role="tabpanel" id="dash-panel-badges" aria-labelledby="dash-tab-badges" key="badges">
+                  <BadgesPanel
+                    badges={evaluatedBadges}
+                    state={badgesState}
+                    error={badgesError}
+                    onRetry={loadData}
+                  />
                 </div>
               ) : null}
             </>

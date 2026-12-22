@@ -84,7 +84,7 @@ export default function JavlinOpportunityBrowser({
   countNoun,  emptyTitle,
   emptyDescription,
   noResultsTitle = "No listing matches those filters",
-  noResultsDescription = "Remove a chip, widen the filters, or reset to see everything open.",
+  noResultsDescription = "Clear a filter to see more.",
 }: Props) {
   const [items, setItems] = useState<OpportunityRecord[]>([]);
   const [loading, setLoading] = useState(true);

@@ -606,7 +606,7 @@ export default function ExplorePage() {
                     Explore Colleges
                   </h2>
                   <p className="mt-2 text-sm text-ink-500 leading-relaxed">
-                    Every college at a glance. Campus locations, courses and cutoffs.
+                    Locations, courses and cutoffs.
                   </p>
                 </div>
                 <span className="mt-6 inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-brand-blue">
@@ -776,7 +776,7 @@ export default function ExplorePage() {
             eyebrow="VERIFIED DIRECTORY"
             title="Browse the college directory"
             subtitle="Search colleges by name, campus or course."
-            description="Verified college records with campus details, academic disciplines, and undergraduate programs."
+            description="College records with campus details and courses."
           />
 
           {/* Sticky Filter Bar */}
@@ -870,8 +870,8 @@ export default function ExplorePage() {
             ) : (
               <EmptyState title={hasFilters ? "No colleges match those filters" : "Official college records are coming soon"}>
                 {isSupabaseConfigured
-                  ? "There are no published college records matching this search yet."
-                  : "The directory interface is ready. Connect the verified college dataset to publish college records without adding unverified information."}
+                  ? "No published colleges match this search yet."
+                  : "College records are publishing soon."}
               </EmptyState>
             )}
           </div>

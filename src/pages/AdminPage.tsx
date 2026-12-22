@@ -3,6 +3,7 @@ import PageShell from "../components/PageShell";
 import Icon from "../components/Icon";
 import StarRating from "../components/StarRating";
 import PulseAdmin from "../components/admin/PulseAdmin";
+import BadgeManager from "../components/admin/BadgeManager";
 import PosterCropStudio from "../components/admin/PosterCropStudio";
 import RoundsEditor from "../components/admin/RoundsEditor";
 import CompetitionRegistrationsPanel from "../components/admin/CompetitionRegistrationsPanel";
@@ -327,7 +328,8 @@ type TabType =
   | "team_members"
   | "colleges"
   | "animations"
-  | "push";
+  | "push"
+  | "badges";
 
 /** One labelled group of section buttons in the admin rail. */
 function AdminNavGroup({
@@ -477,6 +479,7 @@ function AdminDashboard({ email, onSignOut }: { email: string; onSignOut: () => 
                 { key: "colleges", label: "College Images", count: colleges.length },
                 { key: "animations", label: "Homepage Animation", count: animations.filter((a) => a.enabled).length },
                 { key: "push", label: "Push Announcements", count: null },
+                { key: "badges", label: "Badges", count: null },
               ]}
             />
           </aside>
@@ -600,6 +603,7 @@ function AdminDashboard({ email, onSignOut }: { email: string; onSignOut: () => 
               />
             )}
             {tab === "push" && <PushBroadcastPanel />}
+            {tab === "badges" && <BadgeManager onSaved={(msg) => setMessage(msg)} />}
           </div>
         </div>
       </div>

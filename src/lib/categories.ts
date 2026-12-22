@@ -48,16 +48,16 @@ export const JAVLIN_CATEGORIES: JavlinCategory[] = [
     iconSrc: "/categories/crew.png",
     ctas: [{ label: "Find Teams", href: "/crew", icon: "users" }],
     title: "Great things take a team.",
-    description: "Find teammates, build your team.",
+    description: "Find teammates.",
   },
   {
     id: "circle",
     label: "CIRCLE",
     href: "/circle",
     iconSrc: "/categories/circle.png",
-    ctas: [{ label: "Connect with Like-Minded People", href: "/circle", icon: "handshake" }],
+    ctas: [{ label: "Find People", href: "/circle", icon: "handshake" }],
     title: "Your people are out there.",
-    description: "Connect with students across colleges, courses and interests.",
+    description: "Students across colleges and courses.",
   },
   {
     id: "pulse",
@@ -66,7 +66,7 @@ export const JAVLIN_CATEGORIES: JavlinCategory[] = [
     iconSrc: "/categories/pulse.png",
     ctas: [{ label: "Campus News", href: "/pulse", icon: "newspaper" }],
     title: "Stay in the loop.",
-    description: "Student NEWS",
+    description: "Campus news and stories.",
   },
 ];
 

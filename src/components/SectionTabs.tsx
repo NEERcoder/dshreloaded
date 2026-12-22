@@ -13,6 +13,7 @@ export default function SectionTabs() {
   const active = activeSectionTab(path);
   const activeIndex = Math.max(0, SECTION_TABS.findIndex((tab) => tab.id === active?.id));
   const tabRefs = useRef<Array<HTMLAnchorElement | null>>([]);
+  const stripRef = useRef<HTMLDivElement | null>(null);
   const barRef = useRef<HTMLDivElement | null>(null);
   const [counts, setCounts] = useState<SectionCounts | null>(null);
 
@@ -49,6 +50,20 @@ export default function SectionTabs() {
     };
   }, []);
 
+  // Phones scroll the tab strip sideways; keep the active tab centred as the
+  // person swipes between sections so the row never looks out of order.
+  useEffect(() => {
+    const strip = stripRef.current;
+    const tab = tabRefs.current[activeIndex];
+    if (!strip || !tab) return;
+    if (strip.scrollWidth <= strip.clientWidth + 1) return;
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    strip.scrollTo({
+      left: tab.offsetLeft - (strip.clientWidth - tab.clientWidth) / 2,
+      behavior: reduceMotion ? "auto" : "smooth",
+    });
+  }, [activeIndex]);
+
   const count = active && active.id !== "all" && active.id !== "circle"
     ? counts?.[active.id]
     : undefined;
@@ -81,7 +96,7 @@ export default function SectionTabs() {
           <ListCtaButton className="list-cta-btn--phone" />
         </div>
         <nav aria-label="Browse sections" className="section-tabs-nav">
-          <div className="section-tabs-strip">
+          <div ref={stripRef} className="section-tabs-strip">
             <span
               className="section-tab-indicator"
               aria-hidden="true"

@@ -46,7 +46,7 @@ export default function PulsePreview() {
         <SectionHeader
           eyebrow="PULSE"
           title="See what's happening."
-          description="Updates, stories and opportunities worth knowing about."
+          description="Campus news and stories."
           viewAllHref="/pulse"
           viewAllLabel="See What's Happening"
           iconSrc={categoryById("pulse")?.iconSrc}
@@ -58,7 +58,7 @@ export default function PulsePreview() {
             <EmptyState
               icon="play"
               title="Nothing here yet."
-              description="Keep exploring — updates, stories and opportunities land here as they happen."
+              description="New posts appear here."
             />
           ) : (
             <div className="h-scroll flex gap-3 overflow-x-auto overflow-y-hidden no-scrollbar snap-x snap-proximity sm:gap-4 sm:grid sm:grid-cols-2 lg:grid-cols-4 lg:overflow-visible">

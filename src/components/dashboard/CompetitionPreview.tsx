@@ -16,11 +16,16 @@ export default function CompetitionPreview({ registration, now, teamSize }: Prop
   const countdown = formatDeadlineCountdown(instant, now);
   const status = registrationStatus(countdown.tone);
   const kind = registration.registrationType === "team"
-    ? (teamSize ? `Team · ${teamSize} ${teamSize === 1 ? "member" : "members"}` : "Team entry")
-    : "Solo entry";
+    ? (teamSize ? `Team · ${teamSize}` : "Team")
+    : "Solo";
+  const urgent = countdown.tone === "soon" || countdown.tone === "urgent";
 
   return (
-    <Link href={`/opportunities/${registration.competitionId}`} className="dash-tile">
+    <Link
+      href={`/opportunities/${registration.competitionId}`}
+      className={`dash-tile dash-tile--${status.pill}`}
+      data-status={status.pill}
+    >
       <div className="dash-tile__top">
         <span className={`dash-mono dash-mono--${monogramTone(registration.title)}`} aria-hidden="true">
           {monogramFor(registration.title)}
@@ -32,12 +37,9 @@ export default function CompetitionPreview({ registration, now, teamSize }: Prop
         {registration.organization || "Organisation not listed"} · {kind}
       </p>
       <div className="dash-tile__foot">
-        <span className={`dash-tile__when${countdown.tone === "soon" || countdown.tone === "urgent" ? " dash-tile__when--warn" : ""}`}>
-          {countdown.text}
-        </span>
+        <span className={`dash-tile__when${urgent ? " dash-tile__when--warn" : ""}`}>{countdown.text}</span>
         <span className="dash-tile__go" aria-hidden="true">
-          View
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
             <path d="M5 12h14M13 6l6 6-6 6" />
           </svg>
         </span>

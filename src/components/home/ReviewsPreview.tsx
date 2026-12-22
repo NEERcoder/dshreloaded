@@ -27,7 +27,7 @@ export default function ReviewsPreview() {
         <SectionHeader
           eyebrow="COLLEGE REVIEWS"
           title="Before you choose, hear from students."
-          description="Real reviews from students who've lived it — academics, campus life, and everything in between."
+          description="Honest takes on academics and campus life."
           viewAllHref="/college-reviews"
           viewAllLabel="Explore College Reviews"
         />
@@ -38,7 +38,7 @@ export default function ReviewsPreview() {
             <EmptyState
               icon="star"
               title="No reviews yet"
-              description="Student reviews are moderated before they appear here. Check back soon."
+              description="Reviews are moderated before they appear."
               ctaLabel="Browse Colleges"
               ctaHref="/explore"
             />

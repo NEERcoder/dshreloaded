@@ -98,6 +98,7 @@ export default function OpportunityCarousel({ items, trending }: OpportunityCaro
   const paused = useRef(false);
   const lastAction = useRef(Date.now());
   const stripRef = useRef<HTMLDivElement | null>(null);
+  const mobileTouchedAt = useRef(0);
 
   // After the slide onto the duplicate first card finishes, snap to the real
   // first card. The two positions look identical, so nothing jumps on screen.
@@ -184,12 +185,51 @@ export default function OpportunityCarousel({ items, trending }: OpportunityCaro
     lastAction.current = Date.now();
   }, []);
 
+  // Phones get the same auto-advance as the desktop track: the native strip
+  // steps one card every tick and loops back to the start, pausing after a
+  // touch, drag or wheel so a reader driving it keeps control.
+  useEffect(() => {
+    if (loading || count <= 1) return;
+    if (prefersReducedMotion()) return;
+    const strip = stripRef.current;
+    if (!strip) return;
+    const markInteraction = () => {
+      mobileTouchedAt.current = Date.now();
+    };
+    strip.addEventListener("touchstart", markInteraction, { passive: true });
+    strip.addEventListener("pointerdown", markInteraction);
+    strip.addEventListener("wheel", markInteraction, { passive: true });
+    const timer = window.setInterval(() => {
+      if (isDesktopViewport()) return;
+      if (Date.now() - mobileTouchedAt.current < AUTO_ADVANCE_MS - 500) return;
+      const maxScroll = strip.scrollWidth - strip.clientWidth;
+      if (maxScroll <= 4) return;
+      if (strip.scrollLeft >= maxScroll - 4) {
+        strip.scrollTo({ left: 0, behavior: "smooth" });
+        return;
+      }
+      const first = strip.firstElementChild as HTMLElement | null;
+      const gap = parseFloat(getComputedStyle(strip).columnGap || "12") || 12;
+      const stepPx = first ? first.getBoundingClientRect().width + gap : strip.clientWidth * 0.8;
+      strip.scrollBy({ left: stepPx, behavior: "smooth" });
+    }, AUTO_ADVANCE_MS);
+    return () => {
+      window.clearInterval(timer);
+      strip.removeEventListener("touchstart", markInteraction);
+      strip.removeEventListener("pointerdown", markInteraction);
+      strip.removeEventListener("wheel", markInteraction);
+    };
+  }, [loading, count]);
+
   // Category previews keep the original continuous marquee: no banner,
   // no arrows, no stepped state.
   if (!controlled) {
     return (
       <div aria-label="Opportunities">
-        <div className="h-scroll no-scrollbar flex snap-x snap-proximity gap-3 overflow-x-auto overflow-y-hidden pb-1 sm:gap-4 lg:hidden">
+        <div
+          ref={stripRef}
+          className="h-scroll no-scrollbar flex snap-x snap-proximity gap-3 overflow-x-auto overflow-y-hidden pb-1 sm:gap-4 lg:hidden"
+        >
           {items.map((item) => (
             <CompactOpportunityCard key={item.id} item={item} imageForward />
           ))}

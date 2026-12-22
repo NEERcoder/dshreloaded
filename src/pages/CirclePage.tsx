@@ -337,7 +337,7 @@ export default function CirclePage() {
   return (
     <PageShell
       title="CIRCLE — Student Directory | JAVLIN"
-      description="Discover students, interests and people building something alongside you."
+      description="Students, interests and people building things."
       backgroundPreset="directory"
     >
       <div className="container-px pt-4 sm:pt-5">

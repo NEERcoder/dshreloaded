@@ -17,9 +17,9 @@ import Navbar from "./components/Navbar";
 import HomeSidebar from "./components/HomeSidebar";
 import SectionTabs from "./components/SectionTabs";
 import MobileSectionBar from "./components/MobileSectionBar";
+import { useSectionSwipe } from "./hooks/useSectionSwipe";
 import { SectionSearchProvider } from "./context/SectionSearchContext";
 import Footer from "./components/Footer";
-import InteractiveDotGrid from "./components/InteractiveDotGrid";
 import HomeOverview from "./components/home/HomeOverview";
 import { isOpportunityCategoryParam } from "./lib/opportunityRoute";
 import { isJavlinPage } from "./lib/javlinRoute";
@@ -90,8 +90,7 @@ function HomeFeed() {
 function RouteContent({ path }: { path: string }) {
   let page: React.ReactNode;
 
-  if (path === "/dot-grid") page = <InteractiveDotGrid />;
-  else if (path === "/field") page = <FieldPage />;
+  if (path === "/field") page = <FieldPage />;
   else if (path === "/crew") page = <CrewPage />;
   else if (path === "/circle") page = <CirclePage />;
   // Before the /circle/:id match, or "connections" is read as a user id.
@@ -184,6 +183,7 @@ function SectionShell({ path }: { path: string }) {
   // Feed sections use a fixed-height shell so the card column is the only thing
   // that scrolls. Circle remains a long page with its footer.
   const feedLocked = isFeedScrollRoot(path) && !jvPage;
+  useSectionSwipe();
 
   return (
     <div
@@ -193,9 +193,6 @@ function SectionShell({ path }: { path: string }) {
         jvPage ? " jv-shell" : ""
       } ${sidebarOpen ? "rail-open" : "rail-closed"}`}
     >
-      {/* The dot field is one CSS radial-gradient on this wrapper. The canvas
-          particle grid is deliberately not mounted here: it costs an animation
-          frame on every scroll for decoration a background paint gives free. */}
       <Navbar sidebarOpen={sidebarOpen} onToggleSidebar={() => setSidebarOpen((v) => !v)} />
       <div
         className={`relative z-10 mx-auto flex w-full max-w-[1400px] flex-1 gap-6 lg:px-6 ${

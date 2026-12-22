@@ -78,7 +78,7 @@ export default function CrewPreview() {
             <EmptyState
               icon="users"
               title="No crews recruiting right now"
-              description="Teams form as competitions open. Browse FIELD and start your own crew."
+              description="Browse FIELD to start a crew."
               ctaLabel="Explore FIELD"
               ctaHref="/field"
             />

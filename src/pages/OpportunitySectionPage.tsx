@@ -57,8 +57,7 @@ const SECTIONS: Record<OpportunitySectionId, SectionSpec> = {
     featuredChipLabel: "Trending",
     streamChips: true,
     emptyTitle: "No internships are open right now",
-    emptyDescription:
-      "Verified openings appear here as soon as they are published. Try the Trending chip or clear the filters.",
+    emptyDescription: "New openings appear here as they publish.",
   },
   certifications: {
     countNoun: { one: "open certification", many: "open certifications" },
@@ -72,8 +71,7 @@ const SECTIONS: Record<OpportunitySectionId, SectionSpec> = {
     featuredChipLabel: "Trending",
     keywordRailLabel: "Explore by role",
     emptyTitle: "No certifications are listed yet",
-    emptyDescription:
-      "Credential programmes show up here as soon as a provider publishes one.",
+    emptyDescription: "New programmes appear here as they publish.",
   },
   research: {
     countNoun: { one: "open research opportunity", many: "open research opportunities" },
@@ -87,8 +85,7 @@ const SECTIONS: Record<OpportunitySectionId, SectionSpec> = {
     featuredChipLabel: "Trending research",
     keywordRailLabel: "Research areas",
     emptyTitle: "No research openings right now",
-    emptyDescription:
-      "Projects and assistantships appear here as soon as a group publishes one.",
+    emptyDescription: "New openings appear here as they publish.",
   },
   competitions: {
     countNoun: { one: "open competition", many: "open competitions" },
@@ -102,8 +99,7 @@ const SECTIONS: Record<OpportunitySectionId, SectionSpec> = {
     featuredChipLabel: "Trending",
     belongs: isNotHackathonListing,
     emptyTitle: "No competitions are open right now",
-    emptyDescription:
-      "Competitions appear here as soon as they are published. FIELD lists the ones you can enter with a team.",
+    emptyDescription: "New competitions appear here as they open.",
   },
   hackathons: {
     countNoun: { one: "open hackathon", many: "open hackathons" },
@@ -116,9 +112,8 @@ const SECTIONS: Record<OpportunitySectionId, SectionSpec> = {
     offering: { facets: ["locations"], controls: ["remoteOnly", "featuredOnly"] },
     featuredChipLabel: "Trending hackathons",
     belongs: isHackathonListing,
-    emptyTitle: "No listing here calls itself a hackathon yet",
-    emptyDescription:
-      "A hackathon is stored as a competition, and the only trustworthy signal on a live row is the word in its own title or field — so nothing is classified here by guesswork. Every competition, hackathon included, is on the Competitions page and in FIELD.",
+    emptyTitle: "No hackathons open yet",
+    emptyDescription: "Every competition, hackathons included, is on Competitions and FIELD.",
   },
 };
 

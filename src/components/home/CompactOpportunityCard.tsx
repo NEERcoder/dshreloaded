@@ -101,7 +101,13 @@ export default function CompactOpportunityCard({
         </>
       ) : (
         <>
-          {imageForward && <PosterFrame item={item} className="shrink-0" />}
+          {imageForward && (
+            <PosterFrame
+              item={item}
+              ratio="9 / 16"
+              className="homepage-opportunity-card__poster-frame shrink-0"
+            />
+          )}
           <div className={imageForward ? "flex flex-1 flex-col p-4" : "flex flex-1 flex-col"}>
             <div className="flex items-center justify-between gap-2">
               <span

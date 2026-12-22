@@ -104,7 +104,7 @@ export default function HomePeoplePreview() {
         </div>
       ) : !user ? (
         <div className="home-overview__empty">
-          <p>Sign in to discover students and connect with your Circle.</p>
+          <p>Sign in to see who's on CIRCLE.</p>
           <Link href="/login">Sign in</Link>
         </div>
       ) : error ? (

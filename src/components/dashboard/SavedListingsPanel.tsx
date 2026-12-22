@@ -27,7 +27,6 @@ export default function SavedListingsPanel({ items, loading, error, now, onRetry
       <div className="dash-card__head">
         <div>
           <h2 id="dash-saved-title">Saved for later</h2>
-          <p>Opportunities you bookmarked on this device, with the closing date that matters.</p>
         </div>
       </div>
 
@@ -52,7 +51,7 @@ export default function SavedListingsPanel({ items, loading, error, now, onRetry
             </svg>
           </span>
           <b>{error}</b>
-          <p>Your saved IDs are kept on this device. Retry when the connection is back.</p>
+          <p>Retry when you're back online.</p>
           <button type="button" className="dash-btn dash-btn--secondary dash-btn--sm" onClick={onRetry}>Retry</button>
         </div>
       ) : items.length === 0 ? (
@@ -63,8 +62,8 @@ export default function SavedListingsPanel({ items, loading, error, now, onRetry
             </svg>
           </span>
           <b>Nothing saved yet</b>
-          <p>Save a competition or internship and it shows up here, next to your entries and results.</p>
-          <Link href="/field" className="dash-btn dash-btn--primary dash-btn--sm">Browse competitions</Link>
+          <p>Save a listing to find it here.</p>
+          <Link href="/field" className="dash-btn dash-btn--primary dash-btn--sm">Browse FIELD</Link>
         </div>
       ) : (
         <div className="dash-rows">

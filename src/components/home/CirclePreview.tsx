@@ -202,10 +202,10 @@ export default function CirclePreview() {
       <div className="container-px py-5 sm:py-6 lg:py-8">
         <SectionHeader
           eyebrow="CIRCLE"
-          title="Find your people with common interests"
-          description="A directory of students across colleges and courses — by students, for students."
+          title="Find students who get it."
+          description="Across colleges and courses."
           viewAllHref="/circle"
-          viewAllLabel="Explore CIRCLE"
+          viewAllLabel="Open CIRCLE"
           iconSrc={categoryById("circle")?.iconSrc}
         />
 
@@ -235,8 +235,8 @@ export default function CirclePreview() {
           ) : !user ? (
             <EmptyState
               icon="users"
-              title="The student directory is live"
-              description="CIRCLE lists real JAVLIN students — names, colleges and courses — so it stays behind your sign-in. Create your profile to appear, then browse your people."
+              title="Students are on CIRCLE"
+              description="Sign in to browse. Create your profile to appear here."
               ctaLabel="Sign in to browse"
               ctaHref="/login"
             />

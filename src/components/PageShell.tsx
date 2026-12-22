@@ -1,6 +1,5 @@
 import { createContext, useContext, type ReactNode } from "react";
 import Footer from "./Footer";
-import type { BackgroundPreset } from "./InteractiveDotGrid";
 import Navbar from "./Navbar";
 import { usePageMeta } from "../hooks/usePageMeta";
 import { useLocation } from "../lib/router";
@@ -14,10 +13,9 @@ type PageShellProps = {
   children: ReactNode;
   title: string;
   description?: string;
-  // Retained so the ~30 call sites keep compiling. The animated canvas that
-  // consumed it is gone; the static page-canvas texture does not vary by
-  // preset, so the value is accepted and ignored rather than deleted here.
-  backgroundPreset?: BackgroundPreset;
+  // Retained so the ~30 call sites keep compiling. The page canvas has no
+  // texture now, so the value is accepted and ignored rather than deleted here.
+  backgroundPreset?: string;
 };
 
 /**

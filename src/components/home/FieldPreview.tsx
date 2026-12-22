@@ -28,7 +28,7 @@ export default function FieldPreview() {
         <SectionHeader
           eyebrow="FIELD"
           title="Case competitions, hackathons, contests"
-          description="Challenges where you can test your skills."
+          description="Put your skills to the test."
           viewAllHref="/field"
           viewAllLabel="Explore FIELD"
           iconSrc={categoryById("field")?.iconSrc}
@@ -40,7 +40,7 @@ export default function FieldPreview() {
             <EmptyState
               icon="trophy"
               title="No challenges live right now"
-              description="New competitions land on FIELD as soon as they open. Check back soon."
+              description="New competitions appear here as they open."
             />
           ) : (
             <OpportunityCarousel items={items} />

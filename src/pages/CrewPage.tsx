@@ -222,7 +222,7 @@ export default function CrewPage() {
             Find your people.
           </h1>
           <p className="page-lede mt-3 max-w-2xl">
-            Find a team, build your crew, and take on challenges together.
+            Find a team for your next competition.
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             <a href="#create-team" className="btn-primary">

@@ -43,7 +43,7 @@ export default function ProfileSummary({
         <div className="dash-card__head">
           <div>
             <h2 id="dash-profile-title">Your profile</h2>
-            <p>The details students see on CIRCLE{email ? ` · ${email}` : ""}</p>
+            {email ? <p>{email}</p> : null}
           </div>
           <Link href={`/circle/${profile.userId}`} className="dash-link">View public profile</Link>
         </div>
@@ -80,7 +80,7 @@ export default function ProfileSummary({
                 profile.headline
               ) : (
                 <span className="dash-headline-missing">
-                  Your profile needs a headline — it is the one line others see on CIRCLE.
+                  No headline yet
                   <button type="button" onClick={onEdit}>Add headline</button>
                 </span>
               )}
@@ -103,12 +103,12 @@ export default function ProfileSummary({
             <dt>Phone</dt>
             <dd>
               {profile.phone || "Not added"}
-              <span className="dash-details__hint">Visible only to you and students on a team with you.</span>
+              <span className="dash-details__hint">Only you and your teammates see this.</span>
             </dd>
           </div>
         </dl>
         {saveSuccess ? (
-          <p className="dash-saved-note" role="status" aria-live="polite">Profile saved. Your dashboard is up to date.</p>
+          <p className="dash-saved-note" role="status" aria-live="polite">Profile saved.</p>
         ) : null}
       </section>
 
@@ -116,7 +116,6 @@ export default function ProfileSummary({
         <div className="dash-card__head">
           <div>
             <h2 id="dash-photo-title">Photo &amp; visibility</h2>
-            <p>How you appear in CIRCLE and on your public profile link.</p>
           </div>
         </div>
 
@@ -140,8 +139,8 @@ export default function ProfileSummary({
               {avatarSaving
                 ? "Uploading…"
                 : profile.avatarUrl
-                  ? "Your photo is live on CIRCLE cards. Square photos crop best."
-                  : "No photo yet — your cards show your initials."}
+                  ? "Live on CIRCLE. Square crops best."
+                  : "No photo — showing initials."}
             </p>
           </div>
         </div>
@@ -154,10 +153,7 @@ export default function ProfileSummary({
           <div className="dash-visibility__row">
             <div className="min-w-0">
               <p className="dash-visibility__title">Public profile</p>
-              <p className="dash-visibility__copy">
-                Off keeps your profile to signed-in JAVLIN students. On lets anyone with your profile link
-                see your name, college, course, level and the records you mark public.
-              </p>
+              <p className="dash-visibility__copy">On: anyone with your link. Off: signed-in students only.</p>
             </div>
             <button
               type="button"
@@ -179,15 +175,15 @@ export default function ProfileSummary({
                 <Icon name="loader" className="h-3.5 w-3.5 animate-spin" /> Updating…
               </span>
             ) : profile.isPublic ? (
-              <span className="dash-visibility__on">Profile is public — anyone with the link can view it.</span>
+              <span className="dash-visibility__on">Public — anyone with the link.</span>
             ) : (
-              <span className="dash-visibility__off">Profile is private — signed-in JAVLIN students only.</span>
+              <span className="dash-visibility__off">Private — signed-in students only.</span>
             )}
           </p>
         </div>
 
         <button type="button" className="dash-btn dash-btn--secondary dash-btn--sm dash-photo__edit" onClick={onEdit}>
-          Edit profile details
+          Edit profile
         </button>
       </section>
     </div>

@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { formatCompensation } from "../src/lib/formatCompensation.ts";
 import { listCtaLabel, showMobileSectionBar } from "../src/lib/listCta.ts";
+import { adjacentSectionHref, swipeDirection } from "../src/lib/sectionSwipe.ts";
 import { deadlineInstant, deadlinePillState } from "../src/lib/deadline.ts";
 import { formatListingCount } from "../src/lib/javlinListing.ts";
 import { parseSavedListings, toggleSavedId } from "../src/lib/savedListings.ts";
@@ -13,6 +14,15 @@ import { formatSectionHeading } from "../src/lib/sectionHeading.ts";
 import { markRedirectPath } from "../src/lib/markRedirect.ts";
 import { ICON_NAMES } from "../src/lib/iconNames.ts";
 import { SECTION_TABS, SIDEBAR_NAV } from "../src/lib/sidebarNav.ts";
+import {
+  badgeCriteriaText,
+  countEarnedBadges,
+  evaluateBadge,
+  evaluateBadges,
+  validateBadgeDraft,
+  type BadgeRecord,
+  type BadgeStats,
+} from "../src/lib/badges.ts";
 import {
   applicationPill,
   awaitingResult,
@@ -292,4 +302,81 @@ test("mobile dashboard shortcut sits in the phone top bar, not only the drawer",
   assert.ok(page.includes("DashboardTabs"));
   assert.ok(page.includes("CompetitionPreview"));
   assert.ok(!page.includes("Limited time"), "old dashboard CTA copy should be gone");
+});
+
+test("phone swipe helper reads horizontal flings and stops at the ends", () => {
+  assert.equal(swipeDirection(-110, 12, 240), "next");
+  assert.equal(swipeDirection(110, 12, 240), "prev");
+  assert.equal(swipeDirection(-40, 4, 200), null, "short drags stay put");
+  assert.equal(swipeDirection(-90, 80, 300), null, "vertical scrolls are ignored");
+  assert.equal(swipeDirection(-160, 0, 900), null, "slow drags are ignored");
+  assert.equal(adjacentSectionHref("/", "next"), "/opportunities/internships");
+  assert.equal(adjacentSectionHref("/opportunities/internships", "prev"), "/");
+  assert.equal(adjacentSectionHref("/", "prev"), null);
+  assert.equal(adjacentSectionHref("/events", "next"), "/circle");
+  assert.equal(adjacentSectionHref("/circle", "next"), null);
+  assert.equal(adjacentSectionHref("/login", "next"), null);
+});
+
+test("phone section row sits in the fixed bottom bar, not the top bar", () => {
+  const css = readFileSync(new URL("../src/index.css", import.meta.url), "utf8");
+  const phoneBlock = css.slice(css.lastIndexOf("@media (max-width: 767px)"));
+  assert.match(phoneBlock, /\.section-tabs-nav\s*\{[^}]*display: none;/);
+  assert.match(phoneBlock, /\.mobile-section-bar\s*\{[^}]*position: fixed;[^}]*bottom: 0;/);
+  assert.match(phoneBlock, /body\s*\{[^}]*padding-bottom: calc\(56px \+ env\(safe-area-inset-bottom/);
+  const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
+  assert.ok(app.includes("MobileSectionBar"));
+});
+
+test("badge criteria evaluate against live activity counts", () => {
+  const stats: BadgeStats = { competitions: 3, connections: 5, internships_applied: 1, records: 0 };
+  assert.deepEqual(evaluateBadge({ criteriaMetric: "competitions", criteriaThreshold: 3 }, stats), {
+    current: 3, target: 3, percent: 100, remaining: 0, earned: true,
+  });
+  assert.deepEqual(evaluateBadge({ criteriaMetric: "internships_applied", criteriaThreshold: 2 }, stats), {
+    current: 1, target: 2, percent: 50, remaining: 1, earned: false,
+  });
+  assert.equal(evaluateBadge({ criteriaMetric: "connections", criteriaThreshold: 1 }, stats).earned, true);
+  assert.equal(evaluateBadge({ criteriaMetric: "records", criteriaThreshold: 1 }, stats).earned, false);
+  const negative = evaluateBadge({ criteriaMetric: "connections", criteriaThreshold: 4 }, { ...stats, connections: -2 });
+  assert.equal(negative.current, 0);
+  assert.equal(negative.percent, 0);
+});
+
+test("badge list sorts earned first, then admin order, and counts earned", () => {
+  const base = { description: "", imageUrl: null, active: true, createdAt: "2026-01-01" };
+  const badges: BadgeRecord[] = [
+    { ...base, id: "b", name: "Connector", criteriaMetric: "connections", criteriaThreshold: 2, sortOrder: 2 },
+    { ...base, id: "a", name: "Contestant", criteriaMetric: "competitions", criteriaThreshold: 5, sortOrder: 1 },
+    { ...base, id: "c", name: "Applicant", criteriaMetric: "internships_applied", criteriaThreshold: 1, sortOrder: 3 },
+  ];
+  const evaluated = evaluateBadges(badges, { competitions: 5, connections: 0, internships_applied: 1, records: 0 });
+  assert.deepEqual(evaluated.map((badge) => badge.id), ["a", "c", "b"]);
+  assert.equal(countEarnedBadges(evaluated), 2);
+});
+
+test("badge criteria copy and draft validation follow the schema limits", () => {
+  assert.equal(badgeCriteriaText("competitions", 1), "Enter 1 competition");
+  assert.equal(badgeCriteriaText("competitions", 5), "Enter 5 competitions");
+  assert.equal(badgeCriteriaText("connections", 10), "Connect with 10 students");
+  assert.equal(badgeCriteriaText("internships_applied", 3), "Apply to 3 internships");
+  assert.equal(badgeCriteriaText("records", 2), "Add 2 records to your profile");
+  assert.equal(validateBadgeDraft({ name: "Rising Star", description: "Enter events", criteriaMetric: "competitions", criteriaThreshold: 3 }), null);
+  assert.match(validateBadgeDraft({ name: "A", description: "", criteriaMetric: "competitions", criteriaThreshold: 3 }) ?? "", /at least 2/);
+  assert.match(validateBadgeDraft({ name: "Rising Star", description: "", criteriaMetric: "followers", criteriaThreshold: 3 }) ?? "", /valid criteria/);
+  assert.match(validateBadgeDraft({ name: "Rising Star", description: "", criteriaMetric: "connections", criteriaThreshold: 0 }) ?? "", /at least 1/);
+  assert.match(validateBadgeDraft({ name: "Rising Star", description: "", criteriaMetric: "connections", criteriaThreshold: 2.5 }) ?? "", /whole number/);
+});
+
+test("badges feature is wired into the dashboard, admin and migration", () => {
+  const dashboard = readFileSync(new URL("../src/pages/DashboardPage.tsx", import.meta.url), "utf8");
+  const tabs = readFileSync(new URL("../src/components/dashboard/DashboardTabs.tsx", import.meta.url), "utf8");
+  const admin = readFileSync(new URL("../src/pages/AdminPage.tsx", import.meta.url), "utf8");
+  const migration = readFileSync(new URL("../supabase/migrations/023_badges.sql", import.meta.url), "utf8");
+  assert.ok(tabs.includes('"badges"'), "dashboard tabs should include badges");
+  assert.ok(dashboard.includes("BadgesPanel"), "dashboard should render the badges panel");
+  assert.ok(admin.includes("BadgeManager"), "admin should render the badge manager");
+  assert.ok(migration.includes("enable row level security"));
+  assert.ok(migration.includes("public.is_admin()"));
+  assert.ok(migration.includes("badge-images"));
 });

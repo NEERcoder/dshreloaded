@@ -146,7 +146,7 @@ export default function EventsPage() {
   return (
     <PageShell
       title="College Events | JAVLIN"
-      description="Fests, summits, workshops and cultural nights from colleges across India, with dates, venue and tickets."
+      description="Fests, workshops and cultural nights from colleges across India."
       backgroundPreset="opportunities"
     >
       <section className="feed-band bg-brand-blue-pale/60 backdrop-blur-[2px] border-b border-surface-border pt-3 pb-5 sm:pt-4 sm:pb-6">

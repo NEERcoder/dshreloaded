@@ -1595,3 +1595,147 @@
     height: 88px;
   }
 }
+
+/* ---------- Phone density: Instagram / LinkedIn text scale ---------- */
+@media (max-width: 767px) {
+  .jv-page {
+    padding-top: 0.75rem;
+  }
+  .jv-list {
+    gap: 0.55rem;
+  }
+  .jv-card {
+    gap: 0.5rem;
+    padding: 0.7rem 0.75rem;
+    border-radius: 14px;
+  }
+  .jv-card__row-a {
+    gap: 0.6rem;
+  }
+  .jv-org-tile--sm {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    font-size: 0.75rem;
+  }
+  .jv-org-tile--md {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    font-size: 0.9rem;
+  }
+  .jv-org-tile--lg {
+    width: 50px;
+    height: 50px;
+    border-radius: 13px;
+    font-size: 1rem;
+  }
+  .jv-card__title {
+    font-size: 0.875rem;
+    line-height: 1.28;
+    letter-spacing: -0.005em;
+  }
+  .jv-org-line {
+    gap: 0.35rem;
+    font-size: 0.75rem;
+  }
+  .jv-org-dot {
+    width: 18px;
+    height: 18px;
+    border-radius: 6px;
+    font-size: 0.6rem;
+  }
+  .jv-card__actions {
+    gap: 0.4rem;
+  }
+  .jv-save {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+  }
+  .jv-save svg {
+    width: 16px;
+    height: 16px;
+  }
+  .jv-btn {
+    gap: 0.3rem;
+    min-height: 34px;
+    padding: 0 0.75rem;
+    border-radius: 10px;
+    font-size: 0.78rem;
+  }
+  .jv-btn svg {
+    width: 14px;
+    height: 14px;
+  }
+  .jv-chips {
+    gap: 0.3rem;
+  }
+  .jv-chip {
+    gap: 0.25rem;
+    padding: 0.2rem 0.5rem;
+    font-size: 0.68rem;
+  }
+  .jv-chip svg {
+    width: 12px;
+    height: 12px;
+  }
+  .jv-tag,
+  .jv-tag-soft {
+    padding: 0.16rem 0.45rem;
+    font-size: 0.64rem;
+  }
+  .jv-pill {
+    gap: 0.25rem;
+    padding: 0.2rem 0.5rem;
+    font-size: 0.68rem;
+  }
+  .jv-pill svg {
+    width: 12px;
+    height: 12px;
+  }
+  .jv-open-to__label {
+    font-size: 0.62rem;
+  }
+  .jv-open-to__none {
+    font-size: 0.72rem;
+  }
+  .jv-card__strip {
+    gap: 0.4rem 0.6rem;
+    padding-top: 0.5rem;
+  }
+  .jv-facts-row {
+    gap: 0.4rem;
+  }
+  .jv-fact__label {
+    font-size: 0.62rem;
+  }
+  .jv-fact__value {
+    font-size: 0.78rem;
+  }
+  .jv-chipbtn {
+    gap: 0.3rem;
+    min-height: 32px;
+    padding: 0 0.65rem;
+    font-size: 0.72rem;
+  }
+  .jv-chipbtn__count {
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    font-size: 0.62rem;
+  }
+  .jv-filters-toggle {
+    min-height: 32px;
+    padding: 0 0.7rem;
+    border-radius: 10px;
+    font-size: 0.74rem;
+  }
+  .jv-quickrow__label {
+    font-size: 0.66rem;
+  }
+  .jv-listing-search {
+    min-height: 36px;
+    border-radius: 10px;
+  }
+}
