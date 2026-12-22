@@ -1,7 +1,8 @@
 ﻿import { lazy, Suspense, useEffect, useState } from "react";
 import { RouterProvider, useLocation } from "./lib/router";
 import { CursorProvider } from "./context/CursorContext";
-import { AuthProvider } from "./context/AuthContext";
+import { AuthProvider, useAuth } from "./context/AuthContext";
+import { markRedirectPath } from "./lib/markRedirect";
 import PageTransition from "./components/PageTransition";
 import PushForeground from "./components/PushForeground";
 import { SectionShellContext } from "./components/PageShell";
@@ -15,6 +16,8 @@ import { useIsDesktop } from "./hooks/useIsDesktop";
 import Navbar from "./components/Navbar";
 import HomeSidebar from "./components/HomeSidebar";
 import SectionTabs from "./components/SectionTabs";
+import MobileSectionBar from "./components/MobileSectionBar";
+import { SectionSearchProvider } from "./context/SectionSearchContext";
 import Footer from "./components/Footer";
 import InteractiveDotGrid from "./components/InteractiveDotGrid";
 import HomeOverview from "./components/home/HomeOverview";
@@ -29,7 +32,6 @@ const CrewPage = lazy(() => import("./pages/CrewPage"));
 const CirclePage = lazy(() => import("./pages/CirclePage"));
 const ConnectionsPage = lazy(() => import("./pages/ConnectionsPage"));
 const StudentProfilePage = lazy(() => import("./pages/StudentProfilePage"));
-const MarkPage = lazy(() => import("./pages/MarkPage"));
 const NotificationsPage = lazy(() => import("./pages/NotificationsPage"));
 const PulsePage = lazy(() => import("./pages/PulsePage"));
 const OpportunitySectionPage = lazy(() => import("./pages/OpportunitySectionPage"));
@@ -60,6 +62,19 @@ function InternshipsRedirect() {
   return null;
 }
 
+function MarkRedirect() {
+  const { navigate } = useLocation();
+  const { user, loading } = useAuth();
+  useEffect(() => {
+    // Old MARK links become profile links: signed-in students land on their own
+    // profile (where the record workspace now lives); signed-out visitors go to
+    // sign-in, as the old page's gate did.
+    if (loading) return;
+    navigate(markRedirectPath(user?.id), { replace: true });
+  }, [navigate, user, loading]);
+  return null;
+}
+
 /**
  * The homepage feed. It is the shell's content whenever no section is picked,
  * and it is the only place these pillars are composed.
@@ -82,7 +97,7 @@ function RouteContent({ path }: { path: string }) {
   // Before the /circle/:id match, or "connections" is read as a user id.
   else if (path === "/circle/connections") page = <ConnectionsPage />;
   else if (path.startsWith("/circle/")) page = <StudentProfilePage userId={path.replace("/circle/", "").replace(/\/$/, "")} />;
-  else if (path === "/mark") page = <MarkPage />;
+  else if (path === "/mark") page = <MarkRedirect />;
   else if (path === "/notifications") page = <NotificationsPage />;
   else if (path === "/pulse") page = <PulsePage />;
   // The Events destination also matches future detail paths; those nested paths
@@ -189,12 +204,14 @@ function SectionShell({ path }: { path: string }) {
       >
         {sidebarOpen && <HomeSidebar />}
         <main className={`min-w-0 flex-1${navySection ? " section-navy" : ""}`}>
-          {hasTabs ? <SectionTabs /> : null}
-          <PageTransition variant="section">
-            <SectionShellContext.Provider value={true}>
-              <RouteContent path={path} />
-            </SectionShellContext.Provider>
-          </PageTransition>
+          <SectionSearchProvider path={path}>
+            {hasTabs ? <SectionTabs /> : null}
+            <PageTransition variant="section">
+              <SectionShellContext.Provider value={true}>
+                <RouteContent path={path} />
+              </SectionShellContext.Provider>
+            </PageTransition>
+          </SectionSearchProvider>
         </main>
       </div>
       {isHome || feedLocked ? null : <Footer />}
@@ -223,6 +240,7 @@ export default function App() {
         <CursorProvider>
           <PushForeground />
           <AppRouter />
+          <MobileSectionBar />
         </CursorProvider>
       </AuthProvider>
     </RouterProvider>

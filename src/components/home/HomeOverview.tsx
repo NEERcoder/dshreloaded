@@ -4,6 +4,7 @@ import Icon from "../Icon";
 import FeaturedOpportunityTicker from "../FeaturedOpportunityTicker";
 import HomePeoplePreview from "./HomePeoplePreview";
 import HomePulsePreview from "./HomePulsePreview";
+import { useSectionSearch } from "../../context/SectionSearchContext";
 
 const BROWSE_CATEGORIES = [
   { label: "Internships", description: "Paid and unpaid roles", href: "/opportunities/internships", icon: "briefcase" },
@@ -15,8 +16,10 @@ const BROWSE_CATEGORIES = [
 ] as const;
 
 export default function HomeOverview() {
+  // The shared section bar owns this query on phones; the desktop form below
+  // keeps its type-then-submit behaviour against the same state.
+  const [searchTerm, setSearchTerm] = useSectionSearch("Search internships, certifications...");
   const [searchInput, setSearchInput] = useState("");
-  const [searchTerm, setSearchTerm] = useState("");
 
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -31,7 +34,7 @@ export default function HomeOverview() {
   return (
     <div className="home-overview">
       <div className="home-overview__inner">
-        <form className="home-overview__search" role="search" onSubmit={submitSearch}>
+        <form className="home-overview__search jv-hide-mobile" role="search" onSubmit={submitSearch}>
           <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2" />
           <input
             type="search"

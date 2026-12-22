@@ -23,7 +23,6 @@ import {
   type FilterOffering,
   type FilterOptions,
 } from "../../lib/opportunityFilters";
-import { ORGANIZER_FORM_URL } from "../../lib/organizerCta";
 import { useOpportunityFilters } from "../../hooks/useOpportunityFilters";
 import { CategoryGlyph } from "../FeatureIcon";
 
@@ -40,13 +39,6 @@ export type CategoryChip = {
  * one template.
  */
 export type FeedLayout = "grid" | "wide" | "research" | "competition" | "hackathon" | "certification";
-
-export type PostingCta = {
-  label: string;
-  /** The reference draws two small tabs around the posting button. */
-  above?: string;
-  below?: string;
-};
 
 type OpportunityBrowserProps = {
   categories: OpportunityRecord["category"][];
@@ -72,7 +64,6 @@ type OpportunityBrowserProps = {
    * open internships" both have to read correctly.
    */
   countNoun?: { one: string; many: string };
-  posting?: PostingCta;
   /** Label for the featured chip — the reference's "Trending" pill. */
   featuredChipLabel?: string;
   /** Render one chip per stream value the listings actually carry. */
@@ -103,19 +94,6 @@ const GRID_CLASS: Record<FeedLayout, string> = {
   hackathon: "grid gap-4 xl:grid-cols-2",
   certification: "grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 xl:grid-cols-4",
 };
-
-function PostingButton({ posting }: { posting: PostingCta }) {
-  return (
-    <div className="post-cta">
-      {posting.above && <span className="post-cta__tab">{posting.above}</span>}
-      <a href={ORGANIZER_FORM_URL} target="_blank" rel="noreferrer" className="post-cta__button">
-        {posting.label}
-        <Icon name="external" className="h-4 w-4" />
-      </a>
-      {posting.below && <span className="post-cta__tab">{posting.below}</span>}
-    </div>
-  );
-}
 
 /** One removable row inside the Certifications Filters pane. */
 function ChipRow({ chip, onRemove }: { chip: ActiveFilterChip; onRemove: () => void }) {
@@ -151,7 +129,6 @@ export default function OpportunityBrowser({
   layout = "grid",
   sidebar = "none",
   countNoun,
-  posting,
   featuredChipLabel,
   streamChips = false,
   keywordRailLabel,
@@ -378,7 +355,7 @@ export default function OpportunityBrowser({
 
   return (
     <div className="feed-root">
-      {(countNoun || posting) && (
+      {countNoun && (
         <div className="feed-head">
           {countNoun ? (
             <div className="min-w-0">
@@ -414,7 +391,6 @@ export default function OpportunityBrowser({
               )}
             </div>
           )}
-          {posting ? <PostingButton posting={posting} /> : null}
         </div>
       )}
 

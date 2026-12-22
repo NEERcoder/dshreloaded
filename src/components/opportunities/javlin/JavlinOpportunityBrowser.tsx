@@ -18,14 +18,12 @@ import {
 } from "../../../lib/opportunityFilters";
 import { useOpportunityFilters } from "../../../hooks/useOpportunityFilters";
 import { useSavedListings } from "../../../hooks/useSavedListings";
-import { ORGANIZER_FORM_URL, EXTERNAL_LINK_PROPS } from "../../../lib/organizerCta";
+import { useSectionSearch } from "../../../context/SectionSearchContext";
 import { formatListingCount } from "../../../lib/javlinListing";
 import {
   JavlinCertificationCard,
   JavlinCompetitionCard,
-  JavlinHostRow,
   JavlinInternshipCard,
-  JavlinListCard,
   JavlinResearchCard,
 } from "./JavlinCards";
 import {
@@ -35,19 +33,12 @@ import {
 
 export type JavlinLayout = "internship" | "research" | "certification" | "competition";
 
-export type JavlinPostingCta = {
-  label: string;
-  above?: string;
-  below?: string;
-};
-
 type Props = {
   categories: OpportunityRecord["category"][];
   layout: JavlinLayout;
   sidebar: "location" | "filters";
   searchPlaceholder: string;
   offering: FilterOffering;
-  posting: JavlinPostingCta;
   featuredChipLabel?: string;
   streamChips?: boolean;
   keywordRailLabel?: string;
@@ -86,13 +77,11 @@ export default function JavlinOpportunityBrowser({
   sidebar,
   searchPlaceholder,
   offering,
-  posting,
   featuredChipLabel,
   streamChips,
   keywordRailLabel,
   belongs,
-  countNoun,
-  emptyTitle,
+  countNoun,  emptyTitle,
   emptyDescription,
   noResultsTitle = "No listing matches those filters",
   noResultsDescription = "Remove a chip, widen the filters, or reset to see everything open.",
@@ -101,7 +90,7 @@ export default function JavlinOpportunityBrowser({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useSectionSearch(searchPlaceholder);
   const [streamEnabled, setStreamEnabled] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const sheetCloseRef = useRef<HTMLButtonElement>(null);
@@ -179,13 +168,6 @@ export default function JavlinOpportunityBrowser({
   const streamValues = streamChips && streamEnabled ? options.stream.slice(0, 4) : [];
   const areaValues = keywordRailLabel ? options.fields.slice(0, 4) : [];
   const quickLabel = keywordRailLabel || "Browse";
-  const promo =
-    posting.below && /free|limited/i.test(posting.below)
-      ? "Free for a limited time"
-      : posting.above && /free|limited/i.test(posting.above)
-        ? "Free for a limited time"
-        : null;
-
   function handleReset() {
     setSearch("");
     resetFilters();
@@ -250,7 +232,7 @@ export default function JavlinOpportunityBrowser({
   return (
     <div className="jv-browser" data-layout={layout}>
       <div className="jv-toolbar">
-        <div className="jv-search">
+        <div className="jv-search jv-hide-mobile">
           <label className="sr-only" htmlFor="jv-listing-search">
             {SEARCH_LABEL}
           </label>
@@ -275,11 +257,6 @@ export default function JavlinOpportunityBrowser({
             </button>
           )}
         </div>
-        {promo && <span className="jv-promo">{promo}</span>}
-        <a href={ORGANIZER_FORM_URL} {...EXTERNAL_LINK_PROPS} className="jv-cta">
-          {posting.label}
-          <Icon name="arrow-up-right" className="h-4 w-4" aria-hidden="true" />
-        </a>
       </div>
 
       <div className="jv-quickrow">
@@ -402,15 +379,7 @@ export default function JavlinOpportunityBrowser({
             <>
               <div className={resultsClass}>
                 {visible.map((item) => renderCard(item))}
-                {layout === "certification" && (
-                  <JavlinListCard
-                    title="Know a great certification?"
-                    subtitle="Free for a limited time"
-                    label="List it"
-                  />
-                )}
               </div>
-              {layout === "competition" && <JavlinHostRow />}
             </>
           )}
 

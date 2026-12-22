@@ -5,8 +5,8 @@ import { Link } from "../lib/router";
 import { SkeletonOpportunityGrid } from "../components/Skeleton";
 import { deadlineInstant, formatDeadlineInIst } from "../lib/deadline";
 import { sanitizeExternalUrl } from "../lib/urlSafety";
-import { ORGANIZER_FORM_URL } from "../lib/organizerCta";
 import { getPublishedEvents, type EventRecord, type EventsRead } from "../lib/eventsAccess";
+import { useSectionSearch } from "../context/SectionSearchContext";
 
 /**
  * /events — the college-event destination.
@@ -98,7 +98,7 @@ function EventCard({ event }: { event: EventRecord }) {
 
 export default function EventsPage() {
   const [result, setResult] = useState<EventsRead | null>(null);
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useSectionSearch("Search events, organisers, formats...");
   const [trendingOnly, setTrendingOnly] = useState(false);
   const [openForAllOnly, setOpenForAllOnly] = useState(false);
   const [city, setCity] = useState("");
@@ -151,22 +151,6 @@ export default function EventsPage() {
     >
       <section className="feed-band bg-brand-blue-pale/60 backdrop-blur-[2px] border-b border-surface-border pt-3 pb-5 sm:pt-4 sm:pb-6">
         <div className="container-px max-w-7xl mx-auto">
-          <div className="feed-head">
-            <div className="min-w-0">
-              <h2 className="feed-count" aria-live="polite">
-                {loading
-                  ? "Loading college events…"
-                  : `${visible.length} of ${events.length} college events`}
-              </h2>
-            </div>
-            <div className="post-cta">
-              <a href={ORGANIZER_FORM_URL} target="_blank" rel="noreferrer" className="post-cta__button">
-                List your college event
-                <Icon name="external" className="h-4 w-4" />
-              </a>
-            </div>
-          </div>
-
           <div className="chip-row">
             <button
               type="button"
@@ -187,7 +171,7 @@ export default function EventsPage() {
                 Open for all
               </button>
             )}
-            <div className="relative min-w-[200px] flex-1 sm:max-w-xs">
+            <div className="relative min-w-[200px] flex-1 sm:max-w-xs jv-hide-mobile">
               <label className="sr-only" htmlFor="events-search">
                 Search events by name
               </label>
@@ -271,13 +255,6 @@ export default function EventsPage() {
                       Campus teams &amp; FIELD
                     </Link>
                   </div>
-                  <p className="mt-4 text-[12px] font-semibold text-ink-500">
-                    Hosting an event?{" "}
-                    <a href={ORGANIZER_FORM_URL} target="_blank" rel="noreferrer" className="text-brand-blue hover:underline">
-                      Tell us about it
-                    </a>
-                    .
-                  </p>
                 </div>
               ) : result?.status === "error" ? (
                 <div className="card border-dashed p-6 text-center bg-white sm:p-10">

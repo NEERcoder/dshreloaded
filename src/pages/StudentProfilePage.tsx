@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import PageShell from "../components/PageShell";
 import Icon from "../components/Icon";
 import ConnectControl from "../components/circle/ConnectControl";
+import ProfileRecordManager from "../components/profile/ProfileRecordManager";
 import CollapsibleList from "../components/circle/CollapsibleList";
 import {
   LevelBadge,
@@ -361,10 +362,10 @@ export default function StudentProfilePage({ userId }: StudentProfilePageProps) 
           </section>
         )}
 
-        {/* MARK — RLS already limits this to public records of a public profile. */}
+        {/* RECORDS — RLS already limits this to public records of a public profile. */}
         <section className="mt-6 card p-6 bg-white shadow-card border border-surface-border">
           <div className="flex items-baseline justify-between gap-3">
-            <h2 className="text-base font-extrabold text-ink-900">MARK record</h2>
+            <h2 className="text-base font-extrabold text-ink-900">Achievements &amp; record</h2>
             <p className="text-xs font-bold text-ink-500">{records.length} listed</p>
           </div>
           <p className="mt-1 text-sm leading-relaxed text-ink-500">
@@ -378,7 +379,7 @@ export default function StudentProfilePage({ userId }: StudentProfilePageProps) 
           ) : records.length === 0 ? (
             <p className="mt-4 rounded-2xl border border-dashed border-surface-border bg-surface-soft/60 p-5 text-center text-xs font-semibold text-ink-500">
               {isSelf
-                ? "Nothing recorded yet — add your first internship, project or award in MARK."
+                ? "Nothing recorded yet — add your first internship, project or award on your profile."
                 : "No public records yet."}
             </p>
           ) : (
@@ -389,21 +390,23 @@ export default function StudentProfilePage({ userId }: StudentProfilePageProps) 
         </section>
 
         {isSelf ? (
-          <div className="mt-6 card p-6 bg-white shadow-card border border-surface-border">
-            <h2 className="text-base font-extrabold text-ink-900">Manage your profile</h2>
-            <p className="mt-1 text-sm text-ink-500">
-              Your CIRCLE profile is generated from your JAVLIN profile — edit it in one place and CIRCLE updates.
-              Records you mark as public show up above.
-            </p>
-            <div className="mt-4 flex flex-wrap gap-3">
-              <Link href="/dashboard" className="btn-primary">
-                Edit Profile
-              </Link>
-              <Link href="/mark" className="btn-secondary">
-                Add MARK records
-              </Link>
+          <>
+            <div className="mt-6 card p-6 bg-white shadow-card border border-surface-border">
+              <h2 className="text-base font-extrabold text-ink-900">Manage your profile</h2>
+              <p className="mt-1 text-sm text-ink-500">
+                Your CIRCLE profile is generated from your JAVLIN profile — edit it in one place and CIRCLE updates.
+                Records you mark as public show up above.
+              </p>
+              <div className="mt-4 flex flex-wrap gap-3">
+                <Link href="/dashboard" className="btn-primary">
+                  Edit Profile
+                </Link>
+              </div>
             </div>
-          </div>
+            {/* The former MARK workspace — competitions, personal records and the
+                ranking tier — now lives inside the profile. */}
+            <ProfileRecordManager />
+          </>
         ) : (
           <div className="mt-6 card p-6 bg-white shadow-card border border-surface-border">
             <h2 className="text-base font-extrabold text-ink-900">Connection</h2>

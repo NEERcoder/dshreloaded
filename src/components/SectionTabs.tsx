@@ -1,15 +1,19 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import Icon from "./Icon";
+import PackIcon from "./ui/Icon";
 import { Link, useLocation } from "../lib/router";
 import { SECTION_TABS, activeSectionTab } from "../lib/sidebarNav";
 import { getSectionCounts } from "../lib/sectionSummary";
 import { sectionHeadingParts, type SectionCounts } from "../lib/sectionHeading";
+import { useSectionSearchContext } from "../context/SectionSearchContext";
+import ListCtaButton from "./ListCtaButton";
 
 export default function SectionTabs() {
   const { path } = useLocation();
   const active = activeSectionTab(path);
   const activeIndex = Math.max(0, SECTION_TABS.findIndex((tab) => tab.id === active?.id));
   const tabRefs = useRef<Array<HTMLAnchorElement | null>>([]);
+  const barRef = useRef<HTMLDivElement | null>(null);
   const [counts, setCounts] = useState<SectionCounts | null>(null);
 
   useEffect(() => {
@@ -26,10 +30,32 @@ export default function SectionTabs() {
     };
   }, []);
 
+  // The bar is pinned on phones, so publish its real height and let the shell
+  // start its content exactly below it instead of guessing a fixed offset.
+  useEffect(() => {
+    const bar = barRef.current;
+    if (!bar) return;
+    const root = document.documentElement;
+    const publish = () => {
+      root.style.setProperty("--section-bar-h", `${bar.getBoundingClientRect().height}px`);
+    };
+    publish();
+    if (typeof ResizeObserver === "undefined") return () => root.style.removeProperty("--section-bar-h");
+    const observer = new ResizeObserver(publish);
+    observer.observe(bar);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--section-bar-h");
+    };
+  }, []);
+
   const count = active && active.id !== "all" && active.id !== "circle"
     ? counts?.[active.id]
     : undefined;
   const parts = active ? sectionHeadingParts(active.id, count) : { before: "Home", accent: null, after: "" };
+  // One shared search for phones: it sits below the section heading and tabs,
+  // pinned with them, and its placeholder/filtering follow the active section.
+  const search = useSectionSearchContext();
 
   function moveFocus(event: KeyboardEvent<HTMLAnchorElement>, index: number) {
     const direction =
@@ -44,14 +70,17 @@ export default function SectionTabs() {
   }
 
   return (
-    <div className="section-tabs-bar shrink-0 border-b border-surface-border">
+    <div ref={barRef} className="section-tabs-bar shrink-0 border-b border-surface-border">
       <div className="section-tabs">
-        <h1 className="section-tabs-heading" aria-live="polite">
-          {parts.before}
-          {parts.accent ? <span className="section-tabs-heading__accent">{parts.accent}</span> : null}
-          {parts.after}
-        </h1>
-        <nav aria-label="Browse sections">
+        <div className="section-heading-row">
+          <h1 className="section-tabs-heading" aria-live="polite">
+            {parts.before}
+            {parts.accent ? <span className="section-tabs-heading__accent">{parts.accent}</span> : null}
+            {parts.after}
+          </h1>
+          <ListCtaButton className="list-cta-btn--phone" />
+        </div>
+        <nav aria-label="Browse sections" className="section-tabs-nav">
           <div className="section-tabs-strip">
             <span
               className="section-tab-indicator"
@@ -71,13 +100,53 @@ export default function SectionTabs() {
                   onKeyDown={(event) => moveFocus(event, index)}
                   className={`section-tab ${isActive ? "is-active" : ""}`}
                 >
-                  <Icon name={tab.icon} className="section-tab__icon h-4 w-4 shrink-0" />
+                  {tab.pack ? (
+                    <PackIcon
+                      name={tab.pack}
+                      filled={isActive}
+                      size={20}
+                      className="section-tab__icon shrink-0"
+                    />
+                  ) : (
+                    <Icon name={tab.icon} className="section-tab__icon h-5 w-5 shrink-0" strokeWidth={2} />
+                  )}
                   <span className="section-tab__label">{tab.label}</span>
                 </Link>
               );
             })}
           </div>
         </nav>
+        {search?.placeholder ? (
+          <form
+            className="section-search"
+            role="search"
+            onSubmit={(event) => event.preventDefault()}
+          >
+            <label className="sr-only" htmlFor="section-search-input">
+              Search {parts.before || "this section"}
+            </label>
+            <PackIcon name="search" size={20} className="section-search__icon" aria-hidden="true" />
+            <input
+              id="section-search-input"
+              type="search"
+              inputMode="search"
+              autoComplete="off"
+              placeholder={search.placeholder}
+              value={search.term}
+              onChange={(event) => search.setTerm(event.target.value)}
+            />
+            {search.term ? (
+              <button
+                type="button"
+                className="section-search__clear"
+                aria-label="Clear search"
+                onClick={() => search.setTerm("")}
+              >
+                <Icon name="close" className="h-4 w-4" aria-hidden="true" />
+              </button>
+            ) : null}
+          </form>
+        ) : null}
       </div>
     </div>
   );

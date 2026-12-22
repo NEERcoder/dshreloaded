@@ -1,5 +1,5 @@
 import Icon from "./Icon";
-import FeatureIcon from "./FeatureIcon";
+import PackIcon from "./ui/Icon";
 import { Link, useLocation } from "../lib/router";
 import { SIDEBAR_NAV, SIDEBAR_DASHBOARD, type SidebarNavItem } from "../lib/sidebarNav";
 
@@ -51,15 +51,15 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
     }`;
 
   /**
-   * The rail glyph. Supplied artwork is full-colour raster, so it keeps its own
-   * colours in both states and the active cue comes from the background, the
-   * left bar and the label weight — never from a `currentColor` change.
+   * The rail glyph. Section items use the JAVLIN pack (outline idle, filled
+   * active, coloured by the row's text colour). Home keeps its existing glyph
+   * restyled to the pack grid, and the supplied artwork is gone from the rail.
    */
-  const itemGlyph = (item: SidebarNavItem) =>
-    item.feature ? (
-      <FeatureIcon name={item.feature} className="h-4 w-4 shrink-0" />
+  const itemGlyph = (item: SidebarNavItem, active: boolean) =>
+    item.pack ? (
+      <PackIcon name={item.pack} filled={active} size={20} className="shrink-0" />
     ) : (
-      <Icon name={item.icon} className="h-4 w-4 shrink-0" />
+      <Icon name={item.icon} className="h-5 w-5 shrink-0" strokeWidth={2} />
     );
 
   const activeBar = (
@@ -81,7 +81,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                   title="Coming soon"
                   className="flex min-h-[40px] cursor-not-allowed select-none items-center gap-3 rounded-xl px-3 text-[13px] font-bold leading-none text-brand-navy/40"
                 >
-                  {itemGlyph(item)}
+                  {itemGlyph(item, false)}
                   <span className="min-w-0">{item.label}</span>
                   <span className="ml-auto rounded-full bg-surface-soft px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-ink-500">
                     Soon
@@ -90,7 +90,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
               ) : (
                 <Link href={item.href!} onClick={onNavigate} className={itemClass(item)}>
                   {isActive(item) && activeBar}
-                  {itemGlyph(item)}
+                  {itemGlyph(item, isActive(item))}
                   <span className="min-w-0">{item.label}</span>
                 </Link>
               )}
@@ -105,16 +105,12 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           onClick={onNavigate}
           className="group flex min-h-[44px] items-center gap-3 rounded-xl bg-brand-blue px-3 py-2 text-[13px] font-extrabold leading-snug text-white shadow-soft transition-colors duration-200 hover:bg-brand-blue-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue focus-visible:ring-offset-2"
         >
-          {/* The Dashboard button keeps its solid-blue CTA surface, so the
-              blue-dominant artwork sits in a 16px white well — same box as every
-              other rail glyph, so nothing shifts, but the icon keeps contrast. */}
-          {SIDEBAR_DASHBOARD.feature ? (
-            <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-[5px] bg-white">
-              <FeatureIcon name={SIDEBAR_DASHBOARD.feature} className="h-4 w-4" />
-            </span>
-          ) : (
-            <Icon name={SIDEBAR_DASHBOARD.icon} className="h-4 w-4 shrink-0" />
-          )}
+          {/* The Dashboard button keeps its solid-blue CTA surface: pack glyph
+              in white over the blue, filled because the button is the current
+              page whenever the dashboard is open. */}
+          <span className="flex h-5 w-5 shrink-0 items-center justify-center">
+            <PackIcon name="dashboard" filled={isActive(SIDEBAR_DASHBOARD)} size={20} className="text-white" />
+          </span>
           <span className="min-w-0 flex-1">{SIDEBAR_DASHBOARD.label}</span>
           <Icon
             name="arrow"

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import FeatureIcon from "./FeatureIcon";
+import PackIcon from "./ui/Icon";
 import { Link, useLocation } from "../lib/router";
 import { useAuth } from "../context/AuthContext";
 import { getUnreadNotificationCount } from "../lib/dataAccess";
@@ -50,11 +50,8 @@ function badgeLabel(count: number): string {
 }
 
 export default function NotificationBell({ className = "" }: { className?: string }) {
-  const { user, loading: authLoading } = useAuth();
   const unread = useUnreadNotificationCount();
   const { path } = useLocation();
-
-  if (authLoading || !user) return null;
 
   const isActive = path === "/notifications" || path.startsWith("/notifications/");
 
@@ -68,10 +65,10 @@ export default function NotificationBell({ className = "" }: { className?: strin
           : "text-ink-900 hover:text-brand-blue hover:bg-brand-blue-soft/60"
       } ${className}`}
     >
-      <FeatureIcon name="notification" className="h-6 w-6" />
+      <PackIcon name="notifications" filled={isActive} size={24} className="h-6 w-6" />
       {unread > 0 && (
         <span
-          className="absolute -top-0.5 right-0.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-brand-red px-1 text-[11px] font-black leading-none text-brand-navy"
+          className="absolute -top-0.5 right-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#FF7A30] px-1 text-[10px] font-black leading-none text-brand-navy"
           aria-hidden="true"
         >
           {badgeLabel(unread)}

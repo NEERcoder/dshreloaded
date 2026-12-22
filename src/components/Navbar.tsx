@@ -7,7 +7,7 @@ import MobileMenu from "./MobileMenu";
 import NotificationBell from "./NotificationBell";
 import { Link, useLocation } from "../lib/router";
 import { useIsDesktop } from "../hooks/useIsDesktop";
-import { EXTERNAL_LINK_PROPS, ORGANIZER_FORM_URL } from "../lib/organizerCta";
+import ListCtaButton from "./ListCtaButton";
 
 /**
  * The top bar keeps its height and its controls over the navy canvas and
@@ -70,7 +70,7 @@ export default function Navbar({ sidebarOpen = true, onToggleSidebar }: NavbarPr
   return (
     <>
       <header
-        className={`fixed top-0 left-0 right-0 z-50 glass-nav transition-all duration-300 ${
+        className={`fixed top-0 left-0 right-0 z-50 max-md:hidden glass-nav transition-all duration-300 ${
           scrolled ? "border-b shadow-soft" : "border-b border-transparent"
         }`}
       >
@@ -133,23 +133,43 @@ export default function Navbar({ sidebarOpen = true, onToggleSidebar }: NavbarPr
           <div className="flex min-w-0 flex-1 items-center justify-center gap-1 sm:gap-1.5 max-sm:contents">
             <HomepageAnimation />
             <CollegeSearch
-              className="max-sm:order-3 max-sm:max-w-none max-sm:basis-[88px] max-sm:[&_input]:h-12 max-sm:[&_input]:pl-8 max-sm:[&_input]:pr-7 max-sm:[&_input]:text-[14px]"
+              className="max-sm:hidden"
             />
             <NotificationBell className="shrink-0 px-1 max-sm:order-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue" />
           </div>
 
           {/* RIGHT — List Your Event and the account dropdown. */}
           <div className="flex shrink-0 items-center gap-1 sm:gap-1.5 max-sm:contents">
-            <a
-              href={ORGANIZER_FORM_URL}
-              {...EXTERNAL_LINK_PROPS}
-              className="btn-primary btn-sm min-h-[44px] px-3 text-[13px] max-sm:order-4 max-sm:max-w-[84px] max-sm:px-2.5 max-sm:text-[12px] max-sm:leading-tight"
-            >
-              List your event
-            </a>
+            <ListCtaButton />
             <AccountMenu className="max-sm:order-6" />
           </div>
         </nav>
+      </header>
+
+      <header className="phone-topbar md:hidden">
+        <button
+          type="button"
+          onClick={handleMenuClick}
+          aria-label="Open navigation"
+          aria-expanded={menuOpen}
+          className="phone-topbar__btn"
+        >
+          <Icon name="menu" className="h-6 w-6" />
+        </button>
+        <Link href="/" aria-label="JAVLIN home" aria-current={isHome ? "page" : undefined} className="phone-topbar__logo">
+          <img
+            src="/brand/javlin-logo-transparent.png"
+            alt="JAVLIN"
+            width={2172}
+            height={724}
+            draggable={false}
+            className="h-7 w-auto max-w-[112px] object-contain"
+          />
+        </Link>
+        <div className="phone-topbar__right">
+          <NotificationBell className="phone-topbar__bell" />
+          <AccountMenu variant="phone" />
+        </div>
       </header>
 
       <MobileMenu open={menuOpen} onClose={() => setMenuOpen(false)} />

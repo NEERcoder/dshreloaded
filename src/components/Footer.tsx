@@ -7,7 +7,7 @@ const EXPLORE_LINKS = [
   { label: "FIELD", href: "/field" },
   { label: "CREW", href: "/crew" },
   { label: "CIRCLE", href: "/circle" },
-  { label: "MARK", href: "/mark" },
+  { label: "Notifications", href: "/notifications" },
   { label: "PULSE", href: "/pulse" },
   { label: "College Reviews", href: "/college-reviews" },
   { label: "Join Our Team", href: "/join" },

@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from "react";
 import Icon from "../Icon";
+import PackIcon from "../ui/Icon";
 import { Link } from "../../lib/router";
 import { ConnectionBadge } from "./ConnectControl";
 import { resolveTier } from "../../lib/markTier";
@@ -100,7 +101,7 @@ export function LevelBadge({ competitions, className = "" }: { competitions: num
     <span
       className={`inline-flex shrink-0 items-center gap-1 rounded-full bg-brand-blue-pale px-2 py-0.5 text-[11px] font-black uppercase tracking-wider text-brand-blue-dark ${className}`}
     >
-      <Icon name="trophy" className="h-3 w-3" />
+      <PackIcon name="ranking" size={16} className="shrink-0" />
       {tier.tierLabel}
     </span>
   );
@@ -114,7 +115,7 @@ export function LevelBadge({ competitions, className = "" }: { competitions: num
 export function PublicProfileMark({ className = "" }: { className?: string }) {
   return (
     <span className={`inline-flex shrink-0 items-center gap-1 text-[11px] font-bold text-ink-500 ${className}`}>
-      <Icon name="users" className="h-3.5 w-3.5" />
+      <PackIcon name="profile" size={16} className="shrink-0" />
       Public profile
     </span>
   );

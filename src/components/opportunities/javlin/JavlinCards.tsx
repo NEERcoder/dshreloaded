@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import Icon from "../../Icon";
+import { EXTERNAL_LINK_PROPS } from "../../../lib/organizerCta";
 import { Link } from "../../../lib/router";
 import { useDeadlineNow } from "../../../hooks/useDeadlineNow";
 import { deadlineInstant, deadlinePillState } from "../../../lib/deadline";
@@ -10,7 +11,6 @@ import { formatCompensation } from "../../../lib/formatCompensation";
 import { teamSizeLabel } from "../../../lib/prize";
 import { competitionRegistrationOptions, type OpportunityRecord } from "../../../lib/dataAccess";
 import { modeOf } from "../../../lib/applications/mode";
-import { ORGANIZER_FORM_URL, EXTERNAL_LINK_PROPS } from "../../../lib/organizerCta";
 import { orgMonogram, orgTint, statedOr } from "../../../lib/javlinListing";
 
 type SaveProps = {
@@ -421,45 +421,5 @@ export function JavlinCompetitionCard({ item, saved, onToggleSave }: SaveProps) 
         </ul>
       </div>
     </article>
-  );
-}
-
-/* ------------------------------------------------------------------ */
-/* Dashed call-to-action cards                                         */
-/* ------------------------------------------------------------------ */
-
-export function JavlinListCard({
-  title,
-  subtitle,
-  label,
-}: {
-  title: string;
-  subtitle: string;
-  label: string;
-}) {
-  return (
-    <aside className="jv-dashed-card" aria-label={title}>
-      <p className="jv-dashed-card__title">{title}</p>
-      <p className="jv-dashed-card__subtitle">{subtitle}</p>
-      <a href={ORGANIZER_FORM_URL} {...EXTERNAL_LINK_PROPS} className="jv-btn jv-btn--ghost">
-        {label}
-        <Icon name="arrow-up-right" className="h-4 w-4" aria-hidden="true" />
-      </a>
-    </aside>
-  );
-}
-
-export function JavlinHostRow() {
-  return (
-    <aside className="jv-dashed-row" aria-label="Hosting a competition?">
-      <div>
-        <p className="jv-dashed-row__title">Hosting a competition?</p>
-        <p className="jv-dashed-row__subtitle">Free for a limited time</p>
-      </div>
-      <a href={ORGANIZER_FORM_URL} {...EXTERNAL_LINK_PROPS} className="jv-btn jv-btn--ghost">
-        List it
-        <Icon name="arrow-up-right" className="h-4 w-4" aria-hidden="true" />
-      </a>
-    </aside>
   );
 }

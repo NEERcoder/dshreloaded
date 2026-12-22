@@ -7,6 +7,7 @@ import CircleMarkAdders from "../components/circle/CircleMarkAdders";
 import CircleDirectorySearch from "../components/circle/CircleDirectorySearch";
 import { Link, useLocation } from "../lib/router";
 import { useAuth } from "../context/AuthContext";
+import { useSectionSearch } from "../context/SectionSearchContext";
 import {
   getConnectionStates,
   getConnectionSummary,
@@ -59,7 +60,7 @@ export default function CirclePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useSectionSearch("Search students by name, course or college…");
   const [tab, setTab] = useState<"all" | "suggested" | "connected">("all");
   const [college, setCollege] = useState(collegeFromUrl);
   const [course, setCourse] = useState("");
@@ -340,9 +341,6 @@ export default function CirclePage() {
       backgroundPreset="directory"
     >
       <div className="container-px pt-4 sm:pt-5">
-        <h1 className="jv-circle-heading">
-          <span className="jv-circle-heading__accent">Connect</span> with like-minded people
-        </h1>
         {showProfileBand && myProfile && (
           <div className="circle-band circle-band--single mb-4">
             <div className="circle-band__main">
@@ -373,6 +371,7 @@ export default function CirclePage() {
           <CircleDirectorySearch
             search={search}
             onSearch={setSearch}
+            hideSearchOnMobile
             values={{ college, course, year, graduation }}
             onValue={setFilterValue}
             optionSets={{

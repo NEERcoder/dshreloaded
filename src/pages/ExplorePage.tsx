@@ -6,6 +6,7 @@ import SectionHeading from "../components/SectionHeading";
 import TiltCard from "../components/TiltCard";
 import { SkeletonCollegeGrid } from "../components/Skeleton";
 import { Link, useLocation } from "../lib/router";
+import { useSectionSearch } from "../context/SectionSearchContext";
 import {
   getColleges,
   getMentors,
@@ -502,7 +503,7 @@ export default function ExplorePage() {
   const [videos, setVideos] = useState<VideoRecord[]>([]);
   const [recentReviews, setRecentReviews] = useState<ReviewRecord[]>([]);
   const [videoCategory, setVideoCategory] = useState("all");
-  const [search, setSearch] = useState(() => new URLSearchParams(locationSearch).get("q") ?? "");
+  const [search, setSearch] = useSectionSearch("Search colleges, mentors, campuses...");
   const [campus, setCampus] = useState("");
   const [academicArea, setAcademicArea] = useState("");
   const [collegeType, setCollegeType] = useState("");
@@ -781,7 +782,7 @@ export default function ExplorePage() {
           {/* Sticky Filter Bar */}
           <div className="mt-8 sticky top-16 sm:top-20 z-30 rounded-3xl border border-surface-border bg-white/95 backdrop-blur-md p-4 sm:p-6 shadow-soft">
             <div className="flex flex-col gap-3 sm:flex-row">
-              <div className="relative flex-1">
+              <div className="relative flex-1 jv-hide-mobile">
                 <Icon name="search" className="absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-ink-400" />
                 <input
                   type="search"

@@ -1,5 +1,6 @@
 import { useId, useState } from "react";
 import Icon from "../Icon";
+import PackIcon from "../ui/Icon";
 import CollapsibleList from "./CollapsibleList";
 import type { StudentExperience, StudentSkill } from "../../lib/dataAccess";
 
@@ -31,6 +32,8 @@ type AdderProps = {
   /** The noun for the folded list beside its count: "Skills". */
   listLabel: string;
   icon: string;
+  /** JAVLIN pack icon for the row, when the concept is in the pack. */
+  pack?: import("../ui/Icon").IconName;
   fields: Field[];
   items: { id: string; primary: string; secondary?: string }[];
   emptyText: string;
@@ -39,7 +42,7 @@ type AdderProps = {
   onRemove: (id: string) => Promise<string | null>;
 };
 
-function Adder({ label, listLabel, icon, fields, items, emptyText, submitLabel, onSubmit, onRemove }: AdderProps) {
+function Adder({ label, listLabel, icon, pack, fields, items, emptyText, submitLabel, onSubmit, onRemove }: AdderProps) {
   const panelId = useId();
   const [open, setOpen] = useState(false);
   const [values, setValues] = useState<Record<string, string>>({});
@@ -74,7 +77,7 @@ function Adder({ label, listLabel, icon, fields, items, emptyText, submitLabel, 
         }}
         className="inline-flex min-h-[36px] items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-brand-blue transition-colors hover:text-ink-900 hover:underline"
       >
-        <Icon name={icon} className="h-3.5 w-3.5" />
+        {pack ? <PackIcon name={pack} size={16} className="shrink-0" /> : <Icon name={icon} className="h-3.5 w-3.5" />}
         {label}
         <Icon name="plus" className={`h-3.5 w-3.5 transition-transform ${open ? "rotate-45" : ""}`} />
       </button>
@@ -148,11 +151,12 @@ export default function CircleMarkAdders({
   onRemoveAchievement: (id: string) => Promise<string | null>;
 }) {
   return (
-    <ul aria-label="Add to your Mark">
+    <ul aria-label="Add to your profile">
       <Adder
         label="Add skills"
         listLabel="Skills"
         icon="star"
+        pack="skills"
         submitLabel="Add skill"
         emptyText="Nothing listed yet."
         fields={[{ key: "name", label: "Skill", placeholder: "Data analysis", maxLength: 60, required: true }]}
@@ -164,6 +168,7 @@ export default function CircleMarkAdders({
         label="Add experience"
         listLabel="Experience"
         icon="briefcase"
+        pack="experience"
         submitLabel="Add role"
         emptyText="No roles added yet."
         fields={[
@@ -189,6 +194,7 @@ export default function CircleMarkAdders({
         label="Add achievements"
         listLabel="Achievements"
         icon="award"
+        pack="achievements"
         submitLabel="Add achievement"
         emptyText="No achievements recorded yet."
         fields={[

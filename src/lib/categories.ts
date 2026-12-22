@@ -1,4 +1,4 @@
-export type CategoryId = "field" | "crew" | "circle" | "mark" | "pulse";
+export type CategoryId = "field" | "crew" | "circle" | "pulse";
 
 export type JavlinCategory = {
   id: CategoryId;
@@ -58,15 +58,6 @@ export const JAVLIN_CATEGORIES: JavlinCategory[] = [
     ctas: [{ label: "Connect with Like-Minded People", href: "/circle", icon: "handshake" }],
     title: "Your people are out there.",
     description: "Connect with students across colleges, courses and interests.",
-  },
-  {
-    id: "mark",
-    label: "MARK",
-    href: "/mark",
-    iconSrc: "/categories/mark.png",
-    ctas: [{ label: "Your Achievements", href: "/mark", icon: "star" }],
-    title: "Make your college years count.",
-    description: "Add your achievements, projects, certifications and competitions in one profile.",
   },
   {
     id: "pulse",

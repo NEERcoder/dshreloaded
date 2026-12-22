@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import Icon from "../Icon";
+import PackIcon from "../ui/Icon";
 import { Link } from "../../lib/router";
 import { StudentAvatar, RECORD_CATEGORY_LABELS } from "./StudentCard";
 import { resolveTier } from "../../lib/markTier";
@@ -9,13 +10,13 @@ import type { ProfileRecord, StudentRecordCategory } from "../../lib/dataAccess"
 /**
  * The signed-in reader's own presence at the top of CIRCLE.
  *
- * Two cards, stacked in one column: the profile card (photo, name, college,
- * headline, the completion rule from `lib/profileCompletion` and the three
- * numbers that say where the student stands) and the MARK column beneath it,
- * counting the records and competitions the student actually has.
+ * One card: the profile (photo, name, college, headline, the completion rule
+ * from `lib/profileCompletion` and the three numbers that say where the student
+ * stands) with the record counts and add rows beneath it — the former MARK
+ * column, merged into the profile.
  *
  * The three numbers are deliberately not equal. Competitions entered is what
- * MARK's tier is derived from and what a reader is comparing, so it carries the
+ * the tier is derived from and what a reader is comparing, so it carries the
  * figure; the tier is a filled plate beside it; the connection count is the
  * smallest, because it is context rather than standing.
  *
@@ -71,7 +72,7 @@ export default function CircleYourProfile({
               <p className="mt-0.5 flex min-w-0 items-center gap-1 truncate text-xs font-semibold text-ink-500">
                 {/* The schoolhouse at the size of the word beside it, so the line
                     reads as one fact rather than an icon plus a fact. */}
-                <Icon name="building" className="h-3 w-3 flex-none" aria-hidden="true" />
+                <PackIcon name="college" size={16} className="flex-none" aria-hidden="true" />
                 <span className="min-w-0 truncate">
                   {collegeName ?? "College not listed"}
                   {profile.course ? ` · ${profile.course}` : ""}
@@ -90,7 +91,7 @@ export default function CircleYourProfile({
               </p>
             </div>
             <div className="mark-tier text-center">
-              <Icon name="trophy" className="mx-auto h-5 w-5 text-brand-blue" />
+              <PackIcon name="ranking" size={20} className="mx-auto text-brand-blue" />
               <p className="mt-0.5 text-xs font-extrabold uppercase tracking-wider text-ink-700">
                 {tier.tierLabel ?? "Not ranked"}
               </p>
@@ -146,22 +147,12 @@ export default function CircleYourProfile({
             </p>
           )}
         </div>
-      </div>
-
-      <div className="card bg-white p-4 sm:p-5">
-        <div className="flex items-center justify-between gap-2">
-          <p className="eyebrow">Mark</p>
-          <Link href="/mark" className="text-[11px] font-extrabold uppercase tracking-wider text-brand-blue hover:underline">
-            Open MARK
-          </Link>
-        </div>
-
         {mark.records.length === 0 ? (
           <p className="mt-3 text-xs leading-relaxed text-ink-500">
             No records yet. Internships, achievements, competitions, projects, certifications, leadership,
-            research, fellowships, scholarships and anything else you can name are all recordable on{" "}
-            <Link href="/mark" className="font-bold text-brand-blue hover:underline">
-              MARK
+            research, fellowships, scholarships and anything else you can name are all recordable on your{" "}
+            <Link href={`/circle/${profile.id}`} className="font-bold text-brand-blue hover:underline">
+              profile
             </Link>
             .
           </p>

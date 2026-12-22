@@ -998,7 +998,7 @@ export default function DashboardPage() {
           </div>
         )}
 
-        {/* STUDENT RECORDS — compact summary backed by the real MARK count */}
+        {/* STUDENT RECORDS — compact summary backed by the real record count */}
         {!dataLoading && (
           <div className="mt-10 max-w-2xl">
             <div className="card flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
@@ -1014,7 +1014,7 @@ export default function DashboardPage() {
                   </p>
                 ) : (
                   <p className="mt-1 text-sm font-semibold text-ink-500">
-                    {recordsCount} record{recordsCount === 1 ? "" : "s"} on your MARK profile.
+                    {recordsCount} record{recordsCount === 1 ? "" : "s"} on your profile.
                   </p>
                 )}
               </div>
@@ -1024,7 +1024,7 @@ export default function DashboardPage() {
                     Retry
                   </button>
                 )}
-                <Link href="/mark" className="btn-outline-blue text-xs">
+                <Link href="/circle" className="btn-outline-blue text-xs">
                   {recordsCount === 0 ? "Add a record" : "View & manage"}
                 </Link>
               </div>

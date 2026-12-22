@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "../lib/router";
 import { useAuth } from "../context/AuthContext";
 import Icon from "./Icon";
-import FeatureIcon from "./FeatureIcon";
+import PackIcon from "./ui/Icon";
 import { StudentAvatar } from "./circle/StudentCard";
 import { resolveTier } from "../lib/markTier";
 import {
@@ -17,7 +17,13 @@ import {
  * session and existing data-access calls — no invented name, avatar, league or
  * connection count. When a value is unavailable we show a neutral em dash.
  */
-export default function AccountMenu({ className = "" }: { className?: string }) {
+export default function AccountMenu({
+  className = "",
+  variant = "desktop",
+}: {
+  className?: string;
+  variant?: "desktop" | "phone";
+}) {
   const { user, signOut } = useAuth();
   const { path, navigate } = useLocation();
   const [open, setOpen] = useState(false);
@@ -79,13 +85,29 @@ export default function AccountMenu({ className = "" }: { className?: string }) 
         aria-haspopup="menu"
         aria-expanded={open}
         aria-label={user ? "Account menu" : "Account"}
-        className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl p-1 transition-colors duration-200 hover:bg-brand-blue-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+        className={
+          variant === "phone"
+            ? "phone-topbar__btn"
+            : "flex min-h-[44px] min-w-[44px] items-center justify-center rounded-xl p-1 transition-colors duration-200 hover:bg-brand-blue-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
+        }
       >
         {user ? (
-          <StudentAvatar src={profile?.avatarUrl ?? null} name={displayName} className="h-8 w-8 text-xs ring-2 ring-white" />
+          <StudentAvatar
+            src={profile?.avatarUrl ?? null}
+            name={displayName}
+            className={
+              variant === "phone" ? "h-[34px] w-[34px] text-xs" : "h-8 w-8 text-xs ring-2 ring-white"
+            }
+          />
         ) : (
-          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-brand-blue-pale text-brand-blue">
-            <Icon name="user" className="h-4 w-4" />
+          <span
+            className={
+              variant === "phone"
+                ? "flex h-[34px] w-[34px] items-center justify-center rounded-full bg-[#E6EEFF] text-[#1769FF]"
+                : "flex h-8 w-8 items-center justify-center rounded-full bg-brand-blue-pale text-brand-blue"
+            }
+          >
+            <Icon name="user" className="h-5 w-5" strokeWidth={2} />
           </span>
         )}
       </button>
@@ -117,15 +139,15 @@ export default function AccountMenu({ className = "" }: { className?: string }) 
               <div className="my-1 h-px bg-surface-border" />
 
               <Link href={profileHref} role="menuitem" onClick={() => setOpen(false)} className={`${itemClass} text-ink-900 hover:bg-brand-blue-soft hover:text-brand-blue`}>
-                <FeatureIcon name="profile" className="h-4 w-4 shrink-0" />
+                <PackIcon name="profile" size={20} className="shrink-0" />
                 View Profile
               </Link>
               <Link href="/resumes" role="menuitem" onClick={() => setOpen(false)} className={`${itemClass} text-ink-900 hover:bg-brand-blue-soft hover:text-brand-blue`}>
-                <Icon name="briefcase" className="h-4 w-4 shrink-0" />
+                <PackIcon name="resume" size={20} className="shrink-0" />
                 My Resumes
               </Link>
               <Link href="/applications" role="menuitem" onClick={() => setOpen(false)} className={`${itemClass} text-ink-900 hover:bg-brand-blue-soft hover:text-brand-blue`}>
-                <Icon name="check-circle" className="h-4 w-4 shrink-0" />
+                <PackIcon name="applications" size={20} className="shrink-0" />
                 My Applications
               </Link>
               <span
@@ -139,7 +161,7 @@ export default function AccountMenu({ className = "" }: { className?: string }) 
                 <span className="ml-auto rounded-full bg-surface-soft px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-ink-500">Soon</span>
               </span>
               <Link href="/settings" role="menuitem" onClick={() => setOpen(false)} className={`${itemClass} text-ink-900 hover:bg-brand-blue-soft hover:text-brand-blue`}>
-                <Icon name="lock" className="h-4 w-4 shrink-0" />
+                <PackIcon name="settings" size={20} className="shrink-0" />
                 Settings
               </Link>
 

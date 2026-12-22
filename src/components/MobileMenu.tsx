@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import Icon from "./Icon";
 import BrandMark from "./BrandMark";
 import { SidebarContent } from "./HomeSidebar";
+import CollegeSearch from "./CollegeSearch";
 
 type MobileMenuProps = {
   open: boolean;
@@ -64,6 +65,10 @@ export default function MobileMenu({ open, onClose }: MobileMenuProps) {
           >
             <Icon name="close" className="h-6 w-6" />
           </button>
+        </div>
+
+        <div className="shrink-0 px-4 pt-3">
+          <CollegeSearch />
         </div>
 
         <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden px-4 py-3">

@@ -14,6 +14,8 @@ export type SidebarNavItem = {
   label: string;
   href?: string;
   icon: string;
+  /** Icon from the JAVLIN pack (src/components/ui/Icon.tsx); outline idle, filled active. */
+  pack?: import("../components/ui/Icon").IconName;
   /** Supplied full-colour artwork; wins over `icon` when present. */
   feature?: FeatureIconName;
   disabled?: boolean;
@@ -23,13 +25,12 @@ export type SidebarNavItem = {
 
 export const SIDEBAR_NAV: SidebarNavItem[] = [
   { label: "Home", href: "/", icon: "home", exact: true },
-  { label: "Internships", href: "/opportunities/internships", icon: "briefcase", feature: "internship" },
-  { label: "Certifications", href: "/opportunities/certifications", icon: "award", feature: "certification" },
-  { label: "Competitions", href: "/opportunities/competitions", icon: "trophy", feature: "competition" },
-  { label: "Research", href: "/opportunities/research", icon: "flask" },
-  { label: "Circle", href: "/circle", icon: "users" },
-  { label: "Pulse", href: "/pulse", icon: "newspaper" },
-  { label: "Mark · Achievements", href: "/mark", icon: "award" },
+  { label: "Internships", href: "/opportunities/internships", icon: "briefcase", pack: "internships", feature: "internship" },
+  { label: "Certifications", href: "/opportunities/certifications", icon: "award", pack: "certifications", feature: "certification" },
+  { label: "Competitions", href: "/opportunities/competitions", icon: "trophy", pack: "competitions", feature: "competition" },
+  { label: "Research", href: "/opportunities/research", icon: "flask", pack: "research" },
+  { label: "Circle", href: "/circle", icon: "users", pack: "circle" },
+  { label: "Pulse", href: "/pulse", icon: "newspaper", pack: "pulse" },
 ];
 
 /** Anchored at the bottom of the rail, below the Pulse News panel. */
@@ -37,6 +38,7 @@ export const SIDEBAR_DASHBOARD: SidebarNavItem = {
   label: "Dashboard",
   href: "/dashboard",
   icon: "grid",
+  pack: "dashboard",
   feature: "dashboard",
 };
 
@@ -55,16 +57,18 @@ export type SectionTabItem = {
   label: string;
   href: string;
   icon: string;
+  /** JAVLIN pack icon; "all" keeps its existing grid glyph. */
+  pack?: import("../components/ui/Icon").IconName;
 };
 
 export const SECTION_TABS: SectionTabItem[] = [
   { id: "all", label: "All", href: "/", icon: "grid" },
-  { id: "internships", label: "Internships", href: "/opportunities/internships", icon: "briefcase" },
-  { id: "certifications", label: "Certifications", href: "/opportunities/certifications", icon: "award" },
-  { id: "competitions", label: "Competitions", href: "/opportunities/competitions", icon: "trophy" },
-  { id: "research", label: "Research", href: "/opportunities/research", icon: "flask" },
-  { id: "events", label: "Events", href: "/events", icon: "calendar" },
-  { id: "circle", label: "Circle", href: "/circle", icon: "users" },
+  { id: "internships", label: "Internships", href: "/opportunities/internships", icon: "briefcase", pack: "internships" },
+  { id: "certifications", label: "Certifications", href: "/opportunities/certifications", icon: "award", pack: "certifications" },
+  { id: "competitions", label: "Competitions", href: "/opportunities/competitions", icon: "trophy", pack: "competitions" },
+  { id: "research", label: "Research", href: "/opportunities/research", icon: "flask", pack: "research" },
+  { id: "events", label: "Events", href: "/events", icon: "calendar", pack: "events" },
+  { id: "circle", label: "Circle", href: "/circle", icon: "users", pack: "circle" },
 ];
 
 /** The tab that owns this path, or null when the path is not a section page. */

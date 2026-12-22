@@ -26,6 +26,7 @@ export default function CircleDirectorySearch({
   onValue,
   optionSets,
   selectCount,
+  hideSearchOnMobile = false,
 }: {
   search: string;
   onSearch: (next: string) => void;
@@ -33,6 +34,7 @@ export default function CircleDirectorySearch({
   onValue: (key: keyof typeof values, next: string) => void;
   optionSets: { college: string[]; course: string[]; year: string[]; graduation: string[] };
   selectCount: number;
+  hideSearchOnMobile?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -72,7 +74,7 @@ export default function CircleDirectorySearch({
 
   return (
     <div ref={wrapRef} className="relative flex items-stretch gap-1.5">
-      <div className="relative min-w-0 flex-1">
+      <div className={`relative min-w-0 flex-1${hideSearchOnMobile ? " jv-hide-mobile" : ""}`}>
         <label className="sr-only" htmlFor="circle-search">
           Search students
         </label>

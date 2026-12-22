@@ -1,5 +1,5 @@
 import PageShell from "../components/PageShell";
-import OpportunityBrowser, { type PostingCta } from "../components/opportunities/OpportunityBrowser";
+import OpportunityBrowser from "../components/opportunities/OpportunityBrowser";
 import JavlinOpportunityBrowser, { type JavlinLayout } from "../components/opportunities/javlin/JavlinOpportunityBrowser";
 import { isHackathonListing, isNotHackathonListing } from "../lib/opportunityKind";
 import type { FilterOffering } from "../lib/opportunityFilters";
@@ -35,7 +35,6 @@ type SectionSpec = {
    * saved elsewhere is neither applied here nor overwritten from here.
    */
   offering: FilterOffering;
-  posting: PostingCta;
   featuredChipLabel?: string;
   streamChips?: boolean;
   keywordRailLabel?: string;
@@ -55,7 +54,6 @@ const SECTIONS: Record<OpportunitySectionId, SectionSpec> = {
     layout: "wide",
     sidebar: "location",
     offering: { facets: ["locations"], controls: ["stream", "remoteOnly", "featuredOnly"] },
-    posting: { above: "Free", label: "Post an internship", below: "Limited time only" },
     featuredChipLabel: "Trending",
     streamChips: true,
     emptyTitle: "No internships are open right now",
@@ -71,7 +69,6 @@ const SECTIONS: Record<OpportunitySectionId, SectionSpec> = {
     layout: "certification",
     sidebar: "filters",
     offering: { facets: ["modes", "locations"], controls: ["compensation", "featuredOnly"] },
-    posting: { above: "Limited time deal", label: "List your certification", below: "Free" },
     featuredChipLabel: "Trending",
     keywordRailLabel: "Explore by role",
     emptyTitle: "No certifications are listed yet",
@@ -87,7 +84,6 @@ const SECTIONS: Record<OpportunitySectionId, SectionSpec> = {
     layout: "research",
     sidebar: "location",
     offering: { facets: ["fields", "locations"], controls: ["featuredOnly"] },
-    posting: { above: "Limited time", label: "Post a research opportunity", below: "Free" },
     featuredChipLabel: "Trending research",
     keywordRailLabel: "Research areas",
     emptyTitle: "No research openings right now",
@@ -103,7 +99,6 @@ const SECTIONS: Record<OpportunitySectionId, SectionSpec> = {
     layout: "competition",
     sidebar: "location",
     offering: { facets: ["locations"], controls: ["remoteOnly", "featuredOnly"] },
-    posting: { above: "Free", label: "List your event", below: "Limited time only" },
     featuredChipLabel: "Trending",
     belongs: isNotHackathonListing,
     emptyTitle: "No competitions are open right now",
@@ -119,7 +114,6 @@ const SECTIONS: Record<OpportunitySectionId, SectionSpec> = {
     layout: "hackathon",
     sidebar: "location",
     offering: { facets: ["locations"], controls: ["remoteOnly", "featuredOnly"] },
-    posting: { above: "Limited time deal", label: "Post hackathon", below: "Free" },
     featuredChipLabel: "Trending hackathons",
     belongs: isHackathonListing,
     emptyTitle: "No listing here calls itself a hackathon yet",
@@ -157,11 +151,6 @@ export default function OpportunitySectionPage({ section }: { section: Opportuni
             sidebar={spec.sidebar === "filters" ? "filters" : "location"}
             searchPlaceholder={JAVLIN_SEARCH_PLACEHOLDER[section] ?? "Search listings"}
             offering={spec.offering}
-            posting={{
-              label: spec.posting.label,
-              above: spec.posting.above,
-              below: spec.posting.below,
-            }}
             featuredChipLabel={spec.featuredChipLabel}
             streamChips={spec.streamChips}
             keywordRailLabel={spec.keywordRailLabel}
@@ -198,7 +187,6 @@ export default function OpportunitySectionPage({ section }: { section: Opportuni
             layout={spec.layout}
             sidebar={spec.sidebar}
             countNoun={spec.countNoun}
-            posting={spec.posting}
             featuredChipLabel={spec.featuredChipLabel}
             streamChips={spec.streamChips}
             keywordRailLabel={spec.keywordRailLabel}

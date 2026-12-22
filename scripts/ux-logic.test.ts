@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { formatCompensation } from "../src/lib/formatCompensation.ts";
+import { listCtaLabel, showMobileSectionBar } from "../src/lib/listCta.ts";
 import { deadlineInstant, deadlinePillState } from "../src/lib/deadline.ts";
 import { formatListingCount } from "../src/lib/javlinListing.ts";
 import { parseSavedListings, toggleSavedId } from "../src/lib/savedListings.ts";
@@ -9,6 +10,9 @@ import { PAGE_META, SITE_URL, canonicalUrl, normalizePath } from "../src/lib/seo
 import { serializeJsonLd, webPageJsonLd } from "../src/lib/jsonLd.ts";
 import { excludeOpportunityIds, uniqueOpportunities } from "../src/lib/opportunityDedupe.ts";
 import { formatSectionHeading } from "../src/lib/sectionHeading.ts";
+import { markRedirectPath } from "../src/lib/markRedirect.ts";
+import { ICON_NAMES } from "../src/lib/iconNames.ts";
+import { SECTION_TABS, SIDEBAR_NAV } from "../src/lib/sidebarNav.ts";
 
 test("formats numeric compensation with the existing INR convention", () => {
   assert.equal(formatCompensation(50000), "₹50,000");
@@ -150,4 +154,61 @@ test("sitemap and robots point at the configured site origin", () => {
   }
   assert.ok(locs.has(`${SITE_URL}/`));
   assert.ok(robots.includes(`Sitemap: ${SITE_URL}/sitemap.xml`));
+});
+
+test("listing CTA label follows the current section route", () => {
+  assert.equal(listCtaLabel("/"), "List your event");
+  assert.equal(listCtaLabel("/events"), "List your event");
+  assert.equal(listCtaLabel("/circle"), "List your event");
+  assert.equal(listCtaLabel("/opportunities/internships"), "List your internship");
+  assert.equal(listCtaLabel("/opportunities/certifications"), "List your certification");
+  assert.equal(listCtaLabel("/opportunities/competitions"), "List your competition");
+  assert.equal(listCtaLabel("/opportunities/research"), "List your research");
+  assert.equal(listCtaLabel("/opportunities/abc-123"), "List your event");
+});
+
+test("phone bottom section bar hides on full-screen flows and detail apply pages", () => {
+  assert.equal(showMobileSectionBar("/"), true);
+  assert.equal(showMobileSectionBar("/opportunities/internships"), true);
+  assert.equal(showMobileSectionBar("/circle/me"), true);
+  assert.equal(showMobileSectionBar("/login"), false);
+  assert.equal(showMobileSectionBar("/signup"), false);
+  assert.equal(showMobileSectionBar("/join"), false);
+  assert.equal(showMobileSectionBar("/apply/op-1"), false);
+  assert.equal(showMobileSectionBar("/resumes"), false);
+  assert.equal(showMobileSectionBar("/opportunities/abc-123"), false);
+});
+
+test("phone section bar pins below the navbar and offsets home and section content", () => {
+  const css = readFileSync(new URL("../src/index.css", import.meta.url), "utf8");
+  assert.match(css, /\.section-tabs-bar,\s*\.circle-root \.section-tabs-bar\s*\{[^}]*position: fixed !important;[^}]*top: 4rem !important;/);
+  assert.match(css, /\.shell-sections,\s*\.homepage-canvas\s*\{[^}]*padding-top: calc\(4rem \+ var\(--section-bar-h/);
+  assert.doesNotMatch(css, /\.section-tabs-heading\s*\{[^}]*display: flex/);
+});
+
+test("old MARK routes map to the profile (or login when signed out)", () => {
+  // The redirect target the app computes for /mark: the signed-in student's own
+  // CIRCLE profile, where the record workspace now lives.
+  assert.equal(markRedirectPath("user-1"), "/circle/user-1");
+  assert.equal(markRedirectPath(null), "/login");
+  // Deep links to the old page keep working by landing on the profile.
+  assert.equal(markRedirectPath("user-1", "/mark#achievements"), "/circle/user-1");
+});
+
+test("nav no longer contains a MARK entry and the pack icon module is sound", () => {
+  const nav = readFileSync(new URL("../src/lib/sidebarNav.ts", import.meta.url), "utf8");
+  assert.ok(!/href: "\/mark"/.test(nav), "sidebar still links /mark");
+  const footer = readFileSync(new URL("../src/components/Footer.tsx", import.meta.url), "utf8");
+  assert.ok(!footer.includes('"/mark"'), "footer still links /mark");
+
+  assert.ok(ICON_NAMES.includes("internships"));
+  assert.ok(ICON_NAMES.includes("achievements"));
+  assert.ok(!ICON_NAMES.includes("home"), "Home is intentionally not in the pack");
+  // Every section tab and sidebar item either uses a pack icon or its existing glyph.
+  for (const tab of SECTION_TABS) {
+    assert.ok(tab.pack === undefined || ICON_NAMES.includes(tab.pack), `bad pack icon on tab ${tab.id}`);
+  }
+  for (const item of SIDEBAR_NAV) {
+    assert.ok(item.pack === undefined || ICON_NAMES.includes(item.pack), `bad pack icon on ${item.label}`);
+  }
 });
