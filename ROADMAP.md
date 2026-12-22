@@ -7,7 +7,7 @@ through the Supabase SQL editor — never by the roadmap routine.
 
 ## Shift log (newest first)
 
-### 2026-12-22 — Milestone 1: Cross-device saved listings (in review)
+### 2026-12-22 — Milestone 1: Cross-device saved listings (PR #1, branch `roadmap/m1-saved-listings-sync`)
 - Finished: `supabase/migrations/024_saved_listings.sql`, pure sync helpers in
   `src/lib/savedListings.ts`, Supabase access in `src/lib/savedListingsAccess.ts`,
   and `src/hooks/useSavedListings.ts` now merges local saves with the signed-in
