@@ -13,6 +13,15 @@ import { formatSectionHeading } from "../src/lib/sectionHeading.ts";
 import { markRedirectPath } from "../src/lib/markRedirect.ts";
 import { ICON_NAMES } from "../src/lib/iconNames.ts";
 import { SECTION_TABS, SIDEBAR_NAV } from "../src/lib/sidebarNav.ts";
+import {
+  applicationPill,
+  awaitingResult,
+  buildDashboardSteps,
+  monogramFor,
+  pickNextDeadline,
+  registrationStatus,
+  summarizeSteps,
+} from "../src/lib/dashboard.ts";
 
 test("formats numeric compensation with the existing INR convention", () => {
   assert.equal(formatCompensation(50000), "₹50,000");
@@ -211,4 +220,76 @@ test("nav no longer contains a MARK entry and the pack icon module is sound", ()
   for (const item of SIDEBAR_NAV) {
     assert.ok(item.pack === undefined || ICON_NAMES.includes(item.pack), `bad pack icon on ${item.label}`);
   }
+});
+
+test("dashboard monograms condense names to 2–3 recognisable letters", () => {
+  assert.equal(monogramFor("DJ Hack Comp"), "DHC");
+  assert.equal(monogramFor("IIM Ahmedabad"), "IA");
+  assert.equal(monogramFor("Google"), "GO");
+  assert.equal(monogramFor("University of Delhi"), "UD");
+  assert.equal(monogramFor("   "), "JV");
+});
+
+test("dashboard picks the soonest open deadline and ignores closed or undated entries", () => {
+  const now = Date.UTC(2026, 0, 10);
+  const reg = (id: string, deadlineAt: string | null, deadline: string | null = null) =>
+    ({ registrationId: `r-${id}`, competitionId: `c-${id}`, title: `Comp ${id}`, organization: "Org", registrationType: "solo" as const, deadline, deadlineAt });
+  const picked = pickNextDeadline(
+    [reg("a", "2026-01-20T00:00:00Z"), reg("b", "2026-01-05T00:00:00Z"), reg("c", null), reg("d", "2026-01-15T00:00:00Z")],
+    now
+  );
+  assert.equal(picked?.id, "c-d");
+  assert.equal(pickNextDeadline([reg("a", "2026-01-05T00:00:00Z")], now), null);
+  assert.equal(pickNextDeadline([], now), null);
+});
+
+test("dashboard lists closed entries as awaiting result", () => {
+  const now = Date.UTC(2026, 0, 10);
+  const rows = [
+    { registrationId: "1", competitionId: "c1", title: "Open", organization: "Org", registrationType: "solo" as const, deadline: null, deadlineAt: "2026-02-01T00:00:00Z" },
+    { registrationId: "2", competitionId: "c2", title: "Done", organization: "Org", registrationType: "team" as const, deadline: null, deadlineAt: "2026-01-01T00:00:00Z" },
+  ];
+  assert.deepEqual(awaitingResult(rows, now).map((r) => r.competitionId), ["c2"]);
+});
+
+test("dashboard status pills follow the shared deadline countdown", () => {
+  assert.deepEqual(registrationStatus("open"), { label: "Open", pill: "live" });
+  assert.deepEqual(registrationStatus("urgent"), { label: "Closing soon", pill: "soon" });
+  assert.deepEqual(registrationStatus("closed"), { label: "Closed", pill: "neutral" });
+  assert.deepEqual(registrationStatus("none"), { label: "Registered", pill: "review" });
+  assert.deepEqual(applicationPill("shortlisted"), { label: "Shortlisted", pill: "won" });
+  assert.deepEqual(applicationPill("unknown-status"), { label: "Submitted", pill: "neutral" });
+});
+
+test("dashboard next-up steps and strength ring share one count", () => {
+  const profile = {
+    fullName: "Rohan Mehta", collegeId: "c1", course: "B.Com", yearOfStudy: 2, graduationYear: 2028,
+    gender: "Male", headline: "Case-comp regular", instagramHandle: "", phone: "",
+  } as never;
+  const complete = buildDashboardSteps({ profile, missingFields: [], hasPhoto: true, entryCount: 2, recordsCount: 1 });
+  assert.deepEqual(summarizeSteps(complete), { done: 5, total: 5, percent: 100 });
+
+  const fresh = buildDashboardSteps({
+    profile: { ...profile, headline: "   " } as never,
+    missingFields: ["Course"],
+    hasPhoto: false,
+    entryCount: 0,
+    recordsCount: null,
+  });
+  assert.equal(fresh.length, 5);
+  assert.equal(fresh.filter((s) => s.done).length, 0);
+  assert.equal(summarizeSteps(fresh).percent, 0);
+  assert.equal(fresh.find((s) => s.key === "fields")?.hint, "Add Course");
+});
+
+test("mobile dashboard shortcut sits in the phone top bar, not only the drawer", () => {
+  const navbar = readFileSync(new URL("../src/components/Navbar.tsx", import.meta.url), "utf8");
+  assert.match(navbar, /className=\{`phone-topbar__btn phone-topbar__dash/);
+  assert.match(navbar, /href="\/dashboard"/);
+  const css = readFileSync(new URL("../src/dashboard.css", import.meta.url), "utf8");
+  assert.match(css, /\.phone-topbar__dash\.is-active\s*\{/);
+  const page = readFileSync(new URL("../src/pages/DashboardPage.tsx", import.meta.url), "utf8");
+  assert.ok(page.includes("DashboardTabs"));
+  assert.ok(page.includes("CompetitionPreview"));
+  assert.ok(!page.includes("Limited time"), "old dashboard CTA copy should be gone");
 });

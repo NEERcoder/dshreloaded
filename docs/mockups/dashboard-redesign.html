@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JAVLIN — Student Dashboard Redesign Mockup</title>
+<style>
+:root{
+  --bg:#F7F8FA;
+  --surface:#FFFFFF;
+  --surface-2:#F1F4F8;
+  --ink:#10243E;
+  --heading:#0B1B2E;
+  --muted:#56687F;
+  --line:#E2E8F0;
+  --line-strong:#C9D4E3;
+  --navy:#071A33;
+  --accent:#FF7A30;
+  --accent-soft:#FFF0E5;
+  --accent-ink:#9A3E06;
+  --blue:#1769FF;
+  --blue-soft:#EAF1FF;
+  --blue-ink:#0E48C4;
+  --green:#0E7C55;
+  --green-soft:#E5F6EE;
+  --red:#B42318;
+  --red-soft:#FDECEA;
+  --r-sm:8px;
+  --r-md:10px;
+  --r-lg:16px;
+  --sh-1:0 1px 2px rgba(11,27,46,.06);
+  --sh-2:0 10px 28px rgba(11,27,46,.10);
+  --f:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{-webkit-text-size-adjust:100%}
+body{font-family:var(--f);background:#E9EDF3;color:var(--ink);font-size:15px;line-height:1.5;letter-spacing:-.006em}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* ---------- Mockup chrome (not part of the product) ---------- */
+.mockbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:16px;padding:12px 24px;background:var(--navy);color:#fff;flex-wrap:wrap}
+.mockbar b{font-weight:700;font-size:14px}
+.mockbar .note{font-size:12px;color:#B4C2E0;margin-left:auto}
+.seg{display:inline-flex;gap:4px;padding:4px;border-radius:12px;background:rgba(255,255,255,.1)}
+.seg button{min-height:36px;padding:0 14px;border:0;border-radius:9px;background:transparent;color:#E6EEFF;font-size:13px;font-weight:600}
+.seg button[aria-pressed="true"]{background:#fff;color:var(--navy);font-weight:700}
+.stage{display:flex;flex-direction:column;align-items:center;gap:32px;padding:28px 20px 56px}
+.frame{width:100%;max-width:1360px}
+.frame-label{display:flex;align-items:center;gap:10px;margin-bottom:10px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#56687F}
+.frame-label i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent)}
+.artboard{background:var(--bg);border-radius:20px;overflow:hidden;box-shadow:var(--sh-2);border:1px solid #D3DBE6}
+.phone-wrap{display:flex;justify-content:center}
+.phone{width:390px;max-width:100%;border-radius:36px;padding:10px;background:#0B1B2E;box-shadow:var(--sh-2)}
+.phone .artboard{border-radius:28px;border:0}
+body[data-view="desktop"] #fMobile,body[data-view="desktop"] #fStates{display:none}
+body[data-view="mobile"] #fDesktop,body[data-view="mobile"] #fStates{display:none}
+body[data-view="mobile"] #fMobile{order:-1}
+body[data-view="desktop"] #fDesktop{order:-1}
+
+/* ---------- Design tokens applied: app shell ---------- */
+.app{background:var(--bg);color:var(--ink);min-height:640px}
+.app *,.app *::before,.app *::after{box-sizing:border-box}
+
+.topbar{height:64px;display:flex;align-items:center;gap:16px;padding:0 28px;background:var(--navy);color:#fff}
+.logo{font-weight:800;font-size:19px;letter-spacing:.07em;width:110px}
+.search{flex:1;max-width:520px;margin:0 auto;display:flex;align-items:center;gap:10px;height:44px;padding:0 16px;border-radius:999px;background:#fff;color:var(--muted);font-size:14px}
+.search kbd{margin-left:auto;font-family:inherit;font-size:11px;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:2px 6px}
+.iconbtn{width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:var(--r-md);background:transparent;color:#fff;position:relative;flex-shrink:0}
+.iconbtn:hover{background:rgba(255,255,255,.1)}
+.badge{position:absolute;top:6px;right:5px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--accent);color:var(--navy);font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.avatar{width:36px;height:36px;border-radius:50%;background:#E6EEFF;color:var(--blue);font-size:13px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;border:0;flex-shrink:0}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:var(--r-md);border:1px solid transparent;font-size:14px;font-weight:700;white-space:nowrap;transition:background 140ms ease,border-color 140ms ease,transform 140ms ease}
+.btn:active{transform:translateY(1px)}
+.btn.primary{background:var(--blue);color:#fff}
+.btn.primary:hover{background:#0F57D9}
+.btn.secondary{background:#fff;border-color:var(--line-strong);color:var(--ink)}
+.btn.secondary:hover{border-color:#A9B9CE;background:#FAFBFD}
+.btn.orange{background:var(--accent);color:var(--navy)}
+.btn.orange:hover{background:#FF8D4D}
+.btn.sm{min-height:40px;padding:0 14px;font-size:13px}
+.link{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--blue-ink);min-height:44px}
+.link:hover{text-decoration:underline;text-underline-offset:3px}
+
+/* ---------- Page frame ---------- */
+.page{max-width:1160px;margin:0 auto;padding:28px 28px 56px;display:flex;flex-direction:column;gap:18px}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent-ink)}
+h1{font-size:clamp(24px,2.6vw,34px);line-height:1.12;letter-spacing:-.03em;font-weight:800;color:var(--heading);margin-top:6px;text-wrap:balance}
+.lede{margin-top:8px;color:var(--muted);font-size:15px;max-width:62ch}
+.head-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+/* ---------- Padded tabs ---------- */
+.tabs{display:flex;gap:4px;padding:6px;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh-1);overflow-x:auto;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:1 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border:0;border-radius:var(--r-sm);background:transparent;color:var(--muted);font-size:14px;font-weight:700;white-space:nowrap;transition:background 140ms ease,color 140ms ease}
+.tab:hover{background:var(--surface-2);color:var(--ink)}
+.tab[aria-selected="true"]{background:var(--heading);color:#fff}
+.tab .count{min-width:22px;height:22px;padding:0 6px;border-radius:11px;background:var(--surface-2);color:var(--ink);font-size:12px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
+.tab[aria-selected="true"] .count{background:var(--accent);color:var(--navy)}
+
+/* ---------- Cards ---------- */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--sh-1);padding:22px}
+.card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:16px}
+.card-head h2{font-size:17px;line-height:1.25;letter-spacing:-.015em;font-weight:800;color:var(--heading)}
+.card-head p{font-size:13px;color:var(--muted);margin-top:2px}
+.pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap}
+.pill.live{background:var(--green-soft);color:var(--green)}
+.pill.live::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--green)}
+.pill.review{background:var(--blue-soft);color:var(--blue-ink)}
+.pill.won{background:var(--accent-soft);color:var(--accent-ink)}
+.pill.neutral{background:var(--surface-2);color:var(--muted)}
+
+/* ---------- Signals row: deadline + result + next action ---------- */
+.signals{display:grid;grid-template-columns:repeat(3,1fr);gap:0;padding:0;overflow:hidden}
+.signal{display:flex;align-items:center;gap:12px;padding:16px 20px;min-width:0}
+.signal + .signal{border-left:1px solid var(--line)}
+.signal .sicon{width:40px;height:40px;border-radius:var(--r-md);display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.signal .sicon.orange{background:var(--accent-soft);color:var(--accent-ink)}
+.signal .sicon.blue{background:var(--blue-soft);color:var(--blue-ink)}
+.signal .sicon.grey{background:var(--surface-2);color:var(--muted)}
+.signal .sk{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.signal .sv{font-size:15px;font-weight:800;color:var(--heading);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.signal .sm{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.signal .sbody{min-width:0;flex:1}
+
+/* ---------- Main column grid ---------- */
+.cols{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:18px;align-items:start}
+.stack{display:flex;flex-direction:column;gap:18px}
+.cols2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;align-items:start}
+
+/* ---------- Compact competition previews ---------- */
+.comp-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.comp{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--surface);display:flex;flex-direction:column;gap:10px;transition:border-color 140ms ease,box-shadow 140ms ease,transform 140ms ease}
+.comp:hover{border-color:#B9C7DA;box-shadow:var(--sh-2);transform:translateY(-1px)}
+.comp-top{display:flex;align-items:center;gap:10px}
+.mono{width:36px;height:36px;border-radius:var(--r-sm);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;letter-spacing:.02em;flex-shrink:0}
+.mono.a{background:#E6EEFF;color:var(--blue-ink)}
+.mono.b{background:var(--accent-soft);color:var(--accent-ink)}
+.mono.c{background:var(--green-soft);color:var(--green)}
+.comp-top .pill{margin-left:auto}
+.comp h3{font-size:15px;line-height:1.25;font-weight:800;color:var(--heading);letter-spacing:-.01em}
+.comp .meta{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:2px}
+.step i{display:block;height:5px;border-radius:3px;background:var(--line)}
+.step.done i{background:var(--navy)}
+.step.now i{background:var(--accent)}
+.step span{display:block;font-size:11px;font-weight:600;color:var(--muted);margin-top:4px;white-space:nowrap}
+.step.now span{color:var(--heading);font-weight:800}
+.comp-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:10px;border-top:1px solid var(--line);margin-top:auto}
+.comp-foot .when{font-size:12px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.comp-foot .when.warn{color:var(--accent-ink)}
+.comp-foot a{font-size:12px;font-weight:800;color:var(--blue-ink);display:inline-flex;align-items:center;gap:4px;min-height:32px}
+
+/* ---------- Next up + strength ---------- */
+.checklist{display:flex;flex-direction:column;gap:2px}
+.check{display:flex;align-items:center;gap:10px;min-height:40px;font-size:14px;font-weight:600}
+.check .dot{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.check.done .dot{background:var(--navy);color:#fff}
+.check.todo .dot{border:2px dashed var(--line-strong);color:transparent}
+.check.done span{color:var(--muted);text-decoration:line-through;text-decoration-color:#B7C4D5}
+.check .gain{margin-left:auto;font-size:11px;font-weight:800;color:var(--accent-ink);background:var(--accent-soft);padding:2px 8px;border-radius:999px;white-space:nowrap}
+.strength-top{display:flex;align-items:center;gap:16px}
+.ring{width:84px;height:84px;flex-shrink:0;position:relative;display:flex;align-items:center;justify-content:center}
+.ring svg{position:absolute;inset:0;transform:rotate(-90deg)}
+.ring b{font-size:20px;font-weight:800;color:var(--heading);font-variant-numeric:tabular-nums}
+.strength-copy h3{font-size:15px;font-weight:800;color:var(--heading)}
+.strength-copy p{font-size:12px;color:var(--muted);margin-top:2px}
+.strength-list{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:13px;font-weight:600}
+.srow span{color:var(--muted)}
+
+/* ---------- Compact list rows ---------- */
+.rows{display:flex;flex-direction:column}
+.row{display:flex;align-items:center;gap:12px;padding:11px 0;min-height:56px}
+.row + .row{border-top:1px solid var(--line)}
+.row .rt{flex:1;min-width:0}
+.row .rt b{display:block;font-size:14px;font-weight:700;color:var(--heading);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .rt span{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .pill{flex-shrink:0}
+.row .chev{color:#93A3B8;flex-shrink:0}
+.roster{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.stat{border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.stat b{display:block;font-size:22px;line-height:1.1;font-weight:800;color:var(--heading);font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;font-weight:600;color:var(--muted)}
+.stat em{display:block;font-style:normal;font-size:12px;font-weight:700;color:var(--accent-ink);margin-top:4px}
+.empty{padding:28px 18px;text-align:center;border:1px dashed var(--line-strong);border-radius:12px}
+.empty .eicon{width:44px;height:44px;border-radius:50%;background:var(--surface-2);color:var(--muted);display:inline-flex;align-items:center;justify-content:center;margin-bottom:10px}
+.empty b{display:block;font-size:15px;font-weight:800;color:var(--heading)}
+.empty p{font-size:13px;color:var(--muted);margin:4px auto 12px;max-width:40ch}
+.errbox{padding:28px 18px;text-align:center;border:1px solid #F3C6BF;background:var(--red-soft);border-radius:12px}
+.errbox .eicon{background:#fff;color:var(--red)}
+.errbox b{color:var(--red)}
+.skel{background:linear-gradient(90deg,#EDF1F6 25%,#F7F9FC 37%,#EDF1F6 63%);background-size:400% 100%;animation:shimmer 1.4s ease infinite;border-radius:6px}
+@keyframes shimmer{0%{background-position:100% 0}100%{background-position:0 0}}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none !important;transition:none !important}
+  .comp:hover{transform:none}
+}
+.panel[hidden]{display:none}
+
+/* ---------- Footer ---------- */
+.foot{border-top:1px solid var(--line);padding:18px 28px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);background:var(--surface)}
+
+/* ---------- Mobile artboard (390) ---------- */
+.m .topbar{height:56px;padding:0 8px;gap:4px;justify-content:space-between}
+.m .topbar .logo{width:auto;font-size:17px;flex:1;text-align:center}
+.m .page{padding:16px 14px 96px;gap:14px}
+.m .page-head{align-items:flex-start;gap:12px}
+.m .head-actions{width:100%}
+.m .head-actions .btn{flex:1}
+.m .tabs{gap:2px;padding:5px;border-radius:12px}
+.m .tab{flex:1 1 0;min-width:0;padding:0 6px;font-size:12.5px;gap:5px;min-height:44px}
+.m .tab .count{min-width:18px;height:18px;font-size:11px;padding:0 4px}
+.m .card{padding:16px;border-radius:14px}
+.m .signals{grid-template-columns:1fr}
+.m .signal{padding:12px 14px;min-height:64px}
+.m .signal + .signal{border-left:0;border-top:1px solid var(--line)}
+.m .signal .sicon{width:36px;height:36px}
+.m .cols,.m .cols2{grid-template-columns:1fr;gap:14px}
+.m .stack{gap:14px}
+.m .comp-grid{grid-template-columns:1fr;gap:10px}
+.m .comp{padding:12px 12px 10px;gap:8px}
+.m .comp h3{font-size:14.5px}
+.m .card-head p{display:none}
+.m .roster{grid-template-columns:1fr 1fr}
+.m .foot{display:none}
+.m .bottombar{display:grid}
+
+.bottombar{display:none;position:sticky;bottom:0;z-index:10;grid-template-columns:repeat(7,1fr);gap:2px;padding:6px 6px calc(6px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line)}
+.bottombar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;border-radius:var(--r-sm);font-size:10px;font-weight:600;color:var(--muted);padding:0 2px}
+.bottombar a span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bottombar a[aria-current="page"]{color:var(--blue-ink);background:var(--blue-soft);font-weight:800}
+.m .artboard{min-height:0}
+
+/* ---------- States artboard ---------- */
+.states{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:22px}
+.state-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.state-card h3{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+@media (max-width:900px){
+  .states{grid-template-columns:1fr}
+  .comp-grid{grid-template-columns:1fr}
+  .cols,.cols2{grid-template-columns:1fr}
+  .signals{grid-template-columns:1fr}
+  .signal + .signal{border-left:0;border-top:1px solid var(--line)}
+}
+@media (max-width:720px){
+  .mockbar{padding:10px 14px;gap:10px}
+  .mockbar .note{display:none}
+  .stage{padding:16px 10px 40px}
+  .frame{max-width:100%}
+  .phone{padding:0;background:transparent;border-radius:0;box-shadow:none;width:100%}
+  .phone .artboard{border-radius:18px}
+  .artboard:not(.m){min-width:0}
+  #fDesktop{display:none}
+  body[data-view="desktop"] #fMobile{display:none}
+  body[data-view="desktop"] #fDesktop{display:block;overflow-x:auto}
+  body[data-view="desktop"] #fDesktop .artboard{min-width:1080px}
+  .phone .topbar{height:56px;padding:0 8px;gap:4px;justify-content:space-between}
+  .phone .topbar .logo{width:auto;font-size:17px;flex:1;text-align:center}
+  .phone .search{display:none}
+  .phone .page{padding:16px 14px 96px;gap:14px}
+  .phone .page-head{align-items:flex-start;gap:12px}
+  .phone .head-actions{width:100%}
+  .phone .head-actions .btn{flex:1}
+  .phone .tabs{gap:2px;padding:5px;border-radius:12px}
+  .phone .tab{flex:1 1 0;min-width:0;padding:0 6px;font-size:12.5px;gap:5px;min-height:44px}
+  .phone .tab .count{min-width:18px;height:18px;font-size:11px;padding:0 4px}
+  .phone .card{padding:16px;border-radius:14px}
+  .phone .signals{grid-template-columns:1fr}
+  .phone .signal{padding:12px 14px;min-height:64px}
+  .phone .signal + .signal{border-left:0;border-top:1px solid var(--line)}
+  .phone .signal .sicon{width:36px;height:36px}
+  .phone .cols,.phone .cols2{grid-template-columns:1fr;gap:14px}
+  .phone .stack{gap:14px}
+  .phone .comp-grid{grid-template-columns:1fr;gap:10px}
+  .phone .comp{padding:12px 12px 10px;gap:8px}
+  .phone .comp h3{font-size:14.5px}
+  .phone .card-head p{display:none}
+  .phone .roster{grid-template-columns:1fr 1fr}
+  .phone .foot{display:none}
+  .phone .bottombar{display:grid}
+}
+</style>
+</head>
+<body data-view="both">
+<style>
+.hamb{display:none}
+.m .hamb{display:inline-flex}
+.m .list-cta{display:none}
+.m .search{display:none}
+.m .avatar{width:32px;height:32px;font-size:12px}
+.m .iconbtn{width:40px;height:40px}
+.chev svg,.tab svg,.iconbtn svg,.search svg,.bottombar svg,.link svg{display:block}
+</style>
+
+<header class="mockbar">
+  <b>JAVLIN · Student Dashboard redesign mockup</b>
+  <div class="seg" role="group" aria-label="Mockup view">
+    <button type="button" data-view="desktop" aria-pressed="false">Desktop</button>
+    <button type="button" data-view="mobile" aria-pressed="false">Mobile</button>
+    <button type="button" data-view="both" aria-pressed="true">Both</button>
+  </div>
+  <span class="note">Static mockup — sample data, not wired to Supabase</span>
+</header>
+
+<main class="stage">
+  <section class="frame" id="fDesktop" aria-label="Desktop artboard, 1440 pixels wide">
+    <div class="frame-label"><i></i>Desktop · 1440 · Precision Workspace</div>
+    <div class="artboard" data-app></div>
+  </section>
+
+  <section class="frame" id="fMobile" aria-label="Mobile artboard, 390 pixels wide">
+    <div class="frame-label"><i></i>Mobile · 390</div>
+    <div class="phone-wrap">
+      <div class="phone">
+        <div class="artboard m" data-app></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="frame" id="fStates" aria-label="Loading, empty and error states">
+    <div class="frame-label"><i></i>Key states · loading, empty, error</div>
+    <div class="artboard states">
+      <div class="state-card">
+        <h3>Loading</h3>
+        <div class="comp" aria-label="Loading competition preview" aria-busy="true">
+          <div class="comp-top">
+            <div class="skel" style="width:36px;height:36px;border-radius:8px"></div>
+            <div class="skel" style="width:74px;height:22px;border-radius:999px"></div>
+          </div>
+          <div class="skel" style="width:78%;height:14px"></div>
+          <div class="skel" style="width:56%;height:11px"></div>
+          <div class="steps">
+            <div class="step"><div class="skel" style="height:5px;border-radius:3px"></div><div class="skel" style="width:42px;height:9px;margin-top:5px"></div></div>
+            <div class="step"><div class="skel" style="height:5px;border-radius:3px"></div><div class="skel" style="width:42px;height:9px;margin-top:5px"></div></div>
+            <div class="step"><div class="skel" style="height:5px;border-radius:3px"></div><div class="skel" style="width:42px;height:9px;margin-top:5px"></div></div>
+          </div>
+          <div class="comp-foot"><div class="skel" style="width:96px;height:12px"></div><div class="skel" style="width:60px;height:12px"></div></div>
+        </div>
+        <p style="font-size:12px;color:var(--muted)">Preview-shaped skeletons — no layout shift when the real card lands.</p>
+      </div>
+      <div class="state-card">
+        <h3>Empty · Saved</h3>
+        <div class="empty">
+          <span class="eicon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12v17l-6-4-6 4z"/></svg></span>
+          <b>Nothing saved yet</b>
+          <p>Save a competition or internship and it shows up here, next to your entries and results.</p>
+          <a class="btn primary sm" href="#">Browse competitions</a>
+        </div>
+      </div>
+      <div class="state-card">
+        <h3>Error · Entries</h3>
+        <div class="empty errbox" role="alert">
+          <span class="eicon" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8v5M12 16.5v.5"/><circle cx="12" cy="12" r="9"/></svg></span>
+          <b>We couldn't load your entries</b>
+          <p>Your data is safe. Check your connection and try again.</p>
+          <button type="button" class="btn secondary sm">Retry</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<template id="dashTpl">
+  <header class="topbar">
+    <button type="button" class="iconbtn hamb" aria-label="Open menu">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <a class="logo" href="#" aria-label="JAVLIN home">JAVLIN</a>
+    <div class="search" role="search">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.4 15.4 5.1 5.1"/></svg>
+      <span>Search your college…</span>
+      <kbd>⌘K</kbd>
+    </div>
+    <a class="btn primary sm list-cta" href="#">List your event
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>
+    </a>
+    <button type="button" class="iconbtn" aria-label="Notifications, 1 unread">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.7 2.3H4.3z"/><path d="M10 21.3h4"/></svg>
+      <span class="badge">1</span>
+    </button>
+    <button type="button" class="avatar" aria-label="Account menu, Rohan Mehta">RM</button>
+  </header>
+
+  <main class="page">
+    <div class="page-head">
+      <div>
+        <p class="eyebrow">Your dashboard</p>
+        <h1>Everything you entered, in one tight column</h1>
+        <p class="lede">Hey, Rohan — 3 competitions, 3 applications and 2 results, tracked in one place. Amity University Rajasthan · B.Com · 2nd year.</p>
+      </div>
+      <div class="head-actions">
+        <a class="btn secondary" href="#">Edit profile</a>
+        <a class="btn primary" href="#">View public profile
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M8 7h9v9"/></svg>
+        </a>
+      </div>
+    </div>
+
+    <div class="tabs" role="tablist" aria-label="Dashboard sections">
+      <button type="button" class="tab" role="tab" id="t-ov" aria-selected="true" aria-controls="p-ov" data-tab="ov">Overview</button>
+      <button type="button" class="tab" role="tab" id="t-en" aria-selected="false" aria-controls="p-en" data-tab="en" tabindex="-1">Entries <span class="count">6</span></button>
+      <button type="button" class="tab" role="tab" id="t-sv" aria-selected="false" aria-controls="p-sv" data-tab="sv" tabindex="-1">Saved <span class="count">6</span></button>
+      <button type="button" class="tab" role="tab" id="t-rs" aria-selected="false" aria-controls="p-rs" data-tab="rs" tabindex="-1">Results <span class="count">2</span></button>
+    </div>
+
+    <!-- OVERVIEW -->
+    <div class="panel" role="tabpanel" id="p-ov" aria-labelledby="t-ov" data-panel="ov">
+      <div class="signals card" aria-label="Deadline and result signals">
+        <div class="signal">
+          <span class="sicon orange" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span>
+          <div class="sbody">
+            <div class="sk">Next deadline</div>
+            <div class="sv">DJ Hack Comp · Round 1</div>
+            <div class="sm">Closes in 9d 04h · Wed 31 Dec, 11:59 PM</div>
+          </div>
+        </div>
+        <div class="signal">
+          <span class="sicon blue" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 5.5H5.5V7a2.6 2.6 0 0 0 2.6 2.6M16 5.5h2.5V7a2.6 2.6 0 0 1-2.6 2.6"/><path d="M12 13v3.5M8.5 20h7M10 16.5h4V20h-4z"/></svg></span>
+          <div class="sbody">
+            <div class="sk">Next result</div>
+            <div class="sv">National Case Challenge</div>
+            <div class="sm">Round 2 submitted · results on 14 Mar</div>
+          </div>
+        </div>
+        <div class="signal">
+          <span class="sicon grey" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 3 5.5 13.5H11L10 21l8-11.5h-5.5z"/></svg></span>
+          <div class="sbody">
+            <div class="sk">One step to a badge</div>
+            <div class="sv">Add a skill for Skill Stack</div>
+            <div class="sm">Takes 20 seconds · 2 steps to Pro</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="cols" style="margin-top:18px">
+        <section class="card">
+          <div class="card-head">
+            <div>
+              <h2>Competitions you entered</h2>
+              <p>Title, round and status at a glance — no posters.</p>
+            </div>
+            <a class="link" href="#" data-goto="en">All 6 entries
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+          </div>
+          <div class="comp-grid">
+            <article class="comp">
+              <div class="comp-top">
+                <span class="mono a" aria-hidden="true">IIM</span>
+                <span class="pill live">Round 1 live</span>
+              </div>
+              <h3>DJ Hack Comp</h3>
+              <p class="meta">IIM Ahmedabad · Team Quantum</p>
+              <div class="steps" aria-label="Round 1 of 3, live now">
+                <div class="step now"><i></i><span>Round 1</span></div>
+                <div class="step"><i></i><span>Round 2</span></div>
+                <div class="step"><i></i><span>Results</span></div>
+              </div>
+              <div class="comp-foot">
+                <span class="when warn">Closes in 9 days</span>
+                <a href="#">Open round
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </a>
+              </div>
+            </article>
+            <article class="comp">
+              <div class="comp-top">
+                <span class="mono b" aria-hidden="true">NCC</span>
+                <span class="pill review">Under review</span>
+              </div>
+              <h3>National Case Challenge</h3>
+              <p class="meta">IIT Delhi · Team of 4</p>
+              <div class="steps" aria-label="Round 2 submitted, results pending">
+                <div class="step done"><i></i><span>Round 1</span></div>
+                <div class="step done"><i></i><span>Round 2</span></div>
+                <div class="step now"><i></i><span>Results</span></div>
+              </div>
+              <div class="comp-foot">
+                <span class="when">Results on 14 Mar</span>
+                <a href="#">View entry
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </a>
+              </div>
+            </article>
+            <article class="comp">
+              <div class="comp-top">
+                <span class="mono c" aria-hidden="true">BS</span>
+                <span class="pill won">Finalist</span>
+              </div>
+              <h3>Brand Sprint 2026</h3>
+              <p class="meta">XLRI Jamshedpur · Solo entry</p>
+              <div class="steps" aria-label="All rounds complete">
+                <div class="step done"><i></i><span>Round 1</span></div>
+                <div class="step done"><i></i><span>Round 2</span></div>
+                <div class="step done"><i></i><span>Results</span></div>
+              </div>
+              <div class="comp-foot">
+                <span class="when">Finalist · 8 Mar</span>
+                <a href="#">See result
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+                </a>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <div class="stack">
+          <section class="card">
+            <div class="card-head">
+              <h2>Next up</h2>
+            </div>
+            <div class="checklist">
+              <div class="check done"><span class="dot" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"/></svg></span><span>Create your profile</span></div>
+              <div class="check done"><span class="dot" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"/></svg></span><span>Enter a competition</span></div>
+              <div class="check todo"><span class="dot" aria-hidden="true"></span><span>Add a skill</span><span class="gain">+1 step</span></div>
+              <div class="check todo"><span class="dot" aria-hidden="true"></span><span>Write a headline</span><span class="gain">+1 step</span></div>
+              <div class="check todo"><span class="dot" aria-hidden="true"></span><span>Add an achievement</span><span class="gain">+1 step</span></div>
+            </div>
+            <a class="btn orange sm" href="#" style="margin-top:12px;width:100%">Add a skill</a>
+          </section>
+
+          <section class="card">
+            <div class="strength-top">
+              <div class="ring" role="img" aria-label="Profile strength 63 percent">
+                <svg viewBox="0 0 84 84" width="84" height="84" aria-hidden="true">
+                  <circle cx="42" cy="42" r="35" fill="none" stroke="#E6ECF3" stroke-width="8"/>
+                  <circle cx="42" cy="42" r="35" fill="none" stroke="#FF7A30" stroke-width="8" stroke-linecap="round" stroke-dasharray="138.5 219.9"/>
+                </svg>
+                <b>63%</b>
+              </div>
+              <div class="strength-copy">
+                <h3>Rising · Level 2</h3>
+                <p>Two more steps to reach Pro.</p>
+              </div>
+            </div>
+            <div class="strength-list">
+              <div class="srow"><span>Profile photo</span>Done</div>
+              <div class="srow"><span>Headline</span>Missing</div>
+              <div class="srow"><span>First achievement</span>Done</div>
+            </div>
+            <a class="link" href="#">Open profile builder
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+          </section>
+        </div>
+      </div>
+
+      <div class="cols2" style="margin-top:18px">
+        <section class="card">
+          <div class="card-head">
+            <h2>Internship applications</h2>
+            <a class="link" href="#">All 3</a>
+          </div>
+          <div class="rows">
+            <div class="row">
+              <span class="mono b" aria-hidden="true">MC</span>
+              <div class="rt"><b>Marketing Internship</b><span>Mars Cosmetics · Applied 4 Dec</span></div>
+              <span class="pill neutral">Submitted</span>
+            </div>
+            <div class="row">
+              <span class="mono a" aria-hidden="true">DL</span>
+              <div class="rt"><b>Data Analyst Intern</b><span>Deloitte · Applied 9 Dec</span></div>
+              <span class="pill review">Under review</span>
+            </div>
+            <div class="row">
+              <span class="mono c" aria-hidden="true">ZO</span>
+              <div class="rt"><b>Growth Intern</b><span>Zomato · Applied 15 Dec</span></div>
+              <span class="pill live">Shortlisted</span>
+            </div>
+          </div>
+        </section>
+        <section class="card">
+          <div class="card-head">
+            <h2>Circle &amp; records</h2>
+            <a class="link" href="#">Open Circle</a>
+          </div>
+          <div class="roster">
+            <div class="stat">
+              <b>0</b>
+              <span>Connections</span>
+              <em>1 request waiting</em>
+            </div>
+            <div class="stat">
+              <b>4</b>
+              <span>Student records</span>
+              <em>2 certified</em>
+            </div>
+          </div>
+          <a class="btn secondary sm" href="#" style="margin-top:12px;width:100%">Review the request</a>
+        </section>
+      </div>
+    </div>
+
+    <!-- ENTRIES -->
+    <div class="panel" role="tabpanel" id="p-en" aria-labelledby="t-en" data-panel="en" hidden>
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2>All entries</h2>
+            <p>Every competition and application you have started, newest first.</p>
+          </div>
+          <a class="link" href="#">Filter</a>
+        </div>
+        <div class="rows">
+          <div class="row">
+            <span class="mono a" aria-hidden="true">IIM</span>
+            <div class="rt"><b>DJ Hack Comp</b><span>IIM Ahmedabad · Round 1 closes in 9 days</span></div>
+            <span class="pill live">Round 1 live</span>
+            <span class="chev" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>
+          </div>
+          <div class="row">
+            <span class="mono b" aria-hidden="true">NCC</span>
+            <div class="rt"><b>National Case Challenge</b><span>IIT Delhi · Round 2 submitted · results 14 Mar</span></div>
+            <span class="pill review">Under review</span>
+            <span class="chev" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>
+          </div>
+          <div class="row">
+            <span class="mono c" aria-hidden="true">BS</span>
+            <div class="rt"><b>Brand Sprint 2026</b><span>XLRI Jamshedpur · Solo entry · 8 Mar</span></div>
+            <span class="pill won">Finalist</span>
+            <span class="chev" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>
+          </div>
+          <div class="row">
+            <span class="mono b" aria-hidden="true">MC</span>
+            <div class="rt"><b>Marketing Internship</b><span>Mars Cosmetics · Applied 4 Dec</span></div>
+            <span class="pill neutral">Submitted</span>
+            <span class="chev" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>
+          </div>
+          <div class="row">
+            <span class="mono a" aria-hidden="true">DL</span>
+            <div class="rt"><b>Data Analyst Intern</b><span>Deloitte · Applied 9 Dec</span></div>
+            <span class="pill review">Under review</span>
+            <span class="chev" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>
+          </div>
+          <div class="row">
+            <span class="mono c" aria-hidden="true">ZO</span>
+            <div class="rt"><b>Growth Intern</b><span>Zomato · Applied 15 Dec</span></div>
+            <span class="pill live">Shortlisted</span>
+            <span class="chev" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg></span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- SAVED -->
+    <div class="panel" role="tabpanel" id="p-sv" aria-labelledby="t-sv" data-panel="sv" hidden>
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2>Saved for later</h2>
+            <p>Six opportunities on your shortlist, with the closing date that matters.</p>
+          </div>
+        </div>
+        <div class="rows">
+          <div class="row">
+            <span class="mono a" aria-hidden="true">GS</span>
+            <div class="rt"><b>Summer Analyst Internship</b><span>Goldman Sachs · Bengaluru · Stipend ₹80k/mo</span></div>
+            <span class="pill won">Closing 12 Jan</span>
+          </div>
+          <div class="row">
+            <span class="mono b" aria-hidden="true">GS</span>
+            <div class="rt"><b>Google Summer of Code</b><span>Open source · Remote · Applications in Feb</span></div>
+            <span class="pill neutral">Opens soon</span>
+          </div>
+          <div class="row">
+            <span class="mono c" aria-hidden="true">HP</span>
+            <div class="rt"><b>Hult Prize 2026</b><span>Campus round · Team event · 21 Feb</span></div>
+            <span class="pill live">Open</span>
+          </div>
+          <div class="row">
+            <span class="mono a" aria-hidden="true">RF</span>
+            <div class="rt"><b>Research Fellowship</b><span>IIT Bombay · On campus · Stipend ₹25k/mo</span></div>
+            <span class="pill won">Closing 5 Jan</span>
+          </div>
+          <div class="row">
+            <span class="mono b" aria-hidden="true">IC</span>
+            <div class="rt"><b>Microsoft Imagine Cup</b><span>Global · Team of 3 · 28 Feb</span></div>
+            <span class="pill live">Open</span>
+          </div>
+          <div class="row">
+            <span class="mono c" aria-hidden="true">GA</span>
+            <div class="rt"><b>Google Data Analytics Certificate</b><span>Coursera · Self-paced</span></div>
+            <span class="pill neutral">Self-paced</span>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- RESULTS -->
+    <div class="panel" role="tabpanel" id="p-rs" aria-labelledby="t-rs" data-panel="rs" hidden>
+      <section class="card">
+        <div class="card-head">
+          <div>
+            <h2>Results</h2>
+            <p>What came back, and when.</p>
+          </div>
+        </div>
+        <div class="rows">
+          <div class="row">
+            <span class="mono c" aria-hidden="true">BS</span>
+            <div class="rt"><b>Brand Sprint 2026</b><span>XLRI Jamshedpur · Solo entry · announced 8 Mar</span></div>
+            <span class="pill won">Finalist</span>
+          </div>
+          <div class="row">
+            <span class="mono a" aria-hidden="true">ID</span>
+            <div class="rt"><b>Ideathon 2025</b><span>MNIT Jaipur · Team of 3 · announced 2 Feb</span></div>
+            <span class="pill review">Shortlisted</span>
+          </div>
+        </div>
+        <div class="empty" style="margin-top:12px">
+          <b>1 result still expected</b>
+          <p>National Case Challenge · IIT Delhi · expected 14 Mar.</p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <span>JAVLIN · Built for students who shoot their shot.</span>
+    <span>Help · Privacy · Terms</span>
+  </footer>
+
+  <nav class="bottombar" aria-label="Primary">
+    <a href="#"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2.4"/><rect x="13" y="3" width="8" height="8" rx="2.4"/><rect x="3" y="13" width="8" height="8" rx="2.4"/><rect x="13" y="13" width="8" height="8" rx="2.4"/></svg><span>Home</span></a>
+    <a href="#"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7.5" width="18" height="13" rx="3"/><path d="M8.7 7.5V6.5a2 2 0 0 1 2-2h2.6a2 2 0 0 1 2 2v1M3 13h18"/></svg><span>Interns</span></a>
+    <a href="#"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="5.8"/><path d="M8.4 13.8 7 21l5-2.8 5 2.8-1.4-7.2"/><path d="m9.7 9.1 1.7 1.7 3-3.2"/></svg><span>Certs</span></a>
+    <a href="#"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.5 3.5h9v5.2a4.5 4.5 0 0 1-9 0z"/><path d="M7.5 5.5H5v1.8a2.7 2.7 0 0 0 2.7 2.7M16.5 5.5H19v1.8a2.7 2.7 0 0 1-2.7 2.7"/><path d="M12 13.2V17M8.5 20.5h7M9.7 17h4.6"/></svg><span>Comps</span></a>
+    <a href="#"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 3h5M10.5 3v5.6L5.5 18a2.2 2.2 0 0 0 1.9 3.2h9.2a2.2 2.2 0 0 0 1.9-3.2l-5-9.4V3M7.9 15h8.2"/></svg><span>Research</span></a>
+    <a href="#"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3.8"/><path d="M2.2 20.6c0-3.6 2.9-6.2 6.8-6.2s6.8 2.6 6.8 6.2z"/><circle cx="17.3" cy="9.5" r="2.8"/><path d="M17.4 14.2c2.7 0 4.6 2 4.6 4.7v1.7h-4.2"/></svg><span>Circle</span></a>
+    <a href="#" aria-current="page"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="8" height="8" rx="2.4"/><rect x="13" y="3" width="8" height="5" rx="2"/><rect x="13" y="11" width="8" height="10" rx="2.4"/><rect x="3" y="14" width="8" height="7" rx="2.4"/></svg><span>Dashboard</span></a>
+  </nav>
+</template>
+
+<script>
+(function(){
+  var tpl = document.getElementById('dashTpl');
+  var apps = Array.prototype.slice.call(document.querySelectorAll('[data-app]'));
+  apps.forEach(function(app){
+    app.appendChild(tpl.content.cloneNode(true));
+    setupTabs(app);
+  });
+
+  function setupTabs(root){
+    var tabs = Array.prototype.slice.call(root.querySelectorAll('[role="tab"]'));
+    var panels = Array.prototype.slice.call(root.querySelectorAll('[role="tabpanel"]'));
+    function activate(name, focus){
+      tabs.forEach(function(t){
+        var on = t.dataset.tab === name;
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
+        t.tabIndex = on ? 0 : -1;
+        if (on && focus) t.focus();
+      });
+      panels.forEach(function(p){ p.hidden = p.dataset.panel !== name; });
+    }
+    tabs.forEach(function(t, i){
+      t.addEventListener('click', function(){ activate(t.dataset.tab, false); });
+      t.addEventListener('keydown', function(e){
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        e.preventDefault();
+        var next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+        activate(next.dataset.tab, true);
+      });
+    });
+    root.querySelectorAll('[data-goto]').forEach(function(a){
+      a.addEventListener('click', function(e){ e.preventDefault(); activate(a.dataset.goto, false); });
+    });
+  }
+
+  var viewButtons = Array.prototype.slice.call(document.querySelectorAll('.mockbar [data-view]'));
+  function setView(v){
+    document.body.dataset.view = v;
+    viewButtons.forEach(function(b){ b.setAttribute('aria-pressed', b.dataset.view === v ? 'true' : 'false'); });
+  }
+  viewButtons.forEach(function(b){ b.addEventListener('click', function(){ setView(b.dataset.view); }); });
+  var wants = new URLSearchParams(location.search).get('view');
+  if (wants && ['desktop','mobile','both'].indexOf(wants) !== -1) setView(wants);
+  else if (window.innerWidth < 720) setView('mobile');
+  else setView('both');
+})();
+</script>
+</body>
+</html>

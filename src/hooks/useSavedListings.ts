@@ -48,5 +48,5 @@ export function useSavedListings() {
 
   const isSaved = useCallback((id: string) => ids.includes(id), [ids]);
 
-  return { isSaved, toggle };
+  return { ids, isSaved, toggle };
 }

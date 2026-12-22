@@ -1,11 +1,15 @@
 import { FormEvent, useEffect, useMemo, useState, type ChangeEvent } from "react";
 import PageShell from "../components/PageShell";
 import Icon from "../components/Icon";
-import CollegeSearch from "../components/CollegeSearch";
-import { StudentAvatar } from "../components/circle/StudentCard";
 import { useUnreadNotificationCount } from "../components/NotificationBell";
 import { useAuth } from "../context/AuthContext";
 import { Link, useLocation } from "../lib/router";
+import DashboardTabs, { type DashboardTab, type DashboardTabId } from "../components/dashboard/DashboardTabs";
+import CompetitionPreview from "../components/dashboard/CompetitionPreview";
+import ProfileStrength from "../components/dashboard/ProfileStrength";
+import ProfileEditor from "../components/dashboard/ProfileEditor";
+import ProfileSummary from "../components/dashboard/ProfileSummary";
+import SavedListingsPanel, { type SavedListingView } from "../components/dashboard/SavedListingsPanel";
 import {
   getColleges,
   getCurrentUserProfile,
@@ -20,11 +24,8 @@ import {
   uploadStudentAvatar,
   normalizeInstagramHandle,
   normalizePhoneNumber,
-  countHeadlineWords,
   validateHeadline,
   normalizeHeadline,
-  MAX_HEADLINE_CHARS,
-  instagramProfileUrl,
   type CollegeRecord,
   type ProfileRecord,
   type ProfileInput,
@@ -33,69 +34,109 @@ import {
   type ConnectionSummary,
   type OpportunityRecord,
 } from "../lib/dataAccess";
+import { listMyApplications, type ApplicationRecord } from "../lib/applicationAccess";
 import { deadlineInstant, formatDeadlineCountdown } from "../lib/deadline";
 import { useDeadlineNow } from "../hooks/useDeadlineNow";
+import { useSavedListings } from "../hooks/useSavedListings";
+import { profileCompletion } from "../lib/profileCompletion";
+import {
+  applicationPill,
+  awaitingResult,
+  buildDashboardSteps,
+  monogramFor,
+  monogramTone,
+  pickNextDeadline,
+  registrationStatus,
+  summarizeSteps,
+  type DashboardStep,
+} from "../lib/dashboard";
+import { blankDashboardForm, formFromProfile, type DashboardFormState } from "../lib/dashboardForm";
 
-const GENDER_OPTIONS = ["Female", "Male", "Non-binary", "Prefer not to say"];
+const DATE_FORMAT = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 
-/** Countdown pill tones, mirroring the FIELD deadline styling. */
-const DEADLINE_TONE_CLASS: Record<ReturnType<typeof formatDeadlineCountdown>["tone"], string> = {
-  none: "bg-surface-soft text-ink-500",
-  open: "bg-emerald-50 text-emerald-700",
-  soon: "bg-amber-50 text-amber-700",
-  urgent: "bg-brand-red-soft text-brand-red-ink",
-  closed: "bg-surface-border text-ink-500",
-};
-
-type FormState = {
-  fullName: string;
-  collegeId: string;
-  course: string;
-  yearOfStudy: string;
-  graduationYear: string;
-  gender: string;
-  /** Optional public headline, max 60 words. */
-  headline: string;
-  /** Bare handle, no @ and no URL. Public on the profile. */
-  instagramHandle: string;
-  /** Optional and unverified. Visible only to the owner and a shared team's captain. */
-  phone: string;
-};
-
-const blankForm: FormState = {
-  fullName: "",
-  collegeId: "",
-  course: "",
-  yearOfStudy: "",
-  graduationYear: "",
-  gender: "",
-  headline: "",
-  instagramHandle: "",
-  phone: "",
-};
-
-/** One place to keep the form and the saved profile in step. */
-function formFromProfile(p: ProfileRecord): FormState {
-  return {
-    fullName: p.fullName,
-    collegeId: p.collegeId,
-    course: p.course,
-    yearOfStudy: p.yearOfStudy ? String(p.yearOfStudy) : "",
-    graduationYear: p.graduationYear ? String(p.graduationYear) : "",
-    gender: p.gender,
-    headline: p.headline ?? "",
-    instagramHandle: p.instagramHandle ?? "",
-    phone: p.phone ?? "",
-  };
+function formatShortDate(instant: number): string {
+  return DATE_FORMAT.format(instant);
 }
 
-function yearLabel(y: number): string {
-  const suffix = y === 1 ? "st" : y === 2 ? "nd" : y === 3 ? "rd" : "th";
-  return `${y}${suffix} Year`;
+function submittedLabel(iso: string): string {
+  const time = Date.parse(iso);
+  if (Number.isNaN(time)) return "Applied";
+  return `Applied ${formatShortDate(time)}`;
+}
+
+/** Shimmer placeholders shaped like the three compact previews that replace them. */
+function PreviewSkeletons() {
+  return (
+    <div className="dash-tiles" aria-busy="true" aria-label="Loading competition entries">
+      {[0, 1, 2].map((n) => (
+        <div key={n} className="dash-tile dash-tile--skeleton">
+          <div className="dash-tile__top">
+            <div className="dash-skel" style={{ width: 36, height: 36, borderRadius: 8 }} />
+            <div className="dash-skel" style={{ width: 70, height: 22, borderRadius: 999, marginLeft: "auto" }} />
+          </div>
+          <div className="dash-skel" style={{ width: "76%", height: 14 }} />
+          <div className="dash-skel" style={{ width: "52%", height: 11 }} />
+          <div className="dash-tile__foot">
+            <div className="dash-skel" style={{ width: 92, height: 12 }} />
+            <div className="dash-skel" style={{ width: 50, height: 12 }} />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function DashboardError({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <div className="dash-empty dash-empty--error" role="alert">
+      <span className="dash-empty__icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 8v5M12 16.5v.5" />
+        </svg>
+      </span>
+      <b>We couldn't load this section</b>
+      <p>{message}</p>
+      <button type="button" className="dash-btn dash-btn--secondary dash-btn--sm" onClick={onRetry}>Retry</button>
+    </div>
+  );
+}
+
+function EmptyBox({
+  icon,
+  title,
+  copy,
+  ctaHref,
+  ctaLabel,
+}: {
+  icon: "bookmark" | "trophy" | "briefcase" | "team";
+  title: string;
+  copy: string;
+  ctaHref: string;
+  ctaLabel: string;
+}) {
+  const paths: Record<string, string> = {
+    bookmark: "M6 4h12v17l-6-4-6 4z",
+    trophy: "M8 4h8v5a4 4 0 0 1-8 0zM8 5.5H5.5V7a2.6 2.6 0 0 0 2.6 2.6M16 5.5h2.5V7a2.6 2.6 0 0 1-2.6 2.6M12 13v3.5M8.5 20h7",
+    briefcase: "M3 7.5h18v13H3zM8.5 7.5V6a1.5 1.5 0 0 1 1.5-1.5h4A1.5 1.5 0 0 1 15.5 6v1.5M3 13h18",
+    team: "M9 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM17 9.5a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6zM2.5 20.5c0-3.3 2.8-5.7 6.5-5.7s6.5 2.4 6.5 5.7",
+  };
+  return (
+    <div className="dash-empty">
+      <span className="dash-empty__icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d={paths[icon]} />
+        </svg>
+      </span>
+      <b>{title}</b>
+      <p>{copy}</p>
+      <Link href={ctaHref} className="dash-btn dash-btn--primary dash-btn--sm">{ctaLabel}</Link>
+    </div>
+  );
 }
 
 export default function DashboardPage() {
-  const { user, loading: authLoading, signOut } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const { navigate } = useLocation();
   const unreadNotifications = useUnreadNotificationCount();
 
@@ -110,34 +151,41 @@ export default function DashboardPage() {
   const [profile, setProfile] = useState<ProfileRecord | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [myTeams, setMyTeams] = useState<CompetitionTeamRecord[]>([]);
-  const [teamOpportunities, setTeamOpportunities] = useState<Record<string, OpportunityRecord>>({});
+  const [, setTeamOpportunities] = useState<Record<string, OpportunityRecord>>({});
   const [myRegistrations, setMyRegistrations] = useState<MyCompetitionRegistrationSummary[]>([]);
   const [registrationsError, setRegistrationsError] = useState<string | null>(null);
   const [connectionSummary, setConnectionSummary] = useState<ConnectionSummary | null>(null);
-
   // Student-record summary: null count means "not loaded / failed", never 0.
   const [recordsCount, setRecordsCount] = useState<number | null>(null);
   const [recordsError, setRecordsError] = useState<string | null>(null);
-
-  // Shared clock so every competition countdown ticks from one interval.
-  const now = useDeadlineNow();
+  const [applications, setApplications] = useState<ApplicationRecord[]>([]);
+  const [applicationsError, setApplicationsError] = useState<string | null>(null);
+  const [applicationsLoading, setApplicationsLoading] = useState(true);
 
   const [editing, setEditing] = useState(false);
-  const [form, setForm] = useState<FormState>(blankForm);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saveSuccess, setSaveSuccess] = useState(false);
+  const [form, setForm] = useState<DashboardFormState>(blankDashboardForm);
   /** Inline error for the required headline, shown under the field itself. */
   const [headlineError, setHeadlineError] = useState<string | null>(null);
 
   // Privacy + avatar are owner-controlled and separate from the profile form.
   const [visibilitySaving, setVisibilitySaving] = useState(false);
   const [visibilityError, setVisibilityError] = useState<string | null>(null);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [avatarSaving, setAvatarSaving] = useState(false);
   const [avatarError, setAvatarError] = useState<string | null>(null);
-  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
 
-  // Route guard: logged-out visitors never see dashboard content.
+  const [activeTab, setActiveTab] = useState<DashboardTabId>("overview");
+  const { ids: savedIds, toggle: toggleSaved } = useSavedListings();
+  const [savedItems, setSavedItems] = useState<SavedListingView[]>([]);
+  const [savedLoading, setSavedLoading] = useState(false);
+  const [savedError, setSavedError] = useState<string | null>(null);
+  const [savedRetry, setSavedRetry] = useState(0);
+
+  const now = useDeadlineNow();
+
   useEffect(() => {
     if (!authLoading && !user) {
       navigate("/login", { replace: true });
@@ -149,7 +197,7 @@ export default function DashboardPage() {
     setLoadError(null);
     setRecordsError(null);
     const uid = user?.id;
-    const [collegesResult, profileResult, teamsResult, connectionsResult, recordsResult, registrationsResult] = await Promise.all([
+    const [collegesResult, profileResult, teamsResult, connectionsResult, recordsResult, registrationsResult, applicationsResult] = await Promise.all([
       getColleges(),
       getCurrentUserProfile(),
       getMyCompetitionTeams(),
@@ -158,6 +206,7 @@ export default function DashboardPage() {
         ? getStudentRecords(uid)
         : Promise.resolve({ data: [], error: "No active session.", configured: false }),
       getMyCompetitionRegistrations(),
+      listMyApplications(),
     ]);
     setColleges(collegesResult.data);
     const teams = teamsResult.data ?? [];
@@ -184,6 +233,17 @@ export default function DashboardPage() {
       setMyRegistrations(registrationsResult.data);
       setRegistrationsError(null);
     }
+
+    // Applications are optional context: an unavailable backend leaves the
+    // card in an error state instead of failing the whole dashboard.
+    if (applicationsResult.error) {
+      setApplications([]);
+      setApplicationsError(applicationsResult.error);
+    } else {
+      setApplications(applicationsResult.data);
+      setApplicationsError(null);
+    }
+    setApplicationsLoading(false);
 
     // Records: only a real, configured read yields a number. A failure or an
     // unavailable backend surfaces as an error/retry, never a silent zero.
@@ -212,7 +272,7 @@ export default function DashboardPage() {
       // signup didn't complete. Drop the student straight into the form
       // so they can finish setting up their account.
       setProfile(null);
-      setForm(blankForm);
+      setForm(blankDashboardForm);
       setEditing(true);
     }
     setDataLoading(false);
@@ -223,6 +283,54 @@ export default function DashboardPage() {
       loadData();
     }
   }, [user]);
+
+  // Saved IDs live in localStorage; the titles and deadlines come from the
+  // opportunities table, one lookup per saved ID.
+  useEffect(() => {
+    let alive = true;
+    if (savedIds.length === 0) {
+      setSavedItems([]);
+      setSavedLoading(false);
+      setSavedError(null);
+      return;
+    }
+    setSavedLoading(true);
+    setSavedError(null);
+    Promise.all(savedIds.map((id) => getOpportunityById(id)))
+      .then((results) => {
+        if (!alive) return;
+        let failed = false;
+        const items: SavedListingView[] = results.map((result, index) => {
+          const id = savedIds[index];
+          if (result.error) {
+            failed = true;
+            return { id, title: null, organization: null, deadline: null, deadlineAt: null, missing: false };
+          }
+          if (result.data) {
+            return {
+              id,
+              title: result.data.title,
+              organization: result.data.organization,
+              deadline: result.data.deadline ?? null,
+              deadlineAt: result.data.deadlineAt ?? null,
+              missing: false,
+            };
+          }
+          return { id, title: null, organization: null, deadline: null, deadlineAt: null, missing: true };
+        });
+        setSavedItems(items);
+        setSavedError(failed ? "Some saved opportunities couldn't be loaded." : null);
+        setSavedLoading(false);
+      })
+      .catch(() => {
+        if (!alive) return;
+        setSavedError("We couldn't load your saved opportunities.");
+        setSavedLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [savedIds, savedRetry]);
 
   function validateForm(): string | null {
     if (form.fullName.trim().length < 2) return "Full name must be at least 2 characters.";
@@ -241,10 +349,10 @@ export default function DashboardPage() {
 
     if (!form.gender) return "Please select a gender.";
 
-    const headlineError = validateHeadline(form.headline);
-    if (headlineError) {
-      setHeadlineError(headlineError);
-      return headlineError;
+    const headlineValidation = validateHeadline(form.headline);
+    if (headlineValidation) {
+      setHeadlineError(headlineValidation);
+      return headlineValidation;
     }
     // Required from here on: this is the profile-completion/edit flow, not
     // sign-up. The field is the one line other students read on the profile.
@@ -305,6 +413,7 @@ export default function DashboardPage() {
     setEditing(false);
     setSaving(false);
     setSaveSuccess(true);
+    setActiveTab("overview");
   }
 
   function startEdit() {
@@ -314,6 +423,7 @@ export default function DashboardPage() {
     setSaveError(null);
     setSaveSuccess(false);
     setEditing(true);
+    setActiveTab("overview");
   }
 
   function cancelEdit() {
@@ -371,667 +481,672 @@ export default function DashboardPage() {
     setProfile((current) => (current ? { ...current, avatarUrl: url } : current));
   }
 
-  async function handleSignOut() {
-    await signOut();
-    navigate("/", { replace: true });
-  }
-
   const selectedCollege = useMemo(
     () => colleges.find((c) => c.id === (profile?.collegeId || form.collegeId)) || null,
-    [colleges, profile, form.collegeId]
+    [colleges, profile?.collegeId, form.collegeId]
   );
+
+  const teamByCompetition = useMemo(() => {
+    const map: Record<string, CompetitionTeamRecord> = {};
+    for (const team of myTeams) {
+      if (!map[team.competitionId]) map[team.competitionId] = team;
+    }
+    return map;
+  }, [myTeams]);
+
+  const completion = useMemo(
+    () => profileCompletion(profile, Boolean(selectedCollege)),
+    [profile, selectedCollege]
+  );
+
+  const steps = useMemo(
+    () =>
+      buildDashboardSteps({
+        profile,
+        missingFields: completion.missing,
+        hasPhoto: Boolean(profile?.avatarUrl),
+        entryCount: myRegistrations.length,
+        recordsCount,
+      }),
+    [profile, completion.missing, myRegistrations.length, recordsCount]
+  );
+
+  const strength = useMemo(() => summarizeSteps(steps), [steps]);
+
+  const nextDeadline = useMemo(() => pickNextDeadline(myRegistrations, now), [myRegistrations, now]);
+  const resultsWaiting = useMemo(() => awaitingResult(myRegistrations, now), [myRegistrations, now]);
+
+  const pendingSteps = steps.filter((step) => !step.done);
+
+  const entriesCount = myRegistrations.length + applications.length;
+  const tabs: DashboardTab[] = [
+    { id: "overview", label: "Overview" },
+    { id: "entries", label: "Entries", count: entriesCount },
+    { id: "saved", label: "Saved", count: savedIds.length },
+    { id: "results", label: "Results", count: resultsWaiting.length },
+  ];
+
+  function handleStepAction(action: DashboardStep["action"]) {
+    if (action === "edit") {
+      startEdit();
+      return;
+    }
+    if (action === "records") {
+      navigate(user ? `/circle/${user.id}` : "/circle");
+      return;
+    }
+    navigate("/field");
+  }
+
+  function removeSaved(id: string) {
+    setSavedItems((current) => current.filter((item) => item.id !== id));
+    toggleSaved(id);
+  }
 
   // Auth still resolving, or we're about to redirect a logged-out visitor.
   if (authLoading || !user) {
     return (
       <PageShell title="Dashboard | JAVLIN" backgroundPreset="explore">
-        <div className="container-px py-10 text-center text-sm font-semibold text-ink-500 animate-pulse">
-          Loading your dashboard…
+        <div className="dash">
+          <div className="dash__inner">
+            <div className="dash-boot" role="status" aria-live="polite">
+              <span className="dash-boot__spinner" aria-hidden="true" />
+              Loading your dashboard…
+            </div>
+          </div>
         </div>
       </PageShell>
     );
   }
 
-  return (
-    <PageShell
-      title="Dashboard | JAVLIN"
-      description="Manage your JAVLIN student profile."
-      backgroundPreset="explore"
-    >
-      <div className="container-px py-10 sm:py-14">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between pb-6 border-b border-surface-border">
-          <div>
-            <p className="eyebrow">STUDENT DASHBOARD</p>
-            <h1 className="page-title mt-2">
-              {profile ? `Hey, ${profile.fullName.split(" ")[0]}.` : "Let's finish setting up."}
-            </h1>
-            <p className="mt-2 text-xs font-semibold text-ink-500 font-mono">
-              Signed in as: {user.email}
-            </p>
-          </div>
-          <button
-            className="btn-ghost self-start text-xs font-bold text-ink-600 hover:text-brand-red-ink"
-            onClick={handleSignOut}
-          >
-            <Icon name="logout" className="h-4 w-4" /> Sign out
-          </button>
-        </div>
+  const displayName = profile?.fullName?.trim().split(/\s+/)[0] || "there";
+  const headlineSub = profile
+    ? [selectedCollege?.name, profile.course].filter(Boolean).join(" · ")
+    : "A few details left to finish setting up your JAVLIN profile.";
 
-        <div className="mt-8 max-w-2xl">
-          {dataLoading ? (
-            <div className="card p-8 text-center text-sm font-semibold text-ink-500 animate-pulse">
-              Loading your profile…
+  const deadlineCountdown = nextDeadline ? formatDeadlineCountdown(nextDeadline.instant, now) : null;
+
+  const circleSignal =
+    connectionSummary && connectionSummary.incomingPending > 0
+      ? {
+          k: "Circle",
+          v: `${connectionSummary.incomingPending} ${connectionSummary.incomingPending === 1 ? "request" : "requests"} waiting`,
+          m: "Answer from your Circle page",
+          tone: "blue" as const,
+          href: "/circle/connections",
+        }
+      : unreadNotifications > 0
+        ? {
+            k: "Notifications",
+            v: `${unreadNotifications} unread ${unreadNotifications === 1 ? "update" : "updates"}`,
+            m: "Open the bell to catch up",
+            tone: "grey" as const,
+            href: "/notifications",
+          }
+        : {
+            k: "Circle",
+            v: connectionSummary ? `${connectionSummary.connections} ${connectionSummary.connections === 1 ? "connection" : "connections"}` : "Meet students on CIRCLE",
+            m: connectionSummary ? "Grow your circle this week" : "Connect with students who share your goals",
+            tone: "grey" as const,
+            href: "/circle",
+          };
+
+  return (
+    <PageShell title="Dashboard | JAVLIN" backgroundPreset="explore">
+      <div className="dash">
+        <div className="dash__inner">
+          {dataLoading && !profile && !loadError ? (
+            <div className="dash-boot" role="status" aria-live="polite">
+              <span className="dash-boot__spinner" aria-hidden="true" />
+              Loading your dashboard…
             </div>
           ) : loadError ? (
-            <div className="card p-6 border border-brand-red/20 bg-brand-red-soft">
-              <p className="text-sm font-bold text-brand-red-ink">{loadError}</p>
-              <button className="btn-secondary mt-4" onClick={loadData}>
-                Try again
-              </button>
+            <div className="dash-card">
+              <DashboardError message={loadError} onRetry={loadData} />
             </div>
-          ) : editing ? (
-            <form onSubmit={save} className="card p-6 sm:p-8">
-              <h2 className="text-lg font-extrabold text-ink-900">
-                {profile ? "Edit your profile" : "Complete your profile"}
-              </h2>
-              {!profile && (
-                <p className="mt-1 text-sm text-ink-500">
-                  Your account is ready — just a few details left before you can use the hub.
-                </p>
-              )}
-              {profile && !normalizeHeadline(profile.headline) && (
-                <p className="mt-3 rounded-xl border border-brand-blue/20 bg-brand-blue-soft px-3 py-2 text-xs font-bold text-brand-blue">
-                  One thing left: add a headline below. It is the short line other students read on your CIRCLE profile.
-                </p>
-              )}
-
-              <div className="mt-5 grid gap-4">
-                <div>
-                  <label className="field-label" htmlFor="dash-full-name">Full Name</label>
-                  <input
-                    id="dash-full-name"
-                    type="text"
-                    required
-                    disabled={saving}
-                    value={form.fullName}
-                    onChange={(e) => setForm({ ...form, fullName: e.target.value })}
-                    className="field-input disabled:opacity-60 disabled:cursor-not-allowed"
-                    placeholder="e.g. Ananya Sharma"
-                  />
+          ) : !profile ? (
+            <ProfileEditor
+              profile={null}
+              form={form}
+              setForm={setForm}
+              setHeadlineError={setHeadlineError}
+              colleges={colleges}
+              graduationYearOptions={graduationYearOptions}
+              saving={saving}
+              saveError={saveError}
+              headlineError={headlineError}
+              onSubmit={save}
+              onCancel={cancelEdit}
+            />
+          ) : (
+            <>
+              <header className="dash-head">
+                <div className="dash-head__copy">
+                  <p className="dash-eyebrow">Your dashboard</p>
+                  <h1 className="dash-title">Hey, {displayName}.</h1>
+                  <p className="dash-sub">Everything you entered, in one tight column. {headlineSub}</p>
                 </div>
-
-                <CollegeSearch
-                  id="dash-college"
-                  label="College"
-                  colleges={colleges}
-                  value={form.collegeId}
-                  onChange={(id) => setForm({ ...form, collegeId: id })}
-                  disabled={saving}
-                />
-
-                <div>
-                  <label className="field-label" htmlFor="dash-course">Course</label>
-                  <input
-                    id="dash-course"
-                    type="text"
-                    required
-                    disabled={saving}
-                    value={form.course}
-                    onChange={(e) => setForm({ ...form, course: e.target.value })}
-                    className="field-input disabled:opacity-60 disabled:cursor-not-allowed"
-                    placeholder="e.g. BSc (Hons) Physics"
-                  />
+                <div className="dash-head__actions">
+                  <button type="button" className="dash-btn dash-btn--secondary" onClick={startEdit}>
+                    Edit profile
+                  </button>
+                  <Link href={`/circle/${profile.userId}`} className="dash-btn dash-btn--primary">
+                    View profile
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M7 17 17 7M8 7h9v9" />
+                    </svg>
+                  </Link>
                 </div>
+              </header>
 
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="field-label" htmlFor="dash-year">Year of Study</label>
-                    <select
-                      id="dash-year"
-                      required
-                      disabled={saving}
-                      value={form.yearOfStudy}
-                      onChange={(e) => setForm({ ...form, yearOfStudy: e.target.value })}
-                      className="field-input disabled:opacity-60 disabled:cursor-not-allowed"
-                    >
-                      <option value="" disabled>Select year</option>
-                      {[1, 2, 3, 4, 5, 6].map((y) => (
-                        <option key={y} value={y}>{yearLabel(y)}</option>
-                      ))}
-                    </select>
-                  </div>
-                  <div>
-                    <label className="field-label" htmlFor="dash-graduation-year">Graduation Year / Post-Graduation Year</label>
-                    <select
-                      id="dash-graduation-year"
-                      required
-                      disabled={saving}
-                      value={form.graduationYear}
-                      onChange={(e) => setForm({ ...form, graduationYear: e.target.value })}
-                      className="field-input disabled:opacity-60 disabled:cursor-not-allowed"
-                    >
-                      <option value="" disabled>Select year</option>
-                      {graduationYearOptions.map((y) => (
-                        <option key={y} value={y}>{y}</option>
-                      ))}
-                    </select>
-                  </div>
-                </div>
+              <DashboardTabs tabs={tabs} active={activeTab} onChange={setActiveTab} />
 
-                <div>
-                  <label className="field-label" htmlFor="dash-gender">Gender</label>
-                  <select
-                    id="dash-gender"
-                    required
-                    disabled={saving}
-                    value={form.gender}
-                    onChange={(e) => setForm({ ...form, gender: e.target.value })}
-                    className="field-input disabled:opacity-60 disabled:cursor-not-allowed"
-                  >
-                    <option value="" disabled>Select gender</option>
-                    {GENDER_OPTIONS.map((g) => (
-                      <option key={g} value={g}>{g}</option>
-                    ))}
-                  </select>
-                </div>
+              {activeTab === "overview" ? (
+                <div className="dash-panel" role="tabpanel" id="dash-panel-overview" aria-labelledby="dash-tab-overview" key="overview">
+                  {editing ? (
+                    <ProfileEditor
+                      profile={profile}
+                      form={form}
+                      setForm={setForm}
+                      setHeadlineError={setHeadlineError}
+                      colleges={colleges}
+                      graduationYearOptions={graduationYearOptions}
+                      saving={saving}
+                      saveError={saveError}
+                      headlineError={headlineError}
+                      onSubmit={save}
+                      onCancel={cancelEdit}
+                    />
+                  ) : (
+                    <div className="dash-stack">
+                      <section className="dash-card dash-signals" aria-label="What needs your attention">
+                        {nextDeadline && deadlineCountdown ? (
+                          <button type="button" className="dash-signal" onClick={() => setActiveTab("entries")}>
+                            <span className="dash-signal__icon dash-signal__icon--orange" aria-hidden="true">
+                              <Icon name="calendar" className="h-5 w-5" />
+                            </span>
+                            <span className="dash-signal__body">
+                              <span className="dash-signal__k">Next deadline</span>
+                              <span className="dash-signal__v">{nextDeadline.title}</span>
+                              <span className="dash-signal__m">
+                                {deadlineCountdown.text} · {formatShortDate(nextDeadline.instant)}
+                              </span>
+                            </span>
+                          </button>
+                        ) : (
+                          <Link href="/field" className="dash-signal">
+                            <span className="dash-signal__icon dash-signal__icon--orange" aria-hidden="true">
+                              <Icon name="calendar" className="h-5 w-5" />
+                            </span>
+                            <span className="dash-signal__body">
+                              <span className="dash-signal__k">Next deadline</span>
+                              <span className="dash-signal__v">No open deadline right now</span>
+                              <span className="dash-signal__m">Browse competitions on FIELD</span>
+                            </span>
+                          </Link>
+                        )}
 
-                <div>
-                  <div className="flex items-center justify-between">
-                    <label className="field-label" htmlFor="dash-headline">
-                      Headline{" "}
-                      <span aria-hidden="true" className="text-brand-red-ink">*</span>
-                    </label>
-                    <span
-                      className={`text-[11px] font-semibold ${
-                        countHeadlineWords(form.headline) > 60 ? "text-brand-red-ink" : "text-ink-500"
-                      }`}
-                    >
-                      {countHeadlineWords(form.headline)}/60 words
-                    </span>
-                  </div>
-                  <textarea
-                    id="dash-headline"
-                    rows={2}
-                    required
-                    aria-required="true"
-                    aria-invalid={headlineError ? true : undefined}
-                    aria-describedby="dash-headline-help"
-                    maxLength={MAX_HEADLINE_CHARS}
-                    disabled={saving}
-                    value={form.headline}
-                    onChange={(e) => {
-                      setForm({ ...form, headline: e.target.value });
-                      if (headlineError) setHeadlineError(null);
-                    }}
-                    className="field-input min-h-[64px] resize-y disabled:opacity-60 disabled:cursor-not-allowed"
-                    placeholder="A short line shown on your public profile, e.g. BSc Physics student | ML enthusiast"
-                  />
-                  <p id="dash-headline-help" className="mt-1 text-[11px] font-semibold text-ink-500">
-                    Required. A short introduction shown on your public profile — up to 60 words.
-                  </p>
-                  {headlineError && (
-                    <p role="alert" className="mt-1 text-[11px] font-bold text-brand-red-ink">
-                      {headlineError}
-                    </p>
-                  )}
-                </div>
+                        <button type="button" className="dash-signal" onClick={startEdit}>
+                          <span className="dash-signal__icon dash-signal__icon--blue" aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                              <path d="M13 3 5.5 13.5H11L10 21l8-11.5h-5.5z" />
+                            </svg>
+                          </span>
+                          <span className="dash-signal__body">
+                            <span className="dash-signal__k">Profile strength</span>
+                            <span className="dash-signal__v">{strength.percent}% complete</span>
+                            <span className="dash-signal__m">
+                              {pendingSteps.length === 0
+                                ? "Every step is done"
+                                : `${pendingSteps.length} ${pendingSteps.length === 1 ? "step" : "steps"} left — ${pendingSteps[0].label.toLowerCase()}`}
+                            </span>
+                          </span>
+                        </button>
 
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <label className="field-label" htmlFor="dash-instagram">
-                      Instagram <span className="font-medium normal-case text-ink-500">(optional)</span>
-                    </label>
-                    <div className="relative">
-                      <span
-                        aria-hidden="true"
-                        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-ink-500"
-                      >
-                        @
-                      </span>
-                      <input
-                        id="dash-instagram"
-                        type="text"
-                        autoComplete="off"
-                        spellCheck={false}
-                        maxLength={30}
-                        disabled={saving}
-                        value={form.instagramHandle}
-                        onChange={(e) => setForm({ ...form, instagramHandle: e.target.value.replace(/^@+/, "") })}
-                        className="field-input pl-7 disabled:opacity-60 disabled:cursor-not-allowed"
-                        placeholder="neer_singh"
+                        <Link href={circleSignal.href} className="dash-signal">
+                          <span className={`dash-signal__icon dash-signal__icon--${circleSignal.tone}`} aria-hidden="true">
+                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                              <circle cx="9" cy="8.5" r="3.8" />
+                              <path d="M2.2 20.6c0-3.6 2.9-6.2 6.8-6.2s6.8 2.6 6.8 6.2z" />
+                              <circle cx="17.3" cy="9.5" r="2.8" />
+                              <path d="M17.4 14.2c2.7 0 4.6 2 4.6 4.7v1.7h-4.2" />
+                            </svg>
+                          </span>
+                          <span className="dash-signal__body">
+                            <span className="dash-signal__k">{circleSignal.k}</span>
+                            <span className="dash-signal__v">{circleSignal.v}</span>
+                            <span className="dash-signal__m">{circleSignal.m}</span>
+                          </span>
+                        </Link>
+                      </section>
+
+                      <div className="dash-cols">
+                        <section className="dash-card" aria-labelledby="dash-entries-title">
+                          <div className="dash-card__head">
+                            <div>
+                              <h2 id="dash-entries-title">Competitions you entered</h2>
+                              <p>Title, status and the deadline that matters — no posters.</p>
+                            </div>
+                            {myRegistrations.length > 0 && !registrationsError ? (
+                              <button type="button" className="dash-link" onClick={() => setActiveTab("entries")}>
+                                All {myRegistrations.length} entries
+                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                  <path d="M5 12h14M13 6l6 6-6 6" />
+                                </svg>
+                              </button>
+                            ) : null}
+                          </div>
+                          {dataLoading ? (
+                            <PreviewSkeletons />
+                          ) : registrationsError ? (
+                            <DashboardError message={registrationsError} onRetry={loadData} />
+                          ) : myRegistrations.length === 0 ? (
+                            <EmptyBox
+                              icon="trophy"
+                              title="No competitions entered yet"
+                              copy="Register for a competition on FIELD and a compact status tile appears here."
+                              ctaHref="/field"
+                              ctaLabel="Browse competitions"
+                            />
+                          ) : (
+                            <>
+                              <div className="dash-tiles">
+                                {myRegistrations.slice(0, 3).map((reg) => (
+                                  <CompetitionPreview
+                                    key={reg.registrationId}
+                                    registration={reg}
+                                    now={now}
+                                    teamSize={teamByCompetition[reg.competitionId]?.memberCount}
+                                  />
+                                ))}
+                              </div>
+                              {myRegistrations.length > 3 ? (
+                                <p className="dash-more">
+                                  + {myRegistrations.length - 3} more in Entries
+                                </p>
+                              ) : null}
+                            </>
+                          )}
+                        </section>
+
+                        <div className="dash-stack">
+                          <ProfileStrength steps={steps} onAction={handleStepAction} />
+
+                          <section className="dash-card" aria-labelledby="dash-teams-title">
+                            <div className="dash-card__head">
+                              <h2 id="dash-teams-title">Your teams</h2>
+                              {myTeams.length > 0 ? (
+                                <Link href="/crew" className="dash-link">Crew</Link>
+                              ) : null}
+                            </div>
+                            {dataLoading ? (
+                              <div className="dash-skeleton" aria-busy="true" aria-label="Loading teams">
+                                <div className="dash-row">
+                                  <div className="dash-skel" style={{ width: 36, height: 36, borderRadius: 8 }} />
+                                  <div className="dash-row__main">
+                                    <div className="dash-skel" style={{ width: "60%", height: 13 }} />
+                                    <div className="dash-skel" style={{ width: "40%", height: 11, marginTop: 6 }} />
+                                  </div>
+                                </div>
+                              </div>
+                            ) : myTeams.length === 0 ? (
+                              <p className="dash-inline-empty">
+                                No teams yet. Find classmates on <Link href="/crew" className="dash-link dash-link--inline">CREW</Link> or start one on a competition page.
+                              </p>
+                            ) : (
+                              <div className="dash-rows">
+                                {myTeams.slice(0, 2).map((team) => (
+                                  <Link key={team.id} href={`/teams/${team.id}`} className="dash-row dash-row--link">
+                                    <span className={`dash-mono dash-mono--${monogramTone(team.name)}`} aria-hidden="true">
+                                      {monogramFor(team.name)}
+                                    </span>
+                                    <span className="dash-row__main">
+                                      <b>{team.name}</b>
+                                      <span>
+                                        {team.competitionTitle || "Competition"} · {team.memberCount} {team.memberCount === 1 ? "member" : "members"}
+                                      </span>
+                                    </span>
+                                    <span className={`dash-pill ${team.status === "active" ? "dash-pill--live" : "dash-pill--neutral"}`}>
+                                      {team.status === "active" ? "Active" : team.status === "closed" ? "Closed" : "Disbanded"}
+                                    </span>
+                                  </Link>
+                                ))}
+                              </div>
+                            )}
+                          </section>
+                        </div>
+                      </div>
+
+                      <div className="dash-cols2">
+                        <section className="dash-card" aria-labelledby="dash-apps-title">
+                          <div className="dash-card__head">
+                            <div>
+                              <h2 id="dash-apps-title">Internship applications</h2>
+                              <p>Where each application stands right now.</p>
+                            </div>
+                            {applications.length > 0 ? (
+                              <Link href="/applications" className="dash-link">All {applications.length}</Link>
+                            ) : null}
+                          </div>
+                          {applicationsLoading ? (
+                            <div className="dash-skeleton" aria-busy="true" aria-label="Loading applications">
+                              {[0, 1].map((n) => (
+                                <div key={n} className="dash-row">
+                                  <div className="dash-skel" style={{ width: 36, height: 36, borderRadius: 8 }} />
+                                  <div className="dash-row__main">
+                                    <div className="dash-skel" style={{ width: "64%", height: 13 }} />
+                                    <div className="dash-skel" style={{ width: "44%", height: 11, marginTop: 6 }} />
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          ) : applicationsError ? (
+                            <p className="dash-inline-empty">
+                              Applications aren't available right now. <button type="button" className="dash-link dash-link--inline" onClick={loadData}>Retry</button>
+                            </p>
+                          ) : applications.length === 0 ? (
+                            <EmptyBox
+                              icon="briefcase"
+                              title="No applications yet"
+                              copy="Apply to an internship and its status shows up here as it moves."
+                              ctaHref="/opportunities/internships"
+                              ctaLabel="Browse internships"
+                            />
+                          ) : (
+                            <div className="dash-rows">
+                              {applications.slice(0, 3).map((app) => {
+                                const badge = applicationPill(app.status);
+                                return (
+                                  <Link key={app.id} href="/applications" className="dash-row dash-row--link">
+                                    <span className={`dash-mono dash-mono--${monogramTone(app.organization || app.internshipTitle)}`} aria-hidden="true">
+                                      {monogramFor(app.organization || app.internshipTitle)}
+                                    </span>
+                                    <span className="dash-row__main">
+                                      <b>{app.internshipTitle}</b>
+                                      <span>{app.organization || "Organisation not listed"} · {submittedLabel(app.submittedAt)}</span>
+                                    </span>
+                                    <span className={`dash-pill dash-pill--${badge.pill}`}>{badge.label}</span>
+                                  </Link>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </section>
+
+                        <section className="dash-card" aria-labelledby="dash-social-title">
+                          <div className="dash-card__head">
+                            <div>
+                              <h2 id="dash-social-title">Circle &amp; records</h2>
+                              <p>Who you know and what you've earned.</p>
+                            </div>
+                            <Link href="/circle" className="dash-link">Open Circle</Link>
+                          </div>
+                          <div className="dash-stat-grid">
+                            <div className="dash-stat">
+                              <b>{connectionSummary ? connectionSummary.connections : "—"}</b>
+                              <span>Connections</span>
+                              <em>
+                                {connectionSummary
+                                  ? connectionSummary.incomingPending > 0
+                                    ? `${connectionSummary.incomingPending} request${connectionSummary.incomingPending === 1 ? "" : "s"} waiting`
+                                    : "No pending requests"
+                                  : "Unavailable right now"}
+                              </em>
+                            </div>
+                            <div className="dash-stat">
+                              <b>{recordsCount === null ? "—" : recordsCount}</b>
+                              <span>Student records</span>
+                              <em>
+                                {recordsError ? "Couldn't load records" : recordsCount && recordsCount > 0 ? "Showing on your profile" : "Add your first achievement"}
+                              </em>
+                            </div>
+                          </div>
+                          <div className="dash-social-actions">
+                            <Link href={user ? `/circle/${user.id}` : "/circle"} className="dash-btn dash-btn--secondary dash-btn--sm">
+                              {recordsError ? "Retry on profile" : recordsCount === 0 ? "Add a record" : "Open my profile"}
+                            </Link>
+                            {connectionSummary && connectionSummary.incomingPending > 0 ? (
+                              <Link href="/circle/connections" className="dash-btn dash-btn--orange dash-btn--sm">
+                                Review the {connectionSummary.incomingPending === 1 ? "request" : `${connectionSummary.incomingPending} requests`}
+                              </Link>
+                            ) : null}
+                          </div>
+                        </section>
+                      </div>
+
+                      <ProfileSummary
+                        profile={profile}
+                        selectedCollege={selectedCollege}
+                        email={user.email}
+                        saveSuccess={saveSuccess}
+                        avatarPreview={avatarPreview}
+                        avatarSaving={avatarSaving}
+                        avatarError={avatarError}
+                        visibilitySaving={visibilitySaving}
+                        visibilityError={visibilityError}
+                        onAvatarChange={handleAvatarChange}
+                        onToggleVisibility={toggleVisibility}
+                        onEdit={startEdit}
                       />
                     </div>
-                    <p className="mt-1 text-[11px] font-semibold text-ink-500">
-                      Username only — this appears on your public profile.
-                    </p>
-                  </div>
-
-                  <div>
-                    <label className="field-label" htmlFor="dash-phone">
-                      Phone <span className="font-medium normal-case text-ink-500">(optional)</span>
-                    </label>
-                    <input
-                      id="dash-phone"
-                      type="tel"
-                      autoComplete="tel"
-                      inputMode="tel"
-                      maxLength={20}
-                      disabled={saving}
-                      value={form.phone}
-                      onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                      className="field-input disabled:opacity-60 disabled:cursor-not-allowed"
-                      placeholder="+91 98765 43210"
-                    />
-                    <p className="mt-1 text-[11px] font-semibold text-ink-500">
-                      Never verified and never public — only the captain of a team you belong to can see it.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="mt-6 flex gap-2">
-                <button type="submit" disabled={saving} className="btn-primary disabled:opacity-60">
-                  {saving ? (
-                    <>
-                      <Icon name="loader" className="h-4 w-4 animate-spin" /> Saving…
-                    </>
-                  ) : (
-                    <>
-                      <Icon name="check" className="h-4 w-4" /> {profile ? "Save changes" : "Save and continue"}
-                    </>
                   )}
-                </button>
-                {profile && (
-                  <button type="button" onClick={cancelEdit} disabled={saving} className="btn-ghost">
-                    Cancel
-                  </button>
-                )}
-              </div>
+                </div>
+              ) : null}
 
-              {saveError && (
-                <div role="alert" className="mt-4 rounded-xl border border-brand-red/20 bg-brand-red-soft p-3 text-xs font-bold text-brand-red-ink">
-                  {saveError}
-                </div>
-              )}
-            </form>
-          ) : profile ? (
-            <div className="card p-6 sm:p-8">
-              <div className="flex items-center justify-between gap-3">
-                <h2 className="text-lg font-extrabold text-ink-900">Your profile</h2>
-                <button className="btn-secondary px-4 py-2 text-xs" onClick={startEdit}>
-                  Edit Profile
-                </button>
-              </div>
+              {activeTab === "entries" ? (
+                <div className="dash-panel" role="tabpanel" id="dash-panel-entries" aria-labelledby="dash-tab-entries" key="entries">
+                  <div className="dash-stack">
+                    <section className="dash-card" aria-labelledby="dash-all-entries-title">
+                      <div className="dash-card__head">
+                        <div>
+                          <h2 id="dash-all-entries-title">Competition entries</h2>
+                          <p>Every competition registration on your account, newest first.</p>
+                        </div>
+                        <Link href="/field" className="dash-link">Browse FIELD</Link>
+                      </div>
+                      {dataLoading ? (
+                        <div className="dash-skeleton" aria-busy="true" aria-label="Loading entries">
+                          {[0, 1].map((n) => (
+                            <div key={n} className="dash-row">
+                              <div className="dash-skel" style={{ width: 36, height: 36, borderRadius: 8 }} />
+                              <div className="dash-row__main">
+                                <div className="dash-skel" style={{ width: "60%", height: 13 }} />
+                                <div className="dash-skel" style={{ width: "40%", height: 11, marginTop: 6 }} />
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : registrationsError ? (
+                        <DashboardError message={registrationsError} onRetry={loadData} />
+                      ) : myRegistrations.length === 0 ? (
+                        <EmptyBox
+                          icon="trophy"
+                          title="No competition entries yet"
+                          copy="Register for a competition on FIELD and it appears in this list."
+                          ctaHref="/field"
+                          ctaLabel="Browse competitions"
+                        />
+                      ) : (
+                        <div className="dash-rows">
+                          {myRegistrations.map((reg) => {
+                            const instant = deadlineInstant(reg.deadlineAt, reg.deadline);
+                            const countdown = formatDeadlineCountdown(instant, now);
+                            const status = registrationStatus(countdown.tone);
+                            const team = teamByCompetition[reg.competitionId];
+                            return (
+                              <Link key={reg.registrationId} href={`/opportunities/${reg.competitionId}`} className="dash-row dash-row--link">
+                                <span className={`dash-mono dash-mono--${monogramTone(reg.title)}`} aria-hidden="true">
+                                  {monogramFor(reg.title)}
+                                </span>
+                                <span className="dash-row__main">
+                                  <b>{reg.title || "Competition"}</b>
+                                  <span>
+                                    {reg.organization || "Organisation not listed"} · {reg.registrationType === "team"
+                                      ? team ? `Team ${team.name}` : "Team entry"
+                                      : "Solo entry"} · {countdown.text}
+                                  </span>
+                                </span>
+                                <span className={`dash-pill dash-pill--${status.pill}`}>{status.label}</span>
+                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-ink-500" aria-hidden="true">
+                                  <path d="m9 6 6 6-6 6" />
+                                </svg>
+                              </Link>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </section>
 
-              {saveSuccess && (
-                <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-xs font-bold text-emerald-700">
-                  Your profile has been updated.
-                </div>
-              )}
-
-              <dl className="mt-6 grid gap-5 sm:grid-cols-2">
-                <div>
-                  <dt className="field-label">Full Name</dt>
-                  <dd className="mt-1 text-sm font-semibold text-ink-900">{profile.fullName}</dd>
-                </div>
-                <div>
-                  <dt className="field-label">College</dt>
-                  <dd className="mt-1 text-sm font-semibold text-ink-900">
-                    {selectedCollege ? `${selectedCollege.name}${selectedCollege.campus ? ` (${selectedCollege.campus})` : ""}` : "—"}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="field-label">Course</dt>
-                  <dd className="mt-1 text-sm font-semibold text-ink-900">{profile.course}</dd>
-                </div>
-                <div>
-                  <dt className="field-label">Year of Study</dt>
-                  <dd className="mt-1 text-sm font-semibold text-ink-900">{yearLabel(profile.yearOfStudy)}</dd>
-                </div>
-                <div>
-                  <dt className="field-label">Graduation Year / Post-Graduation Year</dt>
-                  <dd className="mt-1 text-sm font-semibold text-ink-900">{profile.graduationYear}</dd>
-                </div>
-                <div>
-                  <dt className="field-label">Gender</dt>
-                  <dd className="mt-1 text-sm font-semibold text-ink-900">{profile.gender}</dd>
-                </div>
-                {profile.headline ? (
-                  <div className="sm:col-span-2">
-                    <dt className="field-label">Headline</dt>
-                    <dd className="mt-1 text-sm font-semibold text-ink-900">{profile.headline}</dd>
-                  </div>
-                ) : (
-                  <div className="sm:col-span-2">
-                    <dt className="field-label">Headline</dt>
-                    <dd className="mt-1 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-brand-blue/20 bg-brand-blue-soft px-3 py-2">
-                      <span className="text-xs font-semibold text-brand-blue">
-                        Your profile needs a headline — it is the one line others see on CIRCLE.
-                      </span>
-                      <button type="button" onClick={startEdit} className="text-xs font-extrabold uppercase tracking-wider text-brand-blue hover:underline">
-                        Add headline
-                      </button>
-                    </dd>
-                  </div>
-                )}
-                <div>
-                  <dt className="field-label">Instagram</dt>
-                  <dd className="mt-1 text-sm font-semibold text-ink-900">
-                    {profile.instagramHandle ? (
-                      <a
-                        href={instagramProfileUrl(profile.instagramHandle) ?? "#"}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 text-brand-blue hover:text-brand-blue-dark"
-                      >
-                        @{profile.instagramHandle}
-                        <Icon name="external" className="h-3.5 w-3.5" />
-                      </a>
-                    ) : (
-                      "Not added"
-                    )}
-                  </dd>
-                </div>
-                <div>
-                  <dt className="field-label">Phone</dt>
-                  <dd className="mt-1 text-sm font-semibold text-ink-900">
-                    {profile.phone || "Not added"}
-                    <span className="mt-0.5 block meta">
-                      Visible only to you and students on a team with you.
-                    </span>
-                  </dd>
-                </div>
-              </dl>
-
-              <p className="mt-6 text-xs text-ink-500">
-                Email: <span className="font-semibold text-ink-500">{user.email}</span> · Account can't be reassigned to another user.
-              </p>
-            </div>
-          ) : null}
-        </div>
-
-        {/* PROFILE PHOTO & VISIBILITY — owner-controlled, separate from the form */}
-        {!dataLoading && !loadError && profile && (
-          <div className="mt-6 max-w-2xl">
-            <div className="card p-6 sm:p-8">
-              <h2 className="text-lg font-extrabold text-ink-900">Profile photo &amp; visibility</h2>
-              <p className="mt-1 text-sm text-ink-500">
-                How you appear in CIRCLE and on your public profile link.
-              </p>
-
-              <div className="mt-5 flex flex-col gap-4 sm:flex-row sm:items-center">
-                {avatarPreview ? (
-                  <img
-                    src={avatarPreview}
-                    alt="Your photo, preview"
-                    className="h-16 w-16 shrink-0 rounded-full object-cover ring-2 ring-white"
-                  />
-                ) : (
-                  <StudentAvatar
-                    src={profile.avatarUrl}
-                    name={profile.fullName}
-                    className="h-16 w-16 text-xl ring-2 ring-white"
-                  />
-                )}
-                <div className="min-w-0 flex-1">
-                  <label className="field-label" htmlFor="dash-avatar">Profile photo</label>
-                  <input
-                    id="dash-avatar"
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    disabled={avatarSaving}
-                    onChange={handleAvatarChange}
-                    className="mt-2 block w-full text-xs font-semibold text-ink-500 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-blue-soft file:px-3 file:py-2 file:text-xs file:font-bold file:text-brand-blue-dark disabled:opacity-60"
-                  />
-                  <p className="mt-1 text-[11px] leading-relaxed text-ink-500">
-                    {avatarSaving
-                      ? "Uploading…"
-                      : profile.avatarUrl
-                        ? "Your photo is live on CIRCLE cards. Square photos crop best."
-                        : "No photo yet — your cards show your initials."}
-                  </p>
-                </div>
-              </div>
-
-              {avatarError && (
-                <div role="alert" className="mt-4 rounded-xl border border-brand-red/20 bg-brand-red-soft p-3 text-xs font-bold text-brand-red-ink">
-                  {avatarError}
-                </div>
-              )}
-
-              <div className="mt-6 border-t border-surface-border pt-5">
-                <div className="flex items-start justify-between gap-4">
-                  <div className="min-w-0">
-                    <p className="text-sm font-bold text-ink-900">Public profile</p>
-                    <p className="mt-1 max-w-md text-xs leading-relaxed text-ink-500">
-                      Off keeps your profile to signed-in JAVLIN students. On lets anyone with your profile link
-                      see your name, college, course, level and the records you mark public.
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    role="switch"
-                    aria-checked={profile.isPublic}
-                    aria-label="Public profile"
-                    onClick={toggleVisibility}
-                    disabled={visibilitySaving}
-                    className={`inline-flex h-7 w-12 shrink-0 items-center rounded-full p-0.5 transition-colors disabled:opacity-60 ${
-                      profile.isPublic ? "bg-brand-blue" : "bg-surface-border"
-                    }`}
-                  >
-                    <span
-                      className={`h-6 w-6 rounded-full bg-white shadow-soft transition-transform duration-200 ${
-                        profile.isPublic ? "translate-x-5" : "translate-x-0"
-                      }`}
-                    />
-                  </button>
-                </div>
-
-                <p className="mt-3 text-[11px] font-bold" role="status" aria-live="polite">
-                  {visibilityError ? (
-                    <span className="text-brand-red-ink">{visibilityError}</span>
-                  ) : visibilitySaving ? (
-                    <span className="inline-flex items-center gap-1.5 text-ink-500">
-                      <Icon name="loader" className="h-3.5 w-3.5 animate-spin" /> Updating…
-                    </span>
-                  ) : (
-                    <span className="text-ink-500">
-                      {profile.isPublic ? "Visible to anyone with your link." : "Hidden from visitors."}
-                    </span>
-                  )}
-                </p>
-
-                <Link href={`/circle/${profile.userId}`} className="btn-outline-blue mt-4 min-h-[44px] text-xs">
-                  <Icon name="external" className="h-4 w-4" /> View my CIRCLE profile
-                </Link>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* MY COMPETITIONS — real submitted registrations (migration 013) */}
-        <div className="mt-10 max-w-2xl">
-          <h2 className="text-lg font-extrabold text-ink-900">My Competitions</h2>
-          <p className="mt-1 text-sm text-ink-500">Competitions you have registered for.</p>
-
-          {dataLoading ? (
-            <div className="mt-4 card p-6 text-sm text-ink-500 animate-pulse">Loading your registrations…</div>
-          ) : registrationsError ? (
-            <div className="mt-4 card p-6 text-sm text-ink-500">
-              Competition registrations aren&apos;t available on this deployment yet.
-            </div>
-          ) : myRegistrations.length === 0 ? (
-            <div className="mt-4 card p-6 text-center border-dashed">
-              <p className="text-sm font-semibold text-ink-500">You haven&apos;t registered for a competition yet.</p>
-              <Link href="/field" className="btn-secondary mt-4 inline-flex text-sm">
-                Browse competitions on FIELD
-              </Link>
-            </div>
-          ) : (
-            <div className="mt-4 space-y-3">
-              {myRegistrations.map((reg) => {
-                const instant = deadlineInstant(reg.deadlineAt, reg.deadline);
-                const countdown = formatDeadlineCountdown(instant, now);
-                return (
-                  <Link
-                    key={reg.registrationId}
-                    href={`/opportunities/${reg.competitionId}`}
-                    className="card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between hover:shadow-lift hover:-translate-y-0.5 transition-all duration-200 block"
-                  >
-                    <div className="min-w-0">
-                      <h3 className="card-title truncate text-ink-900">
-                        {reg.title || "Competition"}
-                      </h3>
-                      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-500">
-                        {reg.organization && (
-                          <span className="max-w-[16rem] truncate">{reg.organization}</span>
+                    <div className="dash-cols2">
+                      <section className="dash-card" aria-labelledby="dash-teams-tab-title">
+                        <div className="dash-card__head">
+                          <div>
+                            <h2 id="dash-teams-tab-title">Teams</h2>
+                            <p>Teams you belong to, with member counts.</p>
+                          </div>
+                          <Link href="/crew" className="dash-link">CREW</Link>
+                        </div>
+                        {myTeams.length === 0 ? (
+                          <p className="dash-inline-empty">
+                            No teams yet. Find classmates on <Link href="/crew" className="dash-link dash-link--inline">CREW</Link>.
+                          </p>
+                        ) : (
+                          <div className="dash-rows">
+                            {myTeams.map((team) => (
+                              <Link key={team.id} href={`/teams/${team.id}`} className="dash-row dash-row--link">
+                                <span className={`dash-mono dash-mono--${monogramTone(team.name)}`} aria-hidden="true">
+                                  {monogramFor(team.name)}
+                                </span>
+                                <span className="dash-row__main">
+                                  <b>{team.name}</b>
+                                  <span>{team.competitionTitle || "Competition"} · {team.memberCount} {team.memberCount === 1 ? "member" : "members"}</span>
+                                </span>
+                                <span className={`dash-pill ${team.status === "active" ? "dash-pill--live" : "dash-pill--neutral"}`}>
+                                  {team.status === "active" ? "Active" : team.status === "closed" ? "Closed" : "Disbanded"}
+                                </span>
+                              </Link>
+                            ))}
+                          </div>
                         )}
-                        <span className={`rounded-full px-2 py-0.5 font-bold ${DEADLINE_TONE_CLASS[countdown.tone]}`}>
-                          {countdown.text}
-                        </span>
-                        <span className="rounded-full bg-surface-soft px-2 py-0.5 font-bold text-ink-600">
-                          {reg.registrationType === "team" ? "Team entry" : "Solo entry"}
-                        </span>
+                      </section>
+
+                      <section className="dash-card" aria-labelledby="dash-apps-tab-title">
+                        <div className="dash-card__head">
+                          <div>
+                            <h2 id="dash-apps-tab-title">Internship applications</h2>
+                            <p>Submitted, under review, shortlisted and more.</p>
+                          </div>
+                          <Link href="/applications" className="dash-link">Open applications</Link>
+                        </div>
+                        {applicationsLoading ? (
+                          <div className="dash-skeleton" aria-busy="true" aria-label="Loading applications">
+                            <div className="dash-row">
+                              <div className="dash-skel" style={{ width: 36, height: 36, borderRadius: 8 }} />
+                              <div className="dash-row__main">
+                                <div className="dash-skel" style={{ width: "60%", height: 13 }} />
+                                <div className="dash-skel" style={{ width: "40%", height: 11, marginTop: 6 }} />
+                              </div>
+                            </div>
+                          </div>
+                        ) : applicationsError ? (
+                          <p className="dash-inline-empty">
+                            Applications aren't available right now. <button type="button" className="dash-link dash-link--inline" onClick={loadData}>Retry</button>
+                          </p>
+                        ) : applications.length === 0 ? (
+                          <EmptyBox
+                            icon="briefcase"
+                            title="No applications yet"
+                            copy="Apply to an internship and its status shows up here."
+                            ctaHref="/opportunities/internships"
+                            ctaLabel="Browse internships"
+                          />
+                        ) : (
+                          <div className="dash-rows">
+                            {applications.map((app) => {
+                              const badge = applicationPill(app.status);
+                              return (
+                                <Link key={app.id} href="/applications" className="dash-row dash-row--link">
+                                  <span className={`dash-mono dash-mono--${monogramTone(app.organization || app.internshipTitle)}`} aria-hidden="true">
+                                    {monogramFor(app.organization || app.internshipTitle)}
+                                  </span>
+                                  <span className="dash-row__main">
+                                    <b>{app.internshipTitle}</b>
+                                    <span>{app.organization || "Organisation not listed"} · {submittedLabel(app.submittedAt)}</span>
+                                  </span>
+                                  <span className={`dash-pill dash-pill--${badge.pill}`}>{badge.label}</span>
+                                </Link>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </section>
+                    </div>
+                  </div>
+                </div>
+              ) : null}
+
+              {activeTab === "saved" ? (
+                <div className="dash-panel" role="tabpanel" id="dash-panel-saved" aria-labelledby="dash-tab-saved" key="saved">
+                  <SavedListingsPanel
+                    items={savedItems}
+                    loading={savedLoading}
+                    error={savedError}
+                    now={now}
+                    onRetry={() => setSavedRetry((n) => n + 1)}
+                    onRemove={removeSaved}
+                  />
+                </div>
+              ) : null}
+
+              {activeTab === "results" ? (
+                <div className="dash-panel" role="tabpanel" id="dash-panel-results" aria-labelledby="dash-tab-results" key="results">
+                  <section className="dash-card" aria-labelledby="dash-results-title">
+                    <div className="dash-card__head">
+                      <div>
+                        <h2 id="dash-results-title">Results</h2>
+                        <p>Entries whose deadline has closed. Results appear here once an organiser publishes them.</p>
                       </div>
                     </div>
-                    <span className="inline-flex items-center gap-1 text-xs font-bold text-brand-blue shrink-0">
-                      View <Icon name="arrow" className="h-3.5 w-3.5" />
-                    </span>
-                  </Link>
-                );
-              })}
-            </div>
+                    {registrationsError ? (
+                      <DashboardError message={registrationsError} onRetry={loadData} />
+                    ) : resultsWaiting.length === 0 ? (
+                      <EmptyBox
+                        icon="trophy"
+                        title="No results yet"
+                        copy="When a competition you entered closes and publishes its result, it lands here."
+                        ctaHref="/field"
+                        ctaLabel="Browse competitions"
+                      />
+                    ) : (
+                      <div className="dash-rows">
+                        {resultsWaiting.map((reg) => (
+                          <Link key={reg.registrationId} href={`/opportunities/${reg.competitionId}`} className="dash-row dash-row--link">
+                            <span className={`dash-mono dash-mono--${monogramTone(reg.title)}`} aria-hidden="true">
+                              {monogramFor(reg.title)}
+                            </span>
+                            <span className="dash-row__main">
+                              <b>{reg.title || "Competition"}</b>
+                              <span>
+                                {reg.organization || "Organisation not listed"} · closed{" "}
+                                {(() => {
+                                  const instant = deadlineInstant(reg.deadlineAt, reg.deadline);
+                                  return instant ? formatShortDate(instant) : "recently";
+                                })()}
+                              </span>
+                            </span>
+                            <span className="dash-pill dash-pill--review">Awaiting result</span>
+                          </Link>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                </div>
+              ) : null}
+            </>
           )}
         </div>
-
-        {/* MY TEAMS */}
-        <div className="mt-10 max-w-2xl">
-          <h2 className="text-lg font-extrabold text-ink-900">My Teams</h2>
-          <p className="mt-1 text-sm text-ink-500">Teams you&apos;ve created or joined.</p>
-
-          {dataLoading ? (
-            <div className="mt-4 card p-6 text-sm text-ink-500 animate-pulse">Loading teams…</div>
-          ) : myTeams.length === 0 ? (
-            <div className="mt-4 card p-6 text-center border-dashed">
-              <p className="text-sm font-semibold text-ink-500">You haven't joined a competition team yet.</p>
-              <Link href="/crew" className="btn-secondary mt-4 inline-flex text-sm">
-                Find a Crew on CREW
-              </Link>
-            </div>
-          ) : (
-            <div className="mt-4 space-y-3">
-              {myTeams.map((team) => (
-                <Link
-                  key={team.id}
-                  href={`/teams/${team.id}`}
-                  className="card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between hover:shadow-lift hover:-translate-y-0.5 transition-all duration-200 block"
-                >
-                  <div>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="card-title text-ink-900">{team.name}</h3>
-                      {team.captainUserId === user?.id && (
-                        <span className="rounded-full bg-brand-red-soft px-2 py-0.5 text-[11px] font-bold text-brand-red-ink">Captain</span>
-                      )}
-                      <span className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${team.status === "active" ? "bg-emerald-50 text-emerald-700" : "bg-surface-border text-ink-500"}`}>
-                        {team.status}
-                      </span>
-                    </div>
-                    <p className="mt-0.5 text-xs text-ink-500">{team.competitionTitle}</p>
-                    {(() => {
-                      const opp = teamOpportunities[team.competitionId];
-                      if (!opp) return null;
-                      const instant = deadlineInstant(opp.deadlineAt, opp.deadline);
-                      const countdown = formatDeadlineCountdown(instant, now);
-                      return (
-                        <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ink-500">
-                          {opp.organization && (
-                            <span className="max-w-[16rem] truncate">{opp.organization}</span>
-                          )}
-                          <span className={`rounded-full px-2 py-0.5 font-bold ${DEADLINE_TONE_CLASS[countdown.tone]}`}>
-                            {countdown.text}
-                          </span>
-                        </div>
-                      );
-                    })()}
-                    <p className="text-xs text-ink-500">{team.memberCount} member{team.memberCount !== 1 ? "s" : ""}</p>
-                  </div>
-                  <span className="inline-flex items-center gap-1 text-xs font-bold text-brand-blue shrink-0">View team <Icon name="arrow" className="h-3.5 w-3.5" /></span>
-                </Link>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* CONNECTIONS — compact summary, only when the backend can answer */}
-        {!dataLoading && connectionSummary && (
-          <div className="mt-10 max-w-2xl">
-            <div className="card flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <h2 className="text-lg font-extrabold text-ink-900">Connections</h2>
-                <p className="mt-1 text-sm font-semibold text-ink-500">
-                  {connectionSummary.connections} connection{connectionSummary.connections === 1 ? "" : "s"}
-                  {connectionSummary.incomingPending > 0 && (
-                    <span className="text-brand-red-ink">
-                      {" · "}
-                      {connectionSummary.incomingPending} request
-                      {connectionSummary.incomingPending === 1 ? "" : "s"} waiting
-                    </span>
-                  )}
-                </p>
-                {unreadNotifications > 0 && (
-                  <p className="mt-1 text-xs font-bold text-brand-blue">
-                    {unreadNotifications} unread notification{unreadNotifications === 1 ? "" : "s"}
-                  </p>
-                )}
-              </div>
-              <div className="flex shrink-0 flex-wrap items-center gap-2">
-                {unreadNotifications > 0 && (
-                  <Link href="/notifications" className="btn-secondary text-xs">
-                    View notifications
-                  </Link>
-                )}
-                <Link href="/circle/connections" className="btn-outline-blue text-xs">
-                  View connections
-                </Link>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* STUDENT RECORDS — compact summary backed by the real record count */}
-        {!dataLoading && (
-          <div className="mt-10 max-w-2xl">
-            <div className="card flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <h2 className="text-lg font-extrabold text-ink-900">Student records</h2>
-                {recordsError ? (
-                  <p className="mt-1 text-sm font-semibold text-brand-red-ink">{recordsError}</p>
-                ) : recordsCount === null ? (
-                  <p className="mt-1 text-sm font-semibold text-ink-500 animate-pulse">Loading your records…</p>
-                ) : recordsCount === 0 ? (
-                  <p className="mt-1 text-sm font-semibold text-ink-500">
-                    No records yet — add your first achievement.
-                  </p>
-                ) : (
-                  <p className="mt-1 text-sm font-semibold text-ink-500">
-                    {recordsCount} record{recordsCount === 1 ? "" : "s"} on your profile.
-                  </p>
-                )}
-              </div>
-              <div className="flex shrink-0 flex-wrap items-center gap-2">
-                {recordsError && (
-                  <button type="button" className="btn-secondary text-xs" onClick={loadData}>
-                    Retry
-                  </button>
-                )}
-                <Link href="/circle" className="btn-outline-blue text-xs">
-                  {recordsCount === 0 ? "Add a record" : "View & manage"}
-                </Link>
-              </div>
-            </div>
-          </div>
-        )}
       </div>
     </PageShell>
   );
 }
+

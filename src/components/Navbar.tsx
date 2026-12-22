@@ -5,6 +5,7 @@ import CollegeSearch from "./CollegeSearch";
 import HomepageAnimation from "./HomepageAnimation";
 import MobileMenu from "./MobileMenu";
 import NotificationBell from "./NotificationBell";
+import PackIcon from "./ui/Icon";
 import { Link, useLocation } from "../lib/router";
 import { useIsDesktop } from "../hooks/useIsDesktop";
 import ListCtaButton from "./ListCtaButton";
@@ -167,6 +168,14 @@ export default function Navbar({ sidebarOpen = true, onToggleSidebar }: NavbarPr
           />
         </Link>
         <div className="phone-topbar__right">
+          <Link
+            href="/dashboard"
+            aria-label="Your dashboard"
+            aria-current={path === "/dashboard" ? "page" : undefined}
+            className={`phone-topbar__btn phone-topbar__dash${path === "/dashboard" ? " is-active" : ""}`}
+          >
+            <PackIcon name="dashboard" size={22} />
+          </Link>
           <NotificationBell className="phone-topbar__bell" />
           <AccountMenu variant="phone" />
         </div>
