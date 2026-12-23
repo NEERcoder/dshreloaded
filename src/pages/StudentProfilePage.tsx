@@ -4,6 +4,9 @@ import Icon from "../components/Icon";
 import ConnectControl from "../components/circle/ConnectControl";
 import ProfileRecordManager from "../components/profile/ProfileRecordManager";
 import CollapsibleList from "../components/circle/CollapsibleList";
+import { EarnedBadgesSection } from "../components/circle/EarnedBadges";
+import { getActiveBadges, getPublicStudentBadges } from "../lib/badgesAccess";
+import { earnedBadgesForUser, type BadgeRecord } from "../lib/badges";
 import {
   LevelBadge,
   PublicProfileMark,
@@ -64,6 +67,7 @@ export default function StudentProfilePage({ userId }: StudentProfilePageProps) 
   const [skills, setSkills] = useState<StudentSkill[]>([]);
   const [experience, setExperience] = useState<StudentExperience[]>([]);
   const [competitions, setCompetitions] = useState(0);
+  const [badges, setBadges] = useState<BadgeRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [recordsError, setRecordsError] = useState<string | null>(null);
@@ -89,6 +93,7 @@ export default function StudentProfilePage({ userId }: StudentProfilePageProps) 
     setSkills([]);
     setExperience([]);
     setCompetitions(0);
+    setBadges([]);
 
     if (!profileId) {
       setLoading(false);
@@ -138,6 +143,19 @@ export default function StudentProfilePage({ userId }: StudentProfilePageProps) 
       setSkills(skillsResult.data ?? []);
       setExperience(experienceResult.data ?? []);
       setCompetitions(levelResult.data ?? 0);
+
+      const badgeResult = await getActiveBadges();
+      if (cancelled) return;
+      const active = badgeResult.status === "ok" ? badgeResult.badges : [];
+      if (active.length === 0) {
+        setBadges([]);
+        return;
+      }
+      const earned = await getPublicStudentBadges([profileId]);
+      if (cancelled) return;
+      setBadges(
+        earned.status === "ok" ? earnedBadgesForUser(active, earned.byUser[profileId] ?? []) : []
+      );
     }
 
     load();
@@ -361,6 +379,8 @@ export default function StudentProfilePage({ userId }: StudentProfilePageProps) 
             )}
           </section>
         )}
+
+        <EarnedBadgesSection badges={badges} />
 
         {/* RECORDS — RLS already limits this to public records of a public profile. */}
         <section className="mt-6 card p-6 bg-white shadow-card border border-surface-border">

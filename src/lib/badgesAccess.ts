@@ -29,6 +29,16 @@ export type BadgeUpload =
   | { status: "unavailable"; error: string }
   | { status: "error"; error: string };
 
+export type PublicBadgesRead =
+  | { status: "ok"; byUser: Record<string, string[]> }
+  | { status: "unavailable"; error: string }
+  | { status: "error"; error: string };
+
+export type BadgeEarnedCountsRead =
+  | { status: "ok"; counts: Record<string, number> }
+  | { status: "unavailable"; error: string }
+  | { status: "error"; error: string };
+
 const BADGES_TABLE = "badges";
 export const BADGE_IMAGE_BUCKET = "badge-images";
 export const BADGE_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
@@ -273,6 +283,73 @@ export async function uploadBadgeImage(file: File): Promise<BadgeUpload> {
     const { data } = supabase.storage.from(BADGE_IMAGE_BUCKET).getPublicUrl(filePath);
     return { status: "ok", url: data.publicUrl };
   } catch (err) {
+    return { status: "error", error: describeError(err) };
+  }
+}
+
+function missingRpc(err: unknown): boolean {
+  if (errorCode(err) === "PGRST202") return true;
+  return /could not find the function|function .* does not exist|does not exist|schema cache/i.test(
+    describeError(err)
+  );
+}
+
+/**
+ * Earned active badge ids per student (RPC from 025_public_badges.sql).
+ * The database enforces visibility: public profiles, the caller, or an admin.
+ */
+export async function getPublicStudentBadges(userIds: string[]): Promise<PublicBadgesRead> {
+  if (!supabase || !isSupabaseConfigured) {
+    return { status: "unavailable", error: "No backend is configured." };
+  }
+  const ids = [...new Set(userIds.filter((id) => id.length > 0))].slice(0, 200);
+  if (ids.length === 0) return { status: "ok", byUser: {} };
+  if (tablePresent === false) {
+    return { status: "unavailable", error: "Badges are not enabled on this project yet." };
+  }
+  try {
+    const result = await supabase.rpc("get_public_student_badges", { p_user_ids: ids });
+    if (result.error) {
+      if (missingRpc(result.error)) return { status: "unavailable", error: describeError(result.error) };
+      return { status: "error", error: describeError(result.error) };
+    }
+    const byUser: Record<string, string[]> = {};
+    for (const row of (result.data ?? []) as Array<{ student_id?: unknown; badge_id?: unknown }>) {
+      const student = typeof row.student_id === "string" ? row.student_id : "";
+      const badge = typeof row.badge_id === "string" ? row.badge_id : "";
+      if (!student || !badge) continue;
+      (byUser[student] ??= []).push(badge);
+    }
+    return { status: "ok", byUser };
+  } catch (err) {
+    if (missingRpc(err)) return { status: "unavailable", error: describeError(err) };
+    return { status: "error", error: describeError(err) };
+  }
+}
+
+/** Admin-only: how many students earned each badge (RPC from 025_public_badges.sql). */
+export async function getBadgeEarnedCounts(): Promise<BadgeEarnedCountsRead> {
+  if (!supabase || !isSupabaseConfigured) {
+    return { status: "unavailable", error: "No backend is configured." };
+  }
+  if (tablePresent === false) {
+    return { status: "unavailable", error: "Badges are not enabled on this project yet." };
+  }
+  try {
+    const result = await supabase.rpc("get_badge_earned_counts");
+    if (result.error) {
+      if (missingRpc(result.error)) return { status: "unavailable", error: describeError(result.error) };
+      return { status: "error", error: describeError(result.error) };
+    }
+    const counts: Record<string, number> = {};
+    for (const row of (result.data ?? []) as Array<{ badge_id?: unknown; earned_count?: unknown }>) {
+      if (typeof row.badge_id !== "string") continue;
+      const value = Number(row.earned_count);
+      counts[row.badge_id] = Number.isFinite(value) ? Math.max(0, value) : 0;
+    }
+    return { status: "ok", counts };
+  } catch (err) {
+    if (missingRpc(err)) return { status: "unavailable", error: describeError(err) };
     return { status: "error", error: describeError(err) };
   }
 }

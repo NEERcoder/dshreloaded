@@ -4,6 +4,8 @@ import PackIcon from "../ui/Icon";
 import { Link } from "../../lib/router";
 import { ConnectionBadge } from "./ConnectControl";
 import { resolveTier } from "../../lib/markTier";
+import type { BadgeRecord } from "../../lib/badges";
+import { EarnedBadgeChips } from "./EarnedBadges";
 import { sanitizeExternalUrl } from "../../lib/urlSafety";
 import {
   STUDENT_RECORD_CATEGORIES,
@@ -128,6 +130,8 @@ type StudentCardProps = {
   connectionState?: ConnectionRef["state"];
   /** Distinct competitions joined, from one batched getStudentLevels call. */
   competitions?: number;
+  /** Earned active badges for this student; empty or omitted renders nothing. */
+  badges?: readonly BadgeRecord[];
 };
 
 export function StudentCardSkeleton() {
@@ -146,7 +150,7 @@ export function StudentCardSkeleton() {
   );
 }
 
-export default function StudentCard({ student, isSelf, connectionState, competitions = 0 }: StudentCardProps) {
+export default function StudentCard({ student, isSelf, connectionState, competitions = 0, badges = [] }: StudentCardProps) {
   const hasLevel = resolveTier(competitions).tierLabel !== null;
 
   return (
@@ -180,6 +184,8 @@ export default function StudentCard({ student, isSelf, connectionState, competit
           {student.isPublic && <PublicProfileMark />}
         </div>
       )}
+
+      <EarnedBadgeChips badges={badges} />
 
       {student.headline?.trim() ? (
         <p className="mt-3 line-clamp-2 text-xs leading-relaxed text-ink-600">{student.headline}</p>

@@ -7,6 +7,15 @@ through the Supabase SQL editor — never by the roadmap routine.
 
 ## Shift log (newest first)
 
+### 2026-12-23 — Milestone 2: Badge rollout follow-through (in review, branch `roadmap/m2-public-profile-badges`)
+- Finished: `supabase/migrations/025_public_badges.sql` (security-definer RPCs
+  `get_public_student_badges` and admin-only `get_badge_earned_counts`),
+  `earnedBadgesForUser` + access calls in `src/lib/badges.ts` /
+  `src/lib/badgesAccess.ts`, earned-badge chips on CIRCLE cards and a Badges
+  section on the public profile (earned only), and "N students earned" per
+  badge in the admin Badges list. Missing tables/RPCs show nothing extra.
+- Next: Milestone 3 — remaining pages: honest states and shared tokens.
+
 ### 2026-12-22 — Milestone 1: Cross-device saved listings (PR #1, branch `roadmap/m1-saved-listings-sync`)
 - Finished: `supabase/migrations/024_saved_listings.sql`, pure sync helpers in
   `src/lib/savedListings.ts`, Supabase access in `src/lib/savedListingsAccess.ts`,
@@ -26,13 +35,21 @@ row is merged on sign-in and updated on every toggle.
 - `mergeSavedIds` / `unsyncedSavedIds` pure helpers with unit tests.
 - Missing table degrades silently to today's localStorage behaviour.
 
-### M2 — Badge rollout follow-through (next)
-- `023_badges.sql` needs applying to the live Supabase project (person step).
-- Once applied: show earned badges on the public profile and Circle cards, and
-  add an admin count of students who earned each badge.
-- Assumption: public profile shows earned badges only (never locked ones).
+### M2 — Badge rollout follow-through (done in this shift)
+Earned badges now surface outside the owner's dashboard, without exposing raw
+activity counts of other students.
+- Migration `025_public_badges.sql` (apply after `023_badges.sql`):
+  `get_public_student_badges(uuid[])` returns only (student, earned badge)
+  pairs for public profiles (or the caller/an admin), and
+  `get_badge_earned_counts()` is admin-only and returns per-badge totals.
+- CIRCLE cards show up to two earned-badge chips plus "+N"; the public profile
+  shows an earned-only Badges section; the admin Badges list shows
+  "N students earned" per badge.
+- Missing table/RPC renders nothing extra instead of an error.
+- Assumption: public profile shows earned badges only (never locked ones), and
+  its earned state uses the same four activity counts as the student dashboard.
 
-### M3 — Remaining pages: honest states and shared tokens
+### M3 — Remaining pages: honest states and shared tokens (next)
 From `docs/WEBSITE_IMPROVEMENT_BACKLOG.md`:
 - Audit Events, Hackathons and College Reviews for loading, empty, error and
   slow-network states with the same honesty rules as the five JAVLIN pages.

@@ -106,3 +106,11 @@ export function evaluateBadges(badges: BadgeRecord[], stats: BadgeStats): Evalua
 export function countEarnedBadges(evaluated: ReadonlyArray<Pick<EvaluatedBadge, "earned">>): number {
   return evaluated.reduce((total, badge) => total + (badge.earned ? 1 : 0), 0);
 }
+
+/** Public/review display: active badges the user earned, in admin order. */
+export function earnedBadgesForUser(badges: readonly BadgeRecord[], earnedIds: readonly string[]): BadgeRecord[] {
+  const earned = new Set(earnedIds);
+  return badges
+    .filter((badge) => badge.active && earned.has(badge.id))
+    .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name));
+}

@@ -18,6 +18,7 @@ import { mergeSavedIds, unsyncedSavedIds } from "../src/lib/savedListings.ts";
 import {
   badgeCriteriaText,
   countEarnedBadges,
+  earnedBadgesForUser,
   evaluateBadge,
   evaluateBadges,
   validateBadgeDraft,
@@ -405,4 +406,39 @@ test("saved listings sync is wired with per-user RLS and account-aware hook", ()
   assert.ok(hook.includes("removeSavedListing"));
   assert.ok(access.includes('from(SAVED_TABLE)'));
   assert.equal((access.match(/\.from\(SAVED_TABLE\)/g) ?? []).length, 3, "read, add and remove should all be user-scoped");
+});
+
+test("earned badges for a user keep only active earned ones in admin order", () => {
+  const base = { description: "", imageUrl: null, createdAt: "2026-01-01" };
+  const badges: BadgeRecord[] = [
+    { ...base, id: "b", name: "Connector", criteriaMetric: "connections", criteriaThreshold: 2, active: true, sortOrder: 2 },
+    { ...base, id: "a", name: "Contestant", criteriaMetric: "competitions", criteriaThreshold: 5, active: true, sortOrder: 1 },
+    { ...base, id: "c", name: "Retired", criteriaMetric: "records", criteriaThreshold: 1, active: false, sortOrder: 0 },
+  ];
+  assert.deepEqual(
+    earnedBadgesForUser(badges, ["c", "b", "a", "missing"]).map((badge) => badge.id),
+    ["a", "b"]
+  );
+  assert.deepEqual(earnedBadgesForUser(badges, []), []);
+  assert.deepEqual(earnedBadgesForUser([], ["a"]), []);
+});
+
+test("public badges RPCs enforce profile visibility and admin-only earned counts", () => {
+  const migration = readFileSync(new URL("../supabase/migrations/025_public_badges.sql", import.meta.url), "utf8");
+  const access = readFileSync(new URL("../src/lib/badgesAccess.ts", import.meta.url), "utf8");
+  const circle = readFileSync(new URL("../src/pages/CirclePage.tsx", import.meta.url), "utf8");
+  const profile = readFileSync(new URL("../src/pages/StudentProfilePage.tsx", import.meta.url), "utf8");
+  const admin = readFileSync(new URL("../src/components/admin/BadgeManager.tsx", import.meta.url), "utf8");
+  assert.ok(migration.includes("create or replace function public.get_public_student_badges"));
+  assert.ok(migration.includes("create or replace function public.get_badge_earned_counts"));
+  assert.ok(migration.includes("pr.is_public = true"), "public badges must be limited to public profiles");
+  assert.ok(migration.includes("if not public.is_admin() then"), "earned counts must be admin-only");
+  assert.ok(migration.includes("security definer"));
+  assert.ok(!migration.includes("grant execute on function public.get_badge_earned_counts() to anon"));
+  assert.ok(access.includes('rpc("get_public_student_badges"'));
+  assert.ok(access.includes('rpc("get_badge_earned_counts"'));
+  assert.ok(circle.includes("getPublicStudentBadges"));
+  assert.ok(circle.includes("EarnedBadgeChips") || circle.includes("badges={earnedBadgesForUser"));
+  assert.ok(profile.includes("EarnedBadgesSection"));
+  assert.ok(admin.includes("getBadgeEarnedCounts"));
 });

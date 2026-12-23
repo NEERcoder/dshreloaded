@@ -5,6 +5,7 @@ import {
   BADGE_IMAGE_TYPES,
   deleteBadge,
   getAdminBadges,
+  getBadgeEarnedCounts,
   saveBadge,
   setBadgeActive,
   uploadBadgeImage,
@@ -56,6 +57,7 @@ const inputClass =
 
 export default function BadgeManager({ onSaved }: { onSaved: (msg: string) => void }) {
   const [badges, setBadges] = useState<BadgeRecord[]>([]);
+  const [earnedCounts, setEarnedCounts] = useState<Record<string, number> | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "unavailable" | "error">("loading");
   const [failure, setFailure] = useState<string | null>(null);
   const [form, setForm] = useState<FormState>(BLANK_FORM);
@@ -69,12 +71,14 @@ export default function BadgeManager({ onSaved }: { onSaved: (msg: string) => vo
   const load = useCallback(async () => {
     setState("loading");
     setFailure(null);
-    const result = await getAdminBadges();
+    const [result, countsResult] = await Promise.all([getAdminBadges(), getBadgeEarnedCounts()]);
     if (result.status === "ok") {
       setBadges(result.badges);
+      setEarnedCounts(countsResult.status === "ok" ? countsResult.counts : null);
       setState("ready");
     } else {
       setBadges([]);
+      setEarnedCounts(null);
       setFailure(result.error);
       setState(result.status);
     }
@@ -421,6 +425,9 @@ export default function BadgeManager({ onSaved }: { onSaved: (msg: string) => vo
                   </p>
                   <p className="mt-0.5 text-xs text-ink-500">
                     {badgeCriteriaText(badge.criteriaMetric, badge.criteriaThreshold)} · order {badge.sortOrder}
+                    {earnedCounts
+                      ? ` · ${earnedCounts[badge.id] ?? 0} student${(earnedCounts[badge.id] ?? 0) === 1 ? "" : "s"} earned`
+                      : ""}
                   </p>
                 </div>
                 <div className="flex flex-none items-center gap-1.5">
