@@ -1,16 +1,13 @@
-import { FormEvent, useEffect, useMemo, useState, type ChangeEvent } from "react";
+import { FormEvent, useEffect, useId, useMemo, useState, type ChangeEvent } from "react";
 import PageShell from "../components/PageShell";
-import Icon from "../components/Icon";
-import { useUnreadNotificationCount } from "../components/NotificationBell";
+import PackIcon, { type IconName } from "../components/ui/Icon";
 import { useAuth } from "../context/AuthContext";
 import { Link, useLocation } from "../lib/router";
-import DashboardTabs, { type DashboardTab, type DashboardTabId } from "../components/dashboard/DashboardTabs";
-import CompetitionPreview from "../components/dashboard/CompetitionPreview";
-import ProfileStrength from "../components/dashboard/ProfileStrength";
 import ProfileEditor from "../components/dashboard/ProfileEditor";
-import ProfileSummary from "../components/dashboard/ProfileSummary";
-import SavedListingsPanel, { type SavedListingView } from "../components/dashboard/SavedListingsPanel";
 import BadgesPanel, { type BadgesPanelState } from "../components/dashboard/BadgesPanel";
+import SkillsCard, { type SkillSection } from "../components/dashboard/SkillsCard";
+import type { SavedListingView } from "../components/dashboard/SavedListingsPanel";
+import { initialsOf } from "../components/circle/StudentCard";
 import {
   getColleges,
   getCurrentUserProfile,
@@ -18,8 +15,16 @@ import {
   updateProfile,
   getMyCompetitionTeams,
   getMyCompetitionRegistrations,
+  getMyConnections,
+  getMyPendingRequests,
+  getMySentRequests,
+  acceptConnectionRequest,
+  rejectConnectionRequest,
+  cancelConnectionRequest,
   getOpportunityById,
   getStudentRecords,
+  getStudentSkills,
+  getStudentExperience,
   getConnectionSummary,
   setProfileVisibility,
   uploadStudentAvatar,
@@ -33,7 +38,10 @@ import {
   type CompetitionTeamRecord,
   type MyCompetitionRegistrationSummary,
   type ConnectionSummary,
-  type OpportunityRecord,
+  type ConnectionItem,
+  type StudentRecord,
+  type StudentSkill,
+  type StudentExperience,
 } from "../lib/dataAccess";
 import { listMyApplications, type ApplicationRecord } from "../lib/applicationAccess";
 import { getActiveBadges } from "../lib/badgesAccess";
@@ -44,153 +52,111 @@ import { useSavedListings } from "../hooks/useSavedListings";
 import { profileCompletion } from "../lib/profileCompletion";
 import {
   applicationPill,
-  awaitingResult,
   buildDashboardSteps,
   monogramFor,
   monogramTone,
-  pickNextDeadline,
   registrationStatus,
-  summarizeSteps,
-  type DashboardStep,
 } from "../lib/dashboard";
-import { blankDashboardForm, formFromProfile, type DashboardFormState } from "../lib/dashboardForm";
+import {
+  buildQuests,
+  computeWeekStreak,
+  levelInfo,
+  newlyEarnedBadges,
+  parseSeenBadgeIds,
+  type Quest,
+} from "../lib/dashboardRewards";
+import { blankDashboardForm, formFromProfile, yearLabel, type DashboardFormState } from "../lib/dashboardForm";
 
 const DATE_FORMAT = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 
-function formatShortDate(instant: number): string {
-  return DATE_FORMAT.format(instant);
-}
-
-function submittedLabel(iso: string): string {
+function formatShortDate(iso: string): string {
   const time = Date.parse(iso);
-  if (Number.isNaN(time)) return "Applied";
-  return `Applied ${formatShortDate(time)}`;
+  if (Number.isNaN(time)) return "";
+  return DATE_FORMAT.format(time);
 }
 
-/** Shimmer placeholders shaped like the three compact previews that replace them. */
-function PreviewSkeletons() {
-  return (
-    <div className="dash-tiles" aria-busy="true" aria-label="Loading competition entries">
-      {[0, 1, 2].map((n) => (
-        <div key={n} className="dash-tile dash-tile--skeleton">
-          <div className="dash-tile__top">
-            <div className="dash-skel" style={{ width: 36, height: 36, borderRadius: 8 }} />
-            <div className="dash-skel" style={{ width: 70, height: 22, borderRadius: 999, marginLeft: "auto" }} />
-          </div>
-          <div className="dash-skel" style={{ width: "76%", height: 14 }} />
-          <div className="dash-skel" style={{ width: "52%", height: 11 }} />
-          <div className="dash-tile__foot">
-            <div className="dash-skel" style={{ width: 92, height: 12 }} />
-            <div className="dash-skel" style={{ width: 50, height: 12 }} />
-          </div>
-        </div>
-      ))}
-    </div>
-  );
+function appliedLabel(iso: string): string {
+  const date = formatShortDate(iso);
+  return date ? `Applied ${date}` : "Applied";
 }
 
-function DashboardError({ message, onRetry }: { message: string; onRetry: () => void }) {
-  return (
-    <div className="dash-empty dash-empty--error" role="alert">
-      <span className="dash-empty__icon" aria-hidden="true">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <circle cx="12" cy="12" r="9" />
-          <path d="M12 8v5M12 16.5v.5" />
-        </svg>
-      </span>
-      <b>We couldn't load this section</b>
-      <p>{message}</p>
-      <button type="button" className="dash-btn dash-btn--secondary dash-btn--sm" onClick={onRetry}>Retry</button>
-    </div>
-  );
-}
-
-function EmptyBox({
-  icon,
-  title,
-  copy,
-  ctaHref,
-  ctaLabel,
-}: {
-  icon: "bookmark" | "trophy" | "briefcase" | "team";
-  title: string;
-  copy: string;
-  ctaHref: string;
-  ctaLabel: string;
-}) {
-  const paths: Record<string, string> = {
-    bookmark: "M6 4h12v17l-6-4-6 4z",
-    trophy: "M8 4h8v5a4 4 0 0 1-8 0zM8 5.5H5.5V7a2.6 2.6 0 0 0 2.6 2.6M16 5.5h2.5V7a2.6 2.6 0 0 1-2.6 2.6M12 13v3.5M8.5 20h7",
-    briefcase: "M3 7.5h18v13H3zM8.5 7.5V6a1.5 1.5 0 0 1 1.5-1.5h4A1.5 1.5 0 0 1 15.5 6v1.5M3 13h18",
-    team: "M9 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7zM17 9.5a2.8 2.8 0 1 0 0 5.6 2.8 2.8 0 0 0 0-5.6zM2.5 20.5c0-3.3 2.8-5.7 6.5-5.7s6.5 2.4 6.5 5.7",
-  };
-  return (
-    <div className="dash-empty">
-      <span className="dash-empty__icon" aria-hidden="true">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-          <path d={paths[icon]} />
-        </svg>
-      </span>
-      <b>{title}</b>
-      <p>{copy}</p>
-      <Link href={ctaHref} className="dash-btn dash-btn--primary dash-btn--sm">{ctaLabel}</Link>
-    </div>
-  );
+function questIcon(quest: Quest): { icon: IconName; tone: "orange" | "blue" | "green" } {
+  if (quest.action.type === "edit-profile") return { icon: "profile", tone: "blue" };
+  if (quest.action.type === "accordion") {
+    if (quest.action.section === "skills") return { icon: "skills", tone: "blue" };
+    if (quest.action.section === "experience") return { icon: "experience", tone: "orange" };
+    return { icon: "achievements", tone: "green" };
+  }
+  if (quest.action.href.includes("competitions")) return { icon: "competitions", tone: "orange" };
+  if (quest.action.href.includes("internships")) return { icon: "internships", tone: "green" };
+  if (quest.action.href.includes("circle")) return { icon: "circle", tone: "blue" };
+  if (quest.action.href.includes("crew")) return { icon: "circle", tone: "blue" };
+  if (quest.action.href.includes("field")) return { icon: "resume", tone: "orange" };
+  return { icon: "achievements", tone: "green" };
 }
 
 export default function DashboardPage() {
   const { user, loading: authLoading } = useAuth();
   const { navigate } = useLocation();
-  const unreadNotifications = useUnreadNotificationCount();
 
   const currentYear = new Date().getFullYear();
   const graduationYearOptions = useMemo(
     () => Array.from({ length: 8 }, (_, i) => currentYear + i),
     [currentYear]
   );
+  const now = useDeadlineNow();
+  const avatarInputId = useId();
+  const visibilityId = useId();
 
   const [dataLoading, setDataLoading] = useState(true);
   const [colleges, setColleges] = useState<CollegeRecord[]>([]);
   const [profile, setProfile] = useState<ProfileRecord | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [myTeams, setMyTeams] = useState<CompetitionTeamRecord[]>([]);
-  const [, setTeamOpportunities] = useState<Record<string, OpportunityRecord>>({});
   const [myRegistrations, setMyRegistrations] = useState<MyCompetitionRegistrationSummary[]>([]);
   const [registrationsError, setRegistrationsError] = useState<string | null>(null);
   const [connectionSummary, setConnectionSummary] = useState<ConnectionSummary | null>(null);
-  // Student-record summary: null count means "not loaded / failed", never 0.
-  const [recordsCount, setRecordsCount] = useState<number | null>(null);
+  const [receivedRequests, setReceivedRequests] = useState<ConnectionItem[]>([]);
+  const [sentRequests, setSentRequests] = useState<ConnectionItem[]>([]);
+  const [connections, setConnections] = useState<ConnectionItem[]>([]);
+  const [connectionsError, setConnectionsError] = useState<string | null>(null);
+  const [connectionsLoading, setConnectionsLoading] = useState(true);
+  const [connectionBusyId, setConnectionBusyId] = useState<string | null>(null);
+  const [connectionTab, setConnectionTab] = useState<"received" | "sent" | "connected">("received");
+  const [records, setRecords] = useState<StudentRecord[]>([]);
+  const [skills, setSkills] = useState<StudentSkill[]>([]);
+  const [experience, setExperience] = useState<StudentExperience[]>([]);
+  const [skillsLoading, setSkillsLoading] = useState(true);
+  const [skillsError, setSkillsError] = useState<string | null>(null);
   const [recordsError, setRecordsError] = useState<string | null>(null);
+  const [openSection, setOpenSection] = useState<SkillSection | null>(null);
   const [applications, setApplications] = useState<ApplicationRecord[]>([]);
   const [applicationsError, setApplicationsError] = useState<string | null>(null);
   const [applicationsLoading, setApplicationsLoading] = useState(true);
   const [badges, setBadges] = useState<BadgeRecord[]>([]);
   const [badgesState, setBadgesState] = useState<BadgesPanelState>("loading");
   const [badgesError, setBadgesError] = useState<string | null>(null);
+  const [badgeSeen, setBadgeSeen] = useState<string[] | null>(null);
+  const [bannerDismissed, setBannerDismissed] = useState(false);
 
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [saveSuccess, setSaveSuccess] = useState(false);
   const [form, setForm] = useState<DashboardFormState>(blankDashboardForm);
-  /** Inline error for the required headline, shown under the field itself. */
   const [headlineError, setHeadlineError] = useState<string | null>(null);
-
-  // Privacy + avatar are owner-controlled and separate from the profile form.
   const [visibilitySaving, setVisibilitySaving] = useState(false);
   const [visibilityError, setVisibilityError] = useState<string | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [avatarSaving, setAvatarSaving] = useState(false);
   const [avatarError, setAvatarError] = useState<string | null>(null);
 
-  const [activeTab, setActiveTab] = useState<DashboardTabId>("overview");
   const { ids: savedIds, toggle: toggleSaved } = useSavedListings();
   const [savedItems, setSavedItems] = useState<SavedListingView[]>([]);
   const [savedLoading, setSavedLoading] = useState(false);
   const [savedError, setSavedError] = useState<string | null>(null);
-  const [savedRetry, setSavedRetry] = useState(0);
+  const [savedExpanded, setSavedExpanded] = useState(false);
 
-  const now = useDeadlineNow();
+  const seenKey = user ? `javlin.badges.seen.${user.id}` : "";
 
   useEffect(() => {
     if (!authLoading && !user) {
@@ -198,19 +164,84 @@ export default function DashboardPage() {
     }
   }, [authLoading, user, navigate]);
 
+  useEffect(() => {
+    if (!seenKey) return;
+    setBadgeSeen(parseSeenBadgeIds(window.localStorage.getItem(seenKey)));
+    setBannerDismissed(false);
+  }, [seenKey]);
+
+  function applyConnections(result: {
+    connections: { data: ConnectionItem[] | null; error: string | null };
+    received: { data: ConnectionItem[] | null; error: string | null };
+    sent: { data: ConnectionItem[] | null; error: string | null };
+    summary: { data: ConnectionSummary | null; error: string | null };
+  }) {
+    const firstError = result.summary.error || result.connections.error || result.received.error || result.sent.error;
+    setConnectionsError(firstError ?? null);
+    setConnections(result.connections.data ?? []);
+    setReceivedRequests(result.received.data ?? []);
+    setSentRequests(result.sent.data ?? []);
+    setConnectionSummary(result.summary.error ? null : result.summary.data);
+    setConnectionsLoading(false);
+  }
+
+  async function loadConnections() {
+    const [summary, received, sent, accepted] = await Promise.all([
+      getConnectionSummary(),
+      getMyPendingRequests(),
+      getMySentRequests(),
+      getMyConnections(),
+    ]);
+    applyConnections({ connections: accepted, received, sent, summary });
+  }
+
+  async function loadMark(uid: string) {
+    setSkillsLoading(true);
+    const [skillsResult, experienceResult, recordsResult] = await Promise.all([
+      getStudentSkills(uid),
+      getStudentExperience(uid),
+      getStudentRecords(uid),
+    ]);
+    setSkills(skillsResult.data ?? []);
+    setExperience(experienceResult.data ?? []);
+    setRecords(recordsResult.data ?? []);
+    const firstError = skillsResult.error || experienceResult.error || recordsResult.error;
+    setSkillsError(firstError ?? null);
+    setRecordsError(recordsResult.error ?? null);
+    setSkillsLoading(false);
+  }
+
   async function loadData() {
     setDataLoading(true);
     setLoadError(null);
     setRecordsError(null);
+    setSkillsError(null);
     const uid = user?.id;
-    const [collegesResult, profileResult, teamsResult, connectionsResult, recordsResult, registrationsResult, applicationsResult, badgesResult] = await Promise.all([
+    const [
+      collegesResult,
+      profileResult,
+      teamsResult,
+      summaryResult,
+      receivedResult,
+      sentResult,
+      connectionsResult,
+      recordsResult,
+      skillsResult,
+      experienceResult,
+      registrationsResult,
+      applicationsResult,
+      badgesResult,
+    ] = await Promise.all([
       getColleges(),
       getCurrentUserProfile(),
       getMyCompetitionTeams(),
       getConnectionSummary(),
-      uid
-        ? getStudentRecords(uid)
-        : Promise.resolve({ data: [], error: "No active session.", configured: false }),
+      getMyPendingRequests(),
+      getMySentRequests(),
+      getMyConnections(),
+      uid ? getStudentRecords(uid) : Promise.resolve({ data: [], error: "No active session.", configured: false }),
+      uid ? getStudentSkills(uid) : Promise.resolve({ data: [], error: "No active session.", configured: false }),
+      uid ? getStudentExperience(uid) : Promise.resolve({ data: [], error: "No active session.", configured: false }),
       getMyCompetitionRegistrations(),
       listMyApplications(),
       getActiveBadges(),
@@ -226,23 +257,8 @@ export default function DashboardPage() {
       setBadgesError(badgesResult.error);
     }
     setColleges(collegesResult.data);
-    const teams = teamsResult.data ?? [];
-    setMyTeams(teams);
+    setMyTeams(teamsResult.data ?? []);
 
-    // Enrich each team with its competition's organizer + deadline. Team
-    // membership is not a registration, so this stays a "teams" view; the
-    // organizer/deadline come from the linked opportunity when RLS allows it.
-    const competitionIds = Array.from(new Set(teams.map((team) => team.competitionId)));
-    const oppResults = await Promise.all(competitionIds.map((id) => getOpportunityById(id)));
-    const oppMap: Record<string, OpportunityRecord> = {};
-    oppResults.forEach((result, index) => {
-      if (result.data) oppMap[competitionIds[index]] = result.data;
-    });
-    setTeamOpportunities(oppMap);
-
-    // Registrations are read straight from competition_registrations under RLS.
-    // A failure (e.g. migration 013 not applied on this project) is surfaced as
-    // an "unavailable" state, never as a fake empty list presented as success.
     if (registrationsResult.error) {
       setMyRegistrations([]);
       setRegistrationsError(registrationsResult.error);
@@ -251,8 +267,6 @@ export default function DashboardPage() {
       setRegistrationsError(null);
     }
 
-    // Applications are optional context: an unavailable backend leaves the
-    // card in an error state instead of failing the whole dashboard.
     if (applicationsResult.error) {
       setApplications([]);
       setApplicationsError(applicationsResult.error);
@@ -262,20 +276,19 @@ export default function DashboardPage() {
     }
     setApplicationsLoading(false);
 
-    // Records: only a real, configured read yields a number. A failure or an
-    // unavailable backend surfaces as an error/retry, never a silent zero.
-    if (recordsResult.error || !recordsResult.configured) {
-      setRecordsCount(null);
-      setRecordsError(recordsResult.error ?? "We couldn't load your records.");
-    } else {
-      setRecordsCount(recordsResult.data.length);
-    }
+    applyConnections({
+      connections: connectionsResult,
+      received: receivedResult,
+      sent: sentResult,
+      summary: summaryResult,
+    });
 
-    // Connections are optional context: if the backend can't answer, the
-    // dashboard renders without the section instead of failing.
-    setConnectionSummary(
-      connectionsResult.error || !connectionsResult.configured ? null : connectionsResult.data
-    );
+    setRecords(recordsResult.data ?? []);
+    setSkills(skillsResult.data ?? []);
+    setExperience(experienceResult.data ?? []);
+    setRecordsError(recordsResult.error ?? null);
+    setSkillsError(skillsResult.error || experienceResult.error || null);
+    setSkillsLoading(false);
 
     if (profileResult.error) {
       setLoadError(profileResult.error);
@@ -285,9 +298,6 @@ export default function DashboardPage() {
       setForm(formFromProfile(p));
       setEditing(false);
     } else {
-      // No profile row yet — most likely the profile-creation step during
-      // signup didn't complete. Drop the student straight into the form
-      // so they can finish setting up their account.
       setProfile(null);
       setForm(blankDashboardForm);
       setEditing(true);
@@ -301,8 +311,6 @@ export default function DashboardPage() {
     }
   }, [user]);
 
-  // Saved IDs live in localStorage; the titles and deadlines come from the
-  // opportunities table, one lookup per saved ID.
   useEffect(() => {
     let alive = true;
     if (savedIds.length === 0) {
@@ -347,7 +355,7 @@ export default function DashboardPage() {
     return () => {
       alive = false;
     };
-  }, [savedIds, savedRetry]);
+  }, [savedIds]);
 
   function validateForm(): string | null {
     if (form.fullName.trim().length < 2) return "Full name must be at least 2 characters.";
@@ -371,8 +379,6 @@ export default function DashboardPage() {
       setHeadlineError(headlineValidation);
       return headlineValidation;
     }
-    // Required from here on: this is the profile-completion/edit flow, not
-    // sign-up. The field is the one line other students read on the profile.
     if (!normalizeHeadline(form.headline)) {
       const message = "Add a headline — it is the one line shown on your public profile.";
       setHeadlineError(message);
@@ -392,7 +398,6 @@ export default function DashboardPage() {
   async function save(event: FormEvent) {
     event.preventDefault();
     setSaveError(null);
-    setSaveSuccess(false);
 
     const validationError = validateForm();
     if (validationError) {
@@ -401,9 +406,6 @@ export default function DashboardPage() {
     }
 
     setSaving(true);
-
-    // Only ever the fields the student is allowed to change — user_id is
-    // never part of this payload and cannot be supplied from this form.
     const input: ProfileInput = {
       fullName: form.fullName.trim(),
       collegeId: form.collegeId,
@@ -429,8 +431,6 @@ export default function DashboardPage() {
     setProfile(result.data);
     setEditing(false);
     setSaving(false);
-    setSaveSuccess(true);
-    setActiveTab("overview");
   }
 
   function startEdit() {
@@ -438,13 +438,11 @@ export default function DashboardPage() {
       setForm(formFromProfile(profile));
     }
     setSaveError(null);
-    setSaveSuccess(false);
     setEditing(true);
-    setActiveTab("overview");
   }
 
   function cancelEdit() {
-    if (!profile) return; // nothing to cancel back to — profile must be created first
+    if (!profile) return;
     setForm(formFromProfile(profile));
     setSaveError(null);
     setEditing(false);
@@ -461,14 +459,12 @@ export default function DashboardPage() {
       setVisibilityError(result.error);
       return;
     }
-    // Written back from what the owner asked for — the column is the only one
-    // this control touches.
     setProfile({ ...profile, isPublic: next });
   }
 
   async function handleAvatarChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
-    event.target.value = ""; // let the same file be picked again after a failure
+    event.target.value = "";
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
@@ -498,18 +494,32 @@ export default function DashboardPage() {
     setProfile((current) => (current ? { ...current, avatarUrl: url } : current));
   }
 
+  async function handleConnectionAction(kind: "accept" | "decline" | "cancel", id: string) {
+    setConnectionBusyId(id);
+    setConnectionsError(null);
+    const result =
+      kind === "accept"
+        ? await acceptConnectionRequest(id)
+        : kind === "decline"
+          ? await rejectConnectionRequest(id)
+          : await cancelConnectionRequest(id);
+    setConnectionBusyId(null);
+    if (result.error) {
+      setConnectionsError(result.error);
+      return;
+    }
+    await loadConnections();
+  }
+
+  function removeSaved(id: string) {
+    setSavedItems((current) => current.filter((item) => item.id !== id));
+    toggleSaved(id);
+  }
+
   const selectedCollege = useMemo(
     () => colleges.find((c) => c.id === (profile?.collegeId || form.collegeId)) || null,
     [colleges, profile?.collegeId, form.collegeId]
   );
-
-  const teamByCompetition = useMemo(() => {
-    const map: Record<string, CompetitionTeamRecord> = {};
-    for (const team of myTeams) {
-      if (!map[team.competitionId]) map[team.competitionId] = team;
-    }
-    return map;
-  }, [myTeams]);
 
   const completion = useMemo(
     () => profileCompletion(profile, Boolean(selectedCollege)),
@@ -523,67 +533,102 @@ export default function DashboardPage() {
         missingFields: completion.missing,
         hasPhoto: Boolean(profile?.avatarUrl),
         entryCount: myRegistrations.length,
-        recordsCount,
+        recordsCount: recordsError ? null : records.length,
       }),
-    [profile, completion.missing, myRegistrations.length, recordsCount]
+    [profile, completion.missing, myRegistrations.length, records.length, recordsError]
   );
 
-  const strength = useMemo(() => summarizeSteps(steps), [steps]);
+  const level = useMemo(() => levelInfo(steps), [steps]);
 
-  const nextDeadline = useMemo(() => pickNextDeadline(myRegistrations, now), [myRegistrations, now]);
-  const resultsWaiting = useMemo(() => awaitingResult(myRegistrations, now), [myRegistrations, now]);
-  const closingSoonCount = useMemo(
-    () =>
-      myRegistrations.filter((reg) => {
-        const instant = deadlineInstant(reg.deadlineAt, reg.deadline);
-        if (instant === null) return false;
-        const tone = formatDeadlineCountdown(instant, now).tone;
-        return tone === "soon" || tone === "urgent";
-      }).length,
-    [myRegistrations, now]
+  const achievementCount = useMemo(
+    () => records.filter((record) => record.category === "achievement" || record.category === "certification").length,
+    [records]
   );
-
-  const pendingSteps = steps.filter((step) => !step.done);
 
   const badgeStats: BadgeStats = useMemo(
     () => ({
       competitions: myRegistrations.length,
       connections: connectionSummary?.connections ?? 0,
       internships_applied: applications.length,
-      records: recordsCount ?? 0,
+      records: records.length,
+      skills: skills.length,
+      experience: experience.length,
+      achievements: achievementCount,
+      teams: myTeams.length,
+      saved: savedIds.length,
     }),
-    [myRegistrations.length, connectionSummary, applications.length, recordsCount]
+    [
+      myRegistrations.length,
+      connectionSummary,
+      applications.length,
+      records.length,
+      skills.length,
+      experience.length,
+      achievementCount,
+      myTeams.length,
+      savedIds.length,
+    ]
   );
   const evaluatedBadges = useMemo(() => evaluateBadges(badges, badgeStats), [badges, badgeStats]);
   const earnedBadgeCount = countEarnedBadges(evaluatedBadges);
 
-  const entriesCount = myRegistrations.length + applications.length;
-  const tabs: DashboardTab[] = [
-    { id: "overview", label: "Overview" },
-    { id: "entries", label: "Entries", count: entriesCount },
-    { id: "saved", label: "Saved", count: savedIds.length },
-    { id: "results", label: "Results", count: resultsWaiting.length },
-    { id: "badges", label: "Badges", count: earnedBadgeCount },
-  ];
+  const newBadges = useMemo(() => newlyEarnedBadges(evaluatedBadges, badgeSeen), [evaluatedBadges, badgeSeen]);
+  const bannerBadge = bannerDismissed ? null : newBadges[0] ?? null;
 
-  function handleStepAction(action: DashboardStep["action"]) {
-    if (action === "edit") {
+  useEffect(() => {
+    if (badgesState !== "ready" || !seenKey || dataLoading) return;
+    const earnedIds = evaluatedBadges.filter((item) => item.earned).map((item) => item.id);
+    if (badgeSeen === null) {
+      window.localStorage.setItem(seenKey, JSON.stringify(earnedIds));
+      setBadgeSeen(earnedIds);
+      return;
+    }
+    if (newBadges.length === 0) {
+      const merged = Array.from(new Set([...badgeSeen, ...earnedIds]));
+      if (merged.length !== badgeSeen.length) {
+        window.localStorage.setItem(seenKey, JSON.stringify(merged));
+        setBadgeSeen(merged);
+      }
+    }
+  }, [badgesState, seenKey, dataLoading, badgeSeen, evaluatedBadges, newBadges.length]);
+
+  function dismissBanner() {
+    const earnedIds = evaluatedBadges.filter((item) => item.earned).map((item) => item.id);
+    if (seenKey) window.localStorage.setItem(seenKey, JSON.stringify(earnedIds));
+    setBadgeSeen(earnedIds);
+    setBannerDismissed(true);
+  }
+
+  const quests = useMemo(() => buildQuests({ badges: evaluatedBadges, steps }), [evaluatedBadges, steps]);
+
+  const activityTimestamps = useMemo(
+    () => [
+      ...applications.map((item) => item.submittedAt),
+      ...myRegistrations.map((item) => item.registeredAt),
+      ...skills.map((item) => item.createdAt),
+      ...experience.map((item) => item.createdAt),
+      ...records.map((item) => item.createdAt),
+      ...connections.map((item) => item.createdAt),
+      ...sentRequests.map((item) => item.createdAt),
+      ...receivedRequests.map((item) => item.createdAt),
+      ...myTeams.map((item) => item.createdAt),
+    ],
+    [applications, myRegistrations, skills, experience, records, connections, sentRequests, receivedRequests, myTeams]
+  );
+  const week = useMemo(() => computeWeekStreak(activityTimestamps, new Date(now)), [activityTimestamps, now]);
+
+  function handleQuestAction(quest: Quest) {
+    if (quest.action.type === "edit-profile") {
       startEdit();
       return;
     }
-    if (action === "records") {
-      navigate(user ? `/circle/${user.id}` : "/circle");
+    if (quest.action.type === "accordion") {
+      setOpenSection(quest.action.section);
       return;
     }
-    navigate("/field");
+    navigate(quest.action.href);
   }
 
-  function removeSaved(id: string) {
-    setSavedItems((current) => current.filter((item) => item.id !== id));
-    toggleSaved(id);
-  }
-
-  // Auth still resolving, or we're about to redirect a logged-out visitor.
   if (authLoading || !user) {
     return (
       <PageShell title="Dashboard | JAVLIN" backgroundPreset="explore">
@@ -599,41 +644,28 @@ export default function DashboardPage() {
     );
   }
 
-  const displayName = profile?.fullName?.trim().split(/\s+/)[0] || "there";
-  const headlineSub = profile
-    ? [selectedCollege?.name, profile.course].filter(Boolean).join(" · ") || "Add your college and course"
-    : "Add your college and course";
+  const displayName = profile?.fullName?.trim() || "Student";
+  const metaLine = profile
+    ? [profile.headline, selectedCollege?.name, profile.course, yearLabel(profile.yearOfStudy), profile.graduationYear ? `Graduates ${profile.graduationYear}` : ""]
+        .filter(Boolean)
+        .join(" · ")
+    : "";
+  const avatarSrc = avatarPreview || profile?.avatarUrl || null;
 
-  const deadlineCountdown = nextDeadline ? formatDeadlineCountdown(nextDeadline.instant, now) : null;
+  const selectedConnectionList =
+    connectionTab === "received" ? receivedRequests : connectionTab === "sent" ? sentRequests : connections;
+  const selectedConnectionEmpty =
+    connectionTab === "received"
+      ? "No requests waiting."
+      : connectionTab === "sent"
+        ? "No sent requests."
+        : "No connections yet.";
 
-  const circleSignal =
-    connectionSummary && connectionSummary.incomingPending > 0
-      ? {
-          k: "Circle",
-          v: `${connectionSummary.incomingPending} ${connectionSummary.incomingPending === 1 ? "request" : "requests"} waiting`,
-          m: "Tap to review",
-          tone: "blue" as const,
-          href: "/circle/connections",
-        }
-      : unreadNotifications > 0
-        ? {
-            k: "Notifications",
-            v: `${unreadNotifications} unread ${unreadNotifications === 1 ? "update" : "updates"}`,
-            m: "Open notifications",
-            tone: "grey" as const,
-            href: "/notifications",
-          }
-        : {
-            k: "Circle",
-            v: connectionSummary ? `${connectionSummary.connections} ${connectionSummary.connections === 1 ? "connection" : "connections"}` : "Meet students on CIRCLE",
-            m: connectionSummary ? "Open Circle" : "Find your people",
-            tone: "grey" as const,
-            href: "/circle",
-          };
+  const visibleSaved = savedExpanded ? savedItems : savedItems.slice(0, 3);
 
   return (
     <PageShell title="Dashboard | JAVLIN" backgroundPreset="explore">
-      <div className="dash">
+      <div className="dash dash-v2">
         <div className="dash__inner">
           {dataLoading && !profile && !loadError ? (
             <div className="dash-boot" role="status" aria-live="polite">
@@ -642,99 +674,146 @@ export default function DashboardPage() {
             </div>
           ) : loadError ? (
             <div className="dash-card">
-              <DashboardError message={loadError} onRetry={loadData} />
+              <div className="dash-empty dash-empty--error" role="alert">
+                <b>We couldn't load this section</b>
+                <p>{loadError}</p>
+                <button type="button" className="dash-btn dash-btn--secondary dash-btn--sm" onClick={loadData}>
+                  Retry
+                </button>
+              </div>
             </div>
           ) : !profile ? (
-            <ProfileEditor
-              profile={null}
-              form={form}
-              setForm={setForm}
-              setHeadlineError={setHeadlineError}
-              colleges={colleges}
-              graduationYearOptions={graduationYearOptions}
-              saving={saving}
-              saveError={saveError}
-              headlineError={headlineError}
-              onSubmit={save}
-              onCancel={cancelEdit}
-            />
+            <div className="dash-v2__single">
+              <ProfileEditor
+                profile={null}
+                form={form}
+                setForm={setForm}
+                setHeadlineError={setHeadlineError}
+                colleges={colleges}
+                graduationYearOptions={graduationYearOptions}
+                saving={saving}
+                saveError={saveError}
+                headlineError={headlineError}
+                onSubmit={save}
+                onCancel={cancelEdit}
+              />
+            </div>
           ) : (
             <>
-              <header className="dash-deck">
-                <div className="dash-deck__grid" aria-hidden="true" />
-                <div className="dash-deck__glow" aria-hidden="true" />
-                <div className="dash-deck__top">
-                  <div className="dash-deck__copy">
-                    <p className="dash-eyebrow">
-                      <span className="dash-deck__pulse" aria-hidden="true" />
-                      Your dashboard
-                    </p>
-                    <h1 className="dash-title">
-                      Hey, {displayName}<span className="dash-title__dot">.</span>
-                    </h1>
-                    <p className="dash-sub">
-                      <span>{headlineSub}</span>
-                      {closingSoonCount > 0 ? (
-                        <span className="dash-deck__alert">
-                          <i aria-hidden="true" />
-                          {closingSoonCount} closing soon
-                        </span>
-                      ) : null}
-                    </p>
+              <h1 className="dash-v2__title">Dashboard</h1>
+
+              {bannerBadge ? (
+                <section className="dash-unlock" aria-live="polite" aria-label="New badge unlocked">
+                  <span className="dash-unlock__icon" aria-hidden="true">
+                    <PackIcon name="achievements" size={20} filled />
+                  </span>
+                  <div className="dash-unlock__copy">
+                    <b>New badge unlocked: {bannerBadge.name}</b>
+                    <span>
+                      {bannerBadge.description ? `${bannerBadge.description}. ` : ""}
+                      {earnedBadgeCount} of {evaluatedBadges.length} badges earned.
+                    </span>
                   </div>
-                  <div className="dash-head__actions">
-                    <button type="button" className="dash-btn dash-btn--secondary" onClick={startEdit}>
-                      Edit profile
+                  <span className="dash-unlock__confetti" aria-hidden="true">
+                    <i />
+                    <i />
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                  <button
+                    type="button"
+                    className="dash-unlock__view"
+                    onClick={() => {
+                      dismissBanner();
+                      document.getElementById("dash-badges-title")?.scrollIntoView({ behavior: "smooth", block: "center" });
+                    }}
+                  >
+                    View ↗
+                  </button>
+                </section>
+              ) : null}
+
+              <section className="dash-card dash-profile" aria-labelledby="dash-profile-name">
+                <div className="dash-profile__grid">
+                  <div className="dash-profile__main">
+                    <div className="dash-profile__id">
+                      <span className="dash-story" aria-hidden="true">
+                        <span className="dash-story__inner">
+                          {avatarSrc ? (
+                            <img src={avatarSrc} alt="" width={108} height={108} />
+                          ) : (
+                            <span className="dash-story__initials">{initialsOf(displayName)}</span>
+                          )}
+                        </span>
+                      </span>
+                      <div className="dash-profile__copy">
+                        <div className="dash-profile__name-row">
+                          <h2 id="dash-profile-name">{displayName}</h2>
+                          <span className={`dash-pill ${profile.isPublic ? "dash-pill--won" : "dash-pill--neutral"}`}>
+                            {profile.isPublic ? "Public profile" : "Private profile"}
+                          </span>
+                        </div>
+                        <p className="dash-profile__meta">{metaLine}</p>
+                        <dl className="dash-profile__stats">
+                          <div>
+                            <dt>Applied</dt>
+                            <dd>{applicationsLoading ? "—" : applications.length}</dd>
+                          </div>
+                          <div>
+                            <dt>Entries</dt>
+                            <dd>{registrationsError ? "—" : myRegistrations.length}</dd>
+                          </div>
+                          <div>
+                            <dt>Connections</dt>
+                            <dd>{connectionSummary ? connectionSummary.connections : "—"}</dd>
+                          </div>
+                        </dl>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="dash-level" aria-label="Profile level">
+                    <span className="dash-level__tag">
+                      LEVEL {level.level} · {level.title.toUpperCase()}
+                    </span>
+                    <b className="dash-level__line">
+                      {level.nextTitle ? `${level.percent}% of the way to ${level.nextTitle}` : "Top level reached"}
+                    </b>
+                    <div
+                      className="dash-level__bar"
+                      role="progressbar"
+                      aria-label="Profile strength"
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      aria-valuenow={level.percent}
+                    >
+                      <span style={{ width: `${level.percent}%` }} />
+                    </div>
+                    <span className="dash-level__next">
+                      {level.stepsLeft > 0 && level.nextStepLabel
+                        ? `${level.stepsLeft} step${level.stepsLeft === 1 ? "" : "s"} left: ${level.nextStepLabel}`
+                        : "Every profile step is done."}
+                    </span>
+                  </div>
+
+                  <div className="dash-profile__actions">
+                    <button
+                      type="button"
+                      className="dash-btn dash-btn--primary"
+                      aria-expanded={editing}
+                      onClick={() => (editing ? cancelEdit() : startEdit())}
+                    >
+                      {editing ? "Close editor" : "Edit profile"} <span aria-hidden="true">⌄</span>
                     </button>
-                    <Link href={`/circle/${profile.userId}`} className="dash-btn dash-btn--primary">
-                      View profile
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                        <path d="M7 17 17 7M8 7h9v9" />
-                      </svg>
+                    <Link href={`/circle/${profile.userId}`} className="dash-btn dash-btn--secondary">
+                      Public profile <span aria-hidden="true">↗</span>
                     </Link>
                   </div>
                 </div>
-                <div className="dash-deck__stats" role="group" aria-label="At a glance">
-                  <button
-                    type="button"
-                    className="dash-deck__stat dash-deck__stat--orange"
-                    onClick={() => setActiveTab("entries")}
-                  >
-                    <span>Entries</span>
-                    <b>{dataLoading ? "—" : myRegistrations.length}</b>
-                    <em>{closingSoonCount > 0 ? `${closingSoonCount} closing soon` : "Open entries"}</em>
-                  </button>
-                  <Link href="/applications" className="dash-deck__stat dash-deck__stat--blue">
-                    <span>Applications</span>
-                    <b>{applicationsLoading ? "—" : applications.length}</b>
-                    <em>{applicationsError ? "Unavailable" : "Track status"}</em>
-                  </Link>
-                  <button
-                    type="button"
-                    className="dash-deck__stat dash-deck__stat--green"
-                    onClick={() => setActiveTab("saved")}
-                  >
-                    <span>Saved</span>
-                    <b>{savedLoading ? "—" : savedItems.length}</b>
-                    <em>{savedError ? "Unavailable" : "For later"}</em>
-                  </button>
-                  <button
-                    type="button"
-                    className="dash-deck__stat dash-deck__stat--violet"
-                    onClick={startEdit}
-                  >
-                    <span>Profile</span>
-                    <b>{strength.percent}%</b>
-                    <em>{pendingSteps.length === 0 ? "All set" : `${pendingSteps.length} left`}</em>
-                  </button>
-                </div>
-              </header>
 
-              <DashboardTabs tabs={tabs} active={activeTab} onChange={setActiveTab} />
-
-              {activeTab === "overview" ? (
-                <div className="dash-panel" role="tabpanel" id="dash-panel-overview" aria-labelledby="dash-tab-overview" key="overview">
-                  {editing ? (
+                {editing ? (
+                  <div className="dash-profile__editor">
                     <ProfileEditor
                       profile={profile}
                       form={form}
@@ -748,495 +827,468 @@ export default function DashboardPage() {
                       onSubmit={save}
                       onCancel={cancelEdit}
                     />
-                  ) : (
-                    <div className="dash-stack">
-                      <section className="dash-card dash-signals" aria-label="What needs your attention">
-                        {nextDeadline && deadlineCountdown ? (
-                          <button type="button" className="dash-signal" onClick={() => setActiveTab("entries")}>
-                            <span className="dash-signal__icon dash-signal__icon--orange" aria-hidden="true">
-                              <Icon name="calendar" className="h-5 w-5" />
-                            </span>
-                            <span className="dash-signal__body">
-                              <span className="dash-signal__k">Next deadline</span>
-                              <span className="dash-signal__v">{nextDeadline.title}</span>
-                              <span className="dash-signal__m">
-                                {deadlineCountdown.text} · {formatShortDate(nextDeadline.instant)}
-                              </span>
-                            </span>
-                          </button>
-                        ) : (
-                          <Link href="/field" className="dash-signal">
-                            <span className="dash-signal__icon dash-signal__icon--orange" aria-hidden="true">
-                              <Icon name="calendar" className="h-5 w-5" />
-                            </span>
-                            <span className="dash-signal__body">
-                              <span className="dash-signal__k">Next deadline</span>
-                              <span className="dash-signal__v">No open deadline</span>
-                              <span className="dash-signal__m">Browse FIELD</span>
-                            </span>
-                          </Link>
-                        )}
-
-                        <button type="button" className="dash-signal" onClick={startEdit}>
-                          <span className="dash-signal__icon dash-signal__icon--blue" aria-hidden="true">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                              <path d="M13 3 5.5 13.5H11L10 21l8-11.5h-5.5z" />
-                            </svg>
-                          </span>
-                          <span className="dash-signal__body">
-                            <span className="dash-signal__k">Profile strength</span>
-                            <span className="dash-signal__v">{strength.percent}% complete</span>
-                            <span className="dash-signal__m">
-                              {pendingSteps.length === 0
-                                ? "All steps done"
-                                : `${pendingSteps.length} left · ${pendingSteps[0].label}`}
-                            </span>
-                          </span>
-                        </button>
-
-                        <Link href={circleSignal.href} className="dash-signal">
-                          <span className={`dash-signal__icon dash-signal__icon--${circleSignal.tone}`} aria-hidden="true">
-                            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                              <circle cx="9" cy="8.5" r="3.8" />
-                              <path d="M2.2 20.6c0-3.6 2.9-6.2 6.8-6.2s6.8 2.6 6.8 6.2z" />
-                              <circle cx="17.3" cy="9.5" r="2.8" />
-                              <path d="M17.4 14.2c2.7 0 4.6 2 4.6 4.7v1.7h-4.2" />
-                            </svg>
-                          </span>
-                          <span className="dash-signal__body">
-                            <span className="dash-signal__k">{circleSignal.k}</span>
-                            <span className="dash-signal__v">{circleSignal.v}</span>
-                            <span className="dash-signal__m">{circleSignal.m}</span>
-                          </span>
-                        </Link>
-                      </section>
-
-                      <div className="dash-cols">
-                        <section className="dash-card" aria-labelledby="dash-entries-title">
-                          <div className="dash-card__head">
-                            <div>
-                              <h2 id="dash-entries-title">Competitions</h2>
-                            </div>
-                            {myRegistrations.length > 0 && !registrationsError ? (
-                              <button type="button" className="dash-link" onClick={() => setActiveTab("entries")}>
-                                All {myRegistrations.length} entries
-                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                  <path d="M5 12h14M13 6l6 6-6 6" />
-                                </svg>
-                              </button>
-                            ) : null}
-                          </div>
-                          {dataLoading ? (
-                            <PreviewSkeletons />
-                          ) : registrationsError ? (
-                            <DashboardError message={registrationsError} onRetry={loadData} />
-                          ) : myRegistrations.length === 0 ? (
-                            <EmptyBox
-                              icon="trophy"
-                              title="No entries yet"
-                              copy="Register on FIELD to track it here."
-                              ctaHref="/field"
-                              ctaLabel="Browse FIELD"
-                            />
-                          ) : (
-                            <>
-                              <div className="dash-tiles">
-                                {myRegistrations.slice(0, 3).map((reg) => (
-                                  <CompetitionPreview
-                                    key={reg.registrationId}
-                                    registration={reg}
-                                    now={now}
-                                    teamSize={teamByCompetition[reg.competitionId]?.memberCount}
-                                  />
-                                ))}
-                              </div>
-                              {myRegistrations.length > 3 ? (
-                                <p className="dash-more">
-                                  + {myRegistrations.length - 3} more in Entries
-                                </p>
-                              ) : null}
-                            </>
-                          )}
-                        </section>
-
-                        <div className="dash-stack">
-                          <ProfileStrength steps={steps} onAction={handleStepAction} />
-
-                          <section className="dash-card" aria-labelledby="dash-teams-title">
-                            <div className="dash-card__head">
-                              <h2 id="dash-teams-title">Teams</h2>
-                              {myTeams.length > 0 ? (
-                                <Link href="/crew" className="dash-link">Crew</Link>
-                              ) : null}
-                            </div>
-                            {dataLoading ? (
-                              <div className="dash-skeleton" aria-busy="true" aria-label="Loading teams">
-                                <div className="dash-row">
-                                  <div className="dash-skel" style={{ width: 36, height: 36, borderRadius: 8 }} />
-                                  <div className="dash-row__main">
-                                    <div className="dash-skel" style={{ width: "60%", height: 13 }} />
-                                    <div className="dash-skel" style={{ width: "40%", height: 11, marginTop: 6 }} />
-                                  </div>
-                                </div>
-                              </div>
-                            ) : myTeams.length === 0 ? (
-                              <p className="dash-inline-empty">
-                                No teams yet. Find classmates on <Link href="/crew" className="dash-link dash-link--inline">CREW</Link> or start one on a competition page.
-                              </p>
-                            ) : (
-                              <div className="dash-rows">
-                                {myTeams.slice(0, 2).map((team) => (
-                                  <Link key={team.id} href={`/teams/${team.id}`} className="dash-row dash-row--link">
-                                    <span className={`dash-mono dash-mono--${monogramTone(team.name)}`} aria-hidden="true">
-                                      {monogramFor(team.name)}
-                                    </span>
-                                    <span className="dash-row__main">
-                                      <b>{team.name}</b>
-                                      <span>
-                                        {team.competitionTitle || "Competition"} · {team.memberCount} {team.memberCount === 1 ? "member" : "members"}
-                                      </span>
-                                    </span>
-                                    <span className={`dash-pill ${team.status === "active" ? "dash-pill--live" : "dash-pill--neutral"}`}>
-                                      {team.status === "active" ? "Active" : team.status === "closed" ? "Closed" : "Disbanded"}
-                                    </span>
-                                  </Link>
-                                ))}
-                              </div>
-                            )}
-                          </section>
-                        </div>
-                      </div>
-
-                      <div className="dash-cols2">
-                        <section className="dash-card" aria-labelledby="dash-apps-title">
-                          <div className="dash-card__head">
-                            <div>
-                              <h2 id="dash-apps-title">Applications</h2>
-                            </div>
-                            {applications.length > 0 ? (
-                              <Link href="/applications" className="dash-link">All {applications.length}</Link>
-                            ) : null}
-                          </div>
-                          {applicationsLoading ? (
-                            <div className="dash-skeleton" aria-busy="true" aria-label="Loading applications">
-                              {[0, 1].map((n) => (
-                                <div key={n} className="dash-row">
-                                  <div className="dash-skel" style={{ width: 36, height: 36, borderRadius: 8 }} />
-                                  <div className="dash-row__main">
-                                    <div className="dash-skel" style={{ width: "64%", height: 13 }} />
-                                    <div className="dash-skel" style={{ width: "44%", height: 11, marginTop: 6 }} />
-                                  </div>
-                                </div>
-                              ))}
-                            </div>
-                          ) : applicationsError ? (
-                            <p className="dash-inline-empty">
-                              Applications aren't available right now. <button type="button" className="dash-link dash-link--inline" onClick={loadData}>Retry</button>
-                            </p>
-                          ) : applications.length === 0 ? (
-                            <EmptyBox
-                              icon="briefcase"
-                              title="No applications yet"
-                              copy="Apply on Internships to track it here."
-                              ctaHref="/opportunities/internships"
-                              ctaLabel="Browse internships"
-                            />
-                          ) : (
-                            <div className="dash-rows">
-                              {applications.slice(0, 3).map((app) => {
-                                const badge = applicationPill(app.status);
-                                return (
-                                  <Link key={app.id} href="/applications" className="dash-row dash-row--link">
-                                    <span className={`dash-mono dash-mono--${monogramTone(app.organization || app.internshipTitle)}`} aria-hidden="true">
-                                      {monogramFor(app.organization || app.internshipTitle)}
-                                    </span>
-                                    <span className="dash-row__main">
-                                      <b>{app.internshipTitle}</b>
-                                      <span>{app.organization || "Organisation not listed"} · {submittedLabel(app.submittedAt)}</span>
-                                    </span>
-                                    <span className={`dash-pill dash-pill--${badge.pill}`}>{badge.label}</span>
-                                  </Link>
-                                );
-                              })}
-                            </div>
-                          )}
-                        </section>
-
-                        <section className="dash-card" aria-labelledby="dash-social-title">
-                          <div className="dash-card__head">
-                            <div>
-                              <h2 id="dash-social-title">Circle &amp; records</h2>
-                            </div>
-                            <Link href="/circle" className="dash-link">Open Circle</Link>
-                          </div>
-                          <div className="dash-stat-grid">
-                            <div className="dash-stat">
-                              <b>{connectionSummary ? connectionSummary.connections : "—"}</b>
-                              <span>Connections</span>
-                              <em>
-                                {connectionSummary
-                                  ? connectionSummary.incomingPending > 0
-                                    ? `${connectionSummary.incomingPending} request${connectionSummary.incomingPending === 1 ? "" : "s"} waiting`
-                                    : "No pending requests"
-                                  : "Unavailable right now"}
-                              </em>
-                            </div>
-                            <div className="dash-stat">
-                              <b>{recordsCount === null ? "—" : recordsCount}</b>
-                              <span>Student records</span>
-                              <em>
-                                {recordsError ? "Couldn't load records" : recordsCount && recordsCount > 0 ? "Showing on your profile" : "Add your first achievement"}
-                              </em>
-                            </div>
-                          </div>
-                          <div className="dash-social-actions">
-                            <Link href={user ? `/circle/${user.id}` : "/circle"} className="dash-btn dash-btn--secondary dash-btn--sm">
-                              {recordsError ? "Retry on profile" : recordsCount === 0 ? "Add a record" : "Open my profile"}
-                            </Link>
-                            {connectionSummary && connectionSummary.incomingPending > 0 ? (
-                              <Link href="/circle/connections" className="dash-btn dash-btn--orange dash-btn--sm">
-                                Review the {connectionSummary.incomingPending === 1 ? "request" : `${connectionSummary.incomingPending} requests`}
-                              </Link>
-                            ) : null}
-                          </div>
-                        </section>
-                      </div>
-
-                      <ProfileSummary
-                        profile={profile}
-                        selectedCollege={selectedCollege}
-                        email={user.email}
-                        saveSuccess={saveSuccess}
-                        avatarPreview={avatarPreview}
-                        avatarSaving={avatarSaving}
-                        avatarError={avatarError}
-                        visibilitySaving={visibilitySaving}
-                        visibilityError={visibilityError}
-                        onAvatarChange={handleAvatarChange}
-                        onToggleVisibility={toggleVisibility}
-                        onEdit={startEdit}
-                      />
-                    </div>
-                  )}
-                </div>
-              ) : null}
-
-              {activeTab === "entries" ? (
-                <div className="dash-panel" role="tabpanel" id="dash-panel-entries" aria-labelledby="dash-tab-entries" key="entries">
-                  <div className="dash-stack">
-                    <section className="dash-card" aria-labelledby="dash-all-entries-title">
-                      <div className="dash-card__head">
-                        <div>
-                          <h2 id="dash-all-entries-title">Entries</h2>
-                        </div>
-                        <Link href="/field" className="dash-link">Browse FIELD</Link>
-                      </div>
-                      {dataLoading ? (
-                        <div className="dash-skeleton" aria-busy="true" aria-label="Loading entries">
-                          {[0, 1].map((n) => (
-                            <div key={n} className="dash-row">
-                              <div className="dash-skel" style={{ width: 36, height: 36, borderRadius: 8 }} />
-                              <div className="dash-row__main">
-                                <div className="dash-skel" style={{ width: "60%", height: 13 }} />
-                                <div className="dash-skel" style={{ width: "40%", height: 11, marginTop: 6 }} />
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      ) : registrationsError ? (
-                        <DashboardError message={registrationsError} onRetry={loadData} />
-                      ) : myRegistrations.length === 0 ? (
-                        <EmptyBox
-                          icon="trophy"
-                          title="No competition entries yet"
-                          copy="Register on FIELD to see it here."
-                          ctaHref="/field"
-                          ctaLabel="Browse competitions"
+                    <div className="dash-profile__extras">
+                      <div className="dash-profile__extra">
+                        <label htmlFor={avatarInputId} className="dash-profile__extra-label">
+                          Profile photo
+                        </label>
+                        <input
+                          id={avatarInputId}
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          onChange={handleAvatarChange}
+                          disabled={avatarSaving}
                         />
-                      ) : (
-                        <div className="dash-rows">
-                          {myRegistrations.map((reg) => {
-                            const instant = deadlineInstant(reg.deadlineAt, reg.deadline);
-                            const countdown = formatDeadlineCountdown(instant, now);
-                            const status = registrationStatus(countdown.tone);
-                            const team = teamByCompetition[reg.competitionId];
-                            return (
-                              <Link key={reg.registrationId} href={`/opportunities/${reg.competitionId}`} className="dash-row dash-row--link">
-                                <span className={`dash-mono dash-mono--${monogramTone(reg.title)}`} aria-hidden="true">
-                                  {monogramFor(reg.title)}
-                                </span>
-                                <span className="dash-row__main">
-                                  <b>{reg.title || "Competition"}</b>
-                                  <span>
-                                    {reg.organization || "Organisation not listed"} · {reg.registrationType === "team"
-                                      ? team ? `Team ${team.name}` : "Team entry"
-                                      : "Solo entry"} · {countdown.text}
-                                  </span>
-                                </span>
-                                <span className={`dash-pill dash-pill--${status.pill}`}>{status.label}</span>
-                                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-ink-500" aria-hidden="true">
-                                  <path d="m9 6 6 6-6 6" />
-                                </svg>
-                              </Link>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </section>
-
-                    <div className="dash-cols2">
-                      <section className="dash-card" aria-labelledby="dash-teams-tab-title">
-                        <div className="dash-card__head">
-                          <div>
-                            <h2 id="dash-teams-tab-title">Teams</h2>
-                          </div>
-                          <Link href="/crew" className="dash-link">CREW</Link>
-                        </div>
-                        {myTeams.length === 0 ? (
-                          <p className="dash-inline-empty">
-                            No teams yet. Find classmates on <Link href="/crew" className="dash-link dash-link--inline">CREW</Link>.
-                          </p>
-                        ) : (
-                          <div className="dash-rows">
-                            {myTeams.map((team) => (
-                              <Link key={team.id} href={`/teams/${team.id}`} className="dash-row dash-row--link">
-                                <span className={`dash-mono dash-mono--${monogramTone(team.name)}`} aria-hidden="true">
-                                  {monogramFor(team.name)}
-                                </span>
-                                <span className="dash-row__main">
-                                  <b>{team.name}</b>
-                                  <span>{team.competitionTitle || "Competition"} · {team.memberCount} {team.memberCount === 1 ? "member" : "members"}</span>
-                                </span>
-                                <span className={`dash-pill ${team.status === "active" ? "dash-pill--live" : "dash-pill--neutral"}`}>
-                                  {team.status === "active" ? "Active" : team.status === "closed" ? "Closed" : "Disbanded"}
-                                </span>
-                              </Link>
-                            ))}
-                          </div>
-                        )}
-                      </section>
-
-                      <section className="dash-card" aria-labelledby="dash-apps-tab-title">
-                        <div className="dash-card__head">
-                          <div>
-                            <h2 id="dash-apps-tab-title">Applications</h2>
-                          </div>
-                          <Link href="/applications" className="dash-link">Open applications</Link>
-                        </div>
-                        {applicationsLoading ? (
-                          <div className="dash-skeleton" aria-busy="true" aria-label="Loading applications">
-                            <div className="dash-row">
-                              <div className="dash-skel" style={{ width: 36, height: 36, borderRadius: 8 }} />
-                              <div className="dash-row__main">
-                                <div className="dash-skel" style={{ width: "60%", height: 13 }} />
-                                <div className="dash-skel" style={{ width: "40%", height: 11, marginTop: 6 }} />
-                              </div>
-                            </div>
-                          </div>
-                        ) : applicationsError ? (
-                          <p className="dash-inline-empty">
-                            Applications aren't available right now. <button type="button" className="dash-link dash-link--inline" onClick={loadData}>Retry</button>
-                          </p>
-                        ) : applications.length === 0 ? (
-                          <EmptyBox
-                            icon="briefcase"
-                            title="No applications yet"
-                            copy="Apply to an internship and its status shows up here."
-                            ctaHref="/opportunities/internships"
-                            ctaLabel="Browse internships"
-                          />
-                        ) : (
-                          <div className="dash-rows">
-                            {applications.map((app) => {
-                              const badge = applicationPill(app.status);
-                              return (
-                                <Link key={app.id} href="/applications" className="dash-row dash-row--link">
-                                  <span className={`dash-mono dash-mono--${monogramTone(app.organization || app.internshipTitle)}`} aria-hidden="true">
-                                    {monogramFor(app.organization || app.internshipTitle)}
-                                  </span>
-                                  <span className="dash-row__main">
-                                    <b>{app.internshipTitle}</b>
-                                    <span>{app.organization || "Organisation not listed"} · {submittedLabel(app.submittedAt)}</span>
-                                  </span>
-                                  <span className={`dash-pill dash-pill--${badge.pill}`}>{badge.label}</span>
-                                </Link>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </section>
+                        <span className="dash-profile__extra-hint">
+                          {avatarSaving ? "Uploading…" : "PNG, JPG or WebP, under 2 MB."}
+                        </span>
+                        {avatarError ? <p className="dash-acc__error" role="alert">{avatarError}</p> : null}
+                      </div>
+                      <div className="dash-profile__extra">
+                        <input
+                          id={visibilityId}
+                          type="checkbox"
+                          checked={profile.isPublic}
+                          disabled={visibilitySaving}
+                          onChange={() => void toggleVisibility()}
+                        />
+                        <label htmlFor={visibilityId} className="dash-profile__extra-label">
+                          Show my profile on CIRCLE
+                        </label>
+                        <span className="dash-profile__extra-hint">
+                          {profile.isPublic ? "Other students can find you." : "Only you can see your profile."}
+                        </span>
+                        {visibilityError ? <p className="dash-acc__error" role="alert">{visibilityError}</p> : null}
+                      </div>
                     </div>
                   </div>
-                </div>
-              ) : null}
+                ) : null}
+              </section>
 
-              {activeTab === "saved" ? (
-                <div className="dash-panel" role="tabpanel" id="dash-panel-saved" aria-labelledby="dash-tab-saved" key="saved">
-                  <SavedListingsPanel
-                    items={savedItems}
-                    loading={savedLoading}
-                    error={savedError}
-                    now={now}
-                    onRetry={() => setSavedRetry((n) => n + 1)}
-                    onRemove={removeSaved}
-                  />
-                </div>
-              ) : null}
+              <BadgesPanel badges={evaluatedBadges} state={badgesState} error={badgesError} onRetry={loadData} />
 
-              {activeTab === "results" ? (
-                <div className="dash-panel" role="tabpanel" id="dash-panel-results" aria-labelledby="dash-tab-results" key="results">
-                  <section className="dash-card" aria-labelledby="dash-results-title">
+              <div className="dash-v2__grid">
+                <div className="dash-v2__main">
+                  <section className="dash-card dv-card dv-card--quests" aria-labelledby="dv-quests-title">
                     <div className="dash-card__head">
-                      <div>
-                        <h2 id="dash-results-title">Results</h2>
+                      <h2 id="dv-quests-title">Your quests</h2>
+                      <span className="dv-card__count">{quests.active.length + quests.moreCount}</span>
+                    </div>
+                    {quests.active.length === 0 ? (
+                      <p className="dash-acc__empty">Every quest is done. Nice work.</p>
+                    ) : (
+                      <ul className="dv-quests">
+                        {quests.active.map((quest) => {
+                          const art = questIcon(quest);
+                          return (
+                            <li key={quest.id} className="dv-quest">
+                              <span className={`dv-quest__tile is-${art.tone}`} aria-hidden="true">
+                                <PackIcon name={art.icon} size={18} filled />
+                              </span>
+                              <div className="dv-quest__body">
+                                <b>{quest.title}</b>
+                                <em>{quest.reward}</em>
+                                <div
+                                  className="dash-meter"
+                                  role="progressbar"
+                                  aria-label={`${quest.title} progress`}
+                                  aria-valuemin={0}
+                                  aria-valuemax={quest.target}
+                                  aria-valuenow={quest.current}
+                                >
+                                  <span className="dash-meter__fill" style={{ width: `${quest.percent}%` }} />
+                                </div>
+                                <span className="dv-quest__ratio">
+                                  {quest.current} / {quest.target}
+                                </span>
+                              </div>
+                              <button
+                                type="button"
+                                className="dash-btn dash-btn--primary dash-btn--sm dv-quest__cta"
+                                onClick={() => handleQuestAction(quest)}
+                              >
+                                {quest.cta}
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                    {quests.moreCount > 0 ? (
+                      <p className="dv-more">+{quests.moreCount} more quest{quests.moreCount === 1 ? "" : "s"}</p>
+                    ) : null}
+                    {quests.completedCount > 0 ? (
+                      <p className="dv-done-count">
+                        <span aria-hidden="true">✓</span> {quests.completedCount} quest
+                        {quests.completedCount === 1 ? "" : "s"} completed
+                      </p>
+                    ) : null}
+                  </section>
+
+                  <section className="dash-card dv-card dv-card--comps" aria-labelledby="dv-comps-title">
+                    <div className="dash-card__head">
+                      <div className="dash-ring__heading">
+                        <h2 id="dv-comps-title">Competitions &amp; rounds</h2>
+                        <span className="dv-card__count">{myRegistrations.length}</span>
                       </div>
+                      <Link href="/opportunities/competitions" className="dv-card__link">
+                        All ↗
+                      </Link>
                     </div>
                     {registrationsError ? (
-                      <DashboardError message={registrationsError} onRetry={loadData} />
-                    ) : resultsWaiting.length === 0 ? (
-                      <EmptyBox
-                        icon="trophy"
-                        title="No results yet"
-                        copy="Closed entries with published results show up here."
-                        ctaHref="/field"
-                        ctaLabel="Browse competitions"
-                      />
-                    ) : (
-                      <div className="dash-rows">
-                        {resultsWaiting.map((reg) => (
-                          <Link key={reg.registrationId} href={`/opportunities/${reg.competitionId}`} className="dash-row dash-row--link">
-                            <span className={`dash-mono dash-mono--${monogramTone(reg.title)}`} aria-hidden="true">
-                              {monogramFor(reg.title)}
-                            </span>
-                            <span className="dash-row__main">
-                              <b>{reg.title || "Competition"}</b>
-                              <span>
-                                {reg.organization || "Organisation not listed"} · closed{" "}
-                                {(() => {
-                                  const instant = deadlineInstant(reg.deadlineAt, reg.deadline);
-                                  return instant ? formatShortDate(instant) : "recently";
-                                })()}
-                              </span>
-                            </span>
-                            <span className="dash-pill dash-pill--review">Awaiting result</span>
-                          </Link>
-                        ))}
+                      <div className="dash-empty dash-empty--error" role="alert">
+                        <b>We couldn't load your entries</b>
+                        <p>{registrationsError}</p>
+                        <button type="button" className="dash-btn dash-btn--ghost dash-btn--sm" onClick={loadData}>
+                          Retry
+                        </button>
                       </div>
+                    ) : myRegistrations.length === 0 ? (
+                      <div className="dv-empty-row">
+                        <span>No competitions entered yet.</span>
+                        <Link href="/opportunities/competitions" className="dash-btn dash-btn--primary dash-btn--sm">
+                          Browse
+                        </Link>
+                      </div>
+                    ) : (
+                      <ul className="dv-list">
+                        {myRegistrations.slice(0, 3).map((reg) => {
+                          const instant = deadlineInstant(reg.deadlineAt, reg.deadline);
+                          const countdown = formatDeadlineCountdown(instant, now);
+                          const status = registrationStatus(countdown.tone);
+                          const daysLeft = instant !== null && instant > now && countdown.tone !== "closed" ? countdown.text : null;
+                          return (
+                            <li key={reg.registrationId} className="dv-item">
+                              <span className={`dash-mono dash-mono--${monogramTone(reg.title || reg.competitionId)}`} aria-hidden="true">
+                                {monogramFor(reg.title || "Competition")}
+                              </span>
+                              <div className="dv-item__main">
+                                <b>{reg.title || "Competition"}</b>
+                                <span>
+                                  {[reg.organization, reg.registrationType === "team" ? "Team" : "Solo", daysLeft]
+                                    .filter(Boolean)
+                                    .join(" · ")}
+                                </span>
+                              </div>
+                              <span className={`dash-pill dash-pill--${status.pill}`}>{status.label}</span>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </section>
+
+                  <div className="dv-card--skills">
+                    <SkillsCard
+                      skills={skills}
+                      experience={experience}
+                      records={records}
+                      loading={skillsLoading}
+                      error={skillsError}
+                      openSection={openSection}
+                      onOpenSection={setOpenSection}
+                      onChanged={() => {
+                        void loadMark(user.id);
+                        void loadData();
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div className="dash-v2__side">
+                  <section className="dash-card dv-card dv-card--requests" aria-labelledby="dv-requests-title">
+                    <div className="dash-card__head">
+                      <h2 id="dv-requests-title">Requests &amp; connections</h2>
+                      <Link href="/circle/connections" className="dv-card__link">
+                        Circle ↗
+                      </Link>
+                    </div>
+                    <div className="dv-seg" role="tablist" aria-label="Connections">
+                      {(
+                        [
+                          ["received", "Received", connectionSummary?.incomingPending ?? 0],
+                          ["sent", "Sent", connectionSummary?.outgoingPending ?? 0],
+                          ["connected", "Connected", connectionSummary?.connections ?? 0],
+                        ] as const
+                      ).map(([id, label, count]) => (
+                        <button
+                          key={id}
+                          type="button"
+                          role="tab"
+                          aria-selected={connectionTab === id}
+                          className={`dv-seg__btn${connectionTab === id ? " is-active" : ""}`}
+                          onClick={() => setConnectionTab(id)}
+                        >
+                          {label} · {count}
+                        </button>
+                      ))}
+                    </div>
+                    {connectionsError ? (
+                      <div className="dash-empty dash-empty--error" role="alert">
+                        <b>We couldn't load connections</b>
+                        <p>{connectionsError}</p>
+                        <button type="button" className="dash-btn dash-btn--ghost dash-btn--sm" onClick={() => void loadConnections()}>
+                          Retry
+                        </button>
+                      </div>
+                    ) : connectionsLoading ? (
+                      <div className="dash-skeleton" aria-busy="true" aria-label="Loading connections">
+                        <div className="dash-skel" style={{ height: 44, borderRadius: 12 }} />
+                      </div>
+                    ) : selectedConnectionList.length === 0 ? (
+                      <div className="dv-empty-row">
+                        <span>{selectedConnectionEmpty}</span>
+                        {connectionTab !== "connected" ? (
+                          <Link href="/circle" className="dash-btn dash-btn--primary dash-btn--sm">
+                            Find people
+                          </Link>
+                        ) : null}
+                      </div>
+                    ) : (
+                      <ul className="dv-list">
+                        {selectedConnectionList.slice(0, 4).map((item) => {
+                          const name = item.peer?.fullName || item.peerName || "Student";
+                          const sub = item.peer
+                            ? [item.peer.collegeName, item.peer.course].filter(Boolean).join(" · ")
+                            : "";
+                          return (
+                            <li key={item.connectionId} className="dv-item dv-item--connect">
+                              <span className={`dash-mono dash-mono--${monogramTone(item.peerUserId)}`} aria-hidden="true">
+                                {initialsOf(name)}
+                              </span>
+                              <div className="dv-item__main">
+                                <b>{name}</b>
+                                {sub ? <span>{sub}</span> : null}
+                                {connectionTab === "received" ? (
+                                  <span className="dv-item__actions">
+                                    <button
+                                      type="button"
+                                      className="dash-btn dash-btn--primary dash-btn--sm"
+                                      disabled={connectionBusyId === item.connectionId}
+                                      onClick={() => void handleConnectionAction("accept", item.connectionId)}
+                                    >
+                                      Accept
+                                    </button>
+                                    <button
+                                      type="button"
+                                      className="dash-btn dash-btn--secondary dash-btn--sm"
+                                      disabled={connectionBusyId === item.connectionId}
+                                      onClick={() => void handleConnectionAction("decline", item.connectionId)}
+                                    >
+                                      Decline
+                                    </button>
+                                  </span>
+                                ) : connectionTab === "sent" ? (
+                                  <span className="dv-item__actions">
+                                    <button
+                                      type="button"
+                                      className="dash-btn dash-btn--secondary dash-btn--sm"
+                                      disabled={connectionBusyId === item.connectionId}
+                                      onClick={() => void handleConnectionAction("cancel", item.connectionId)}
+                                    >
+                                      Cancel
+                                    </button>
+                                  </span>
+                                ) : null}
+                              </div>
+                              {connectionTab === "connected" ? (
+                                <Link href={`/circle/${item.peerUserId}`} className="dv-card__link">
+                                  View
+                                </Link>
+                              ) : null}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </section>
+
+                  <section className="dash-card dv-card dv-card--week" aria-labelledby="dv-week-title">
+                    <div className="dash-card__head">
+                      <h2 id="dv-week-title">This week</h2>
+                      <span className={`dash-pill ${week.streak > 0 ? "dash-pill--soon" : "dash-pill--neutral"}`}>
+                        {week.streak} day{week.streak === 1 ? "" : "s"} streak
+                      </span>
+                    </div>
+                    <ol className="dv-week" aria-label="Days this week">
+                      {week.days.map((day) => (
+                        <li
+                          key={day.key}
+                          className={`dv-week__day is-${day.state}${day.active ? " is-active" : ""}`}
+                          aria-label={`${day.name}: ${day.active ? "active" : day.state}`}
+                        >
+                          <span className="dv-week__dot" aria-hidden="true">
+                            {day.active ? "✓" : ""}
+                          </span>
+                          <span className="dv-week__label" aria-hidden="true">
+                            {day.label}
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                    <p className="dv-week__hint">
+                      {week.hasActivity
+                        ? "Apply, enter, connect or update your profile to keep the streak going."
+                        : "Apply, enter, connect or update your profile to start a streak."}
+                    </p>
+                  </section>
+
+                  <section className="dash-card dv-card dv-card--teams" aria-labelledby="dv-teams-title">
+                    <div className="dash-card__head">
+                      <div className="dash-ring__heading">
+                        <h2 id="dv-teams-title">Teams</h2>
+                        <span className="dv-card__count">{myTeams.length}</span>
+                      </div>
+                      <Link href="/crew" className="dv-card__link">
+                        Crew ↗
+                      </Link>
+                    </div>
+                    {myTeams.length === 0 ? (
+                      <div className="dv-empty-row">
+                        <span>No teams yet.</span>
+                        <Link href="/crew" className="dash-btn dash-btn--primary dash-btn--sm">
+                          Find a team
+                        </Link>
+                      </div>
+                    ) : (
+                      <ul className="dv-list">
+                        {myTeams.slice(0, 3).map((team) => (
+                          <li key={team.id} className="dv-item">
+                            <span className={`dash-mono dash-mono--${monogramTone(team.id)}`} aria-hidden="true">
+                              {monogramFor(team.name || "Team")}
+                            </span>
+                            <div className="dv-item__main">
+                              <b>{team.name || "Team"}</b>
+                              <span>
+                                {[team.competitionTitle, `${team.memberCount} member${team.memberCount === 1 ? "" : "s"}`]
+                                  .filter(Boolean)
+                                  .join(" · ")}
+                              </span>
+                            </div>
+                            <span className={`dash-pill ${team.captainUserId === user.id ? "dash-pill--soon" : "dash-pill--neutral"}`}>
+                              {team.captainUserId === user.id ? "Captain" : "Member"}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </section>
+
+                  <section className="dash-card dv-card dv-card--internships" aria-labelledby="dv-internships-title">
+                    <div className="dash-card__head">
+                      <div className="dash-ring__heading">
+                        <h2 id="dv-internships-title">Internships applied</h2>
+                        <span className="dv-card__count">{applications.length}</span>
+                      </div>
+                      <Link href="/applications" className="dv-card__link">
+                        All ↗
+                      </Link>
+                    </div>
+                    {applicationsError ? (
+                      <div className="dash-empty dash-empty--error" role="alert">
+                        <b>We couldn't load applications</b>
+                        <p>{applicationsError}</p>
+                      </div>
+                    ) : applicationsLoading ? (
+                      <div className="dash-skeleton" aria-busy="true" aria-label="Loading applications">
+                        <div className="dash-skel" style={{ height: 44, borderRadius: 12 }} />
+                      </div>
+                    ) : applications.length === 0 ? (
+                      <div className="dv-empty-row">
+                        <span>No applications yet.</span>
+                        <Link href="/opportunities/internships" className="dash-btn dash-btn--primary dash-btn--sm">
+                          Browse
+                        </Link>
+                      </div>
+                    ) : (
+                      <ul className="dv-list">
+                        {applications.slice(0, 3).map((app) => {
+                          const pill = applicationPill(app.status);
+                          return (
+                            <li key={app.id} className="dv-item">
+                              <span className={`dash-mono dash-mono--${monogramTone(app.organization || app.internshipId)}`} aria-hidden="true">
+                                {monogramFor(app.organization || app.internshipTitle || "Internship")}
+                              </span>
+                              <div className="dv-item__main">
+                                <b>{app.internshipTitle || "Internship"}</b>
+                                <span>
+                                  {[app.organization, appliedLabel(app.submittedAt)].filter(Boolean).join(" · ")}
+                                </span>
+                              </div>
+                              <span className={`dash-pill dash-pill--${pill.pill}`}>{pill.label}</span>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </section>
+
+                  <section className="dash-card dv-card dv-card--saved" aria-labelledby="dv-saved-title">
+                    <div className="dash-card__head">
+                      <div className="dash-ring__heading">
+                        <h2 id="dv-saved-title">Saved</h2>
+                        <span className="dv-card__count">{savedItems.length}</span>
+                      </div>
+                      {savedItems.length > 3 ? (
+                        <button
+                          type="button"
+                          className="dv-card__link"
+                          aria-expanded={savedExpanded}
+                          onClick={() => setSavedExpanded((value) => !value)}
+                        >
+                          {savedExpanded ? "Less" : "All"} ↗
+                        </button>
+                      ) : null}
+                    </div>
+                    {savedError ? (
+                      <div className="dash-empty dash-empty--error" role="alert">
+                        <b>We couldn't load saved items</b>
+                        <p>{savedError}</p>
+                      </div>
+                    ) : savedLoading ? (
+                      <div className="dash-skeleton" aria-busy="true" aria-label="Loading saved opportunities">
+                        <div className="dash-skel" style={{ height: 44, borderRadius: 12 }} />
+                      </div>
+                    ) : savedItems.length === 0 ? (
+                      <div className="dv-empty-row">
+                        <span>Nothing saved yet.</span>
+                        <Link href="/field" className="dash-btn dash-btn--primary dash-btn--sm">
+                          Browse
+                        </Link>
+                      </div>
+                    ) : (
+                      <ul className="dv-list">
+                        {visibleSaved.map((item) => {
+                          const instant = deadlineInstant(item.deadlineAt, item.deadline);
+                          const countdown = instant !== null && instant > now ? formatDeadlineCountdown(instant, now) : null;
+                          return (
+                            <li key={item.id} className="dv-item">
+                              <span className={`dash-mono dash-mono--${monogramTone(item.title || item.id)}`} aria-hidden="true">
+                                {monogramFor(item.title || "Saved")}
+                              </span>
+                              <div className="dv-item__main">
+                                <b>{item.title || (item.missing ? "No longer available" : "Saved opportunity")}</b>
+                                {item.organization ? <span>{item.organization}</span> : null}
+                              </div>
+                              {countdown ? (
+                                <span className="dash-pill dash-pill--live">{countdown.text}</span>
+                              ) : null}
+                              <button
+                                type="button"
+                                className="dv-remove"
+                                aria-label={`Remove ${item.title || "saved opportunity"}`}
+                                onClick={() => removeSaved(item.id)}
+                              >
+                                ×
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
                     )}
                   </section>
                 </div>
-              ) : null}
-
-              {activeTab === "badges" ? (
-                <div className="dash-panel" role="tabpanel" id="dash-panel-badges" aria-labelledby="dash-tab-badges" key="badges">
-                  <BadgesPanel
-                    badges={evaluatedBadges}
-                    state={badgesState}
-                    error={badgesError}
-                    onRetry={loadData}
-                  />
-                </div>
-              ) : null}
+              </div>
             </>
           )}
         </div>
@@ -1244,4 +1296,3 @@ export default function DashboardPage() {
     </PageShell>
   );
 }
-

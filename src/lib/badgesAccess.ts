@@ -1,9 +1,14 @@
 import { supabase, isSupabaseConfigured } from "./supabase";
 import {
+  badgeRules,
   isBadgeMetric,
+  legacyCriteriaForRules,
+  normalizeBadgeRules,
   validateBadgeDraft,
+  type BadgeCriteriaMode,
   type BadgeInput,
   type BadgeRecord,
+  type BadgeRule,
 } from "./badges";
 
 /**
@@ -95,11 +100,31 @@ function writeProbe(present: boolean): void {
 
 const BADGE_SELECT =
   "id, name, description, image_url, criteria_metric, criteria_threshold, active, sort_order, created_at";
+const BADGE_SELECT_WITH_RULES = `${BADGE_SELECT}, criteria_rules, criteria_mode`;
+
+function missingRuleColumn(err: unknown): boolean {
+  const code = errorCode(err);
+  if (code === "42703" || code === "PGRST204") return true;
+  return /criteria_rules|criteria_mode/i.test(describeError(err));
+}
+
+function parseRules(value: unknown): BadgeRule[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const cleaned = normalizeBadgeRules(
+    value
+      .filter((item): item is Record<string, unknown> => typeof item === "object" && item !== null)
+      .map((item) => ({ metric: item.metric as BadgeRule["metric"], threshold: Number(item.threshold) }))
+      .filter((rule) => isBadgeMetric(rule.metric))
+  );
+  return cleaned.length > 0 ? cleaned : undefined;
+}
 
 function mapBadge(row: Record<string, unknown>): BadgeRecord {
   const metric = typeof row.criteria_metric === "string" && isBadgeMetric(row.criteria_metric)
     ? row.criteria_metric
     : "competitions";
+  const criteriaRules = parseRules(row.criteria_rules);
+  const criteriaMode: BadgeCriteriaMode = row.criteria_mode === "any" ? "any" : "all";
   return {
     id: String(row.id),
     name: String(row.name ?? ""),
@@ -107,10 +132,34 @@ function mapBadge(row: Record<string, unknown>): BadgeRecord {
     imageUrl: typeof row.image_url === "string" && row.image_url.trim() ? row.image_url : null,
     criteriaMetric: metric,
     criteriaThreshold: Number(row.criteria_threshold ?? 1),
+    criteriaRules,
+    criteriaMode,
     active: row.active !== false,
     sortOrder: Number(row.sort_order ?? 0),
     createdAt: String(row.created_at ?? ""),
   };
+}
+
+function mapRows(rows: unknown): BadgeRecord[] {
+  if (!Array.isArray(rows)) return [];
+  return rows.map((row) => mapBadge(row as Record<string, unknown>));
+}
+
+async function selectBadges(query: { withRules: boolean; activeOnly: boolean; admin: boolean }) {
+  const sb = supabase;
+  if (!sb) throw new Error("Supabase is not configured.");
+  const run = (columns: string) => {
+    let request = sb.from(BADGES_TABLE).select(columns);
+    if (query.activeOnly) request = request.eq("active", true);
+    return request.order("sort_order", { ascending: true }).order("created_at", { ascending: true });
+  };
+  if (query.withRules) {
+    const rich = await run(BADGE_SELECT_WITH_RULES);
+    if (!rich.error || !missingRuleColumn(rich.error)) return rich;
+    // A project that has not applied migration 026 yet still gets its legacy
+    // badges instead of an error screen.
+  }
+  return run(BADGE_SELECT);
 }
 
 /** Active badges for students, in the admin's chosen order. */
@@ -123,12 +172,7 @@ export async function getActiveBadges(): Promise<BadgesRead> {
     return { status: "unavailable", error: "Badges are not enabled on this project yet." };
   }
   try {
-    const result = await supabase
-      .from(BADGES_TABLE)
-      .select(BADGE_SELECT)
-      .eq("active", true)
-      .order("sort_order", { ascending: true })
-      .order("created_at", { ascending: true });
+    const result = await selectBadges({ withRules: true, activeOnly: true, admin: false });
     if (result.error) {
       if (missingTable(result.error)) {
         tablePresent = false;
@@ -139,7 +183,7 @@ export async function getActiveBadges(): Promise<BadgesRead> {
     }
     tablePresent = true;
     writeProbe(true);
-    return { status: "ok", badges: (result.data ?? []).map((row) => mapBadge(row as Record<string, unknown>)) };
+    return { status: "ok", badges: mapRows(result.data) };
   } catch (err) {
     if (missingTable(err)) {
       tablePresent = false;
@@ -156,11 +200,7 @@ export async function getAdminBadges(): Promise<BadgesRead> {
     return { status: "unavailable", error: "No backend is configured." };
   }
   try {
-    const result = await supabase
-      .from(BADGES_TABLE)
-      .select(BADGE_SELECT)
-      .order("sort_order", { ascending: true })
-      .order("created_at", { ascending: true });
+    const result = await selectBadges({ withRules: true, activeOnly: false, admin: true });
     if (result.error) {
       if (missingTable(result.error)) {
         tablePresent = false;
@@ -171,7 +211,7 @@ export async function getAdminBadges(): Promise<BadgesRead> {
     }
     tablePresent = true;
     writeProbe(true);
-    return { status: "ok", badges: (result.data ?? []).map((row) => mapBadge(row as Record<string, unknown>)) };
+    return { status: "ok", badges: mapRows(result.data) };
   } catch (err) {
     if (missingTable(err)) {
       return { status: "unavailable", error: describeError(err) };
@@ -188,23 +228,50 @@ export async function saveBadge(input: BadgeInput, id?: string): Promise<BadgeWr
   const validation = validateBadgeDraft(input);
   if (validation) return { status: "error", error: validation };
   try {
+    const rules = normalizeBadgeRules(badgeRules(input));
+    const legacy = legacyCriteriaForRules(rules);
     const row: Record<string, unknown> = {
       name: input.name.trim(),
       description: input.description.trim(),
       image_url: input.imageUrl,
-      criteria_metric: input.criteriaMetric,
-      criteria_threshold: input.criteriaThreshold,
+      criteria_metric: legacy.criteriaMetric,
+      criteria_threshold: legacy.criteriaThreshold,
+      criteria_rules: rules,
+      criteria_mode: input.criteriaMode === "any" ? "any" : "all",
       active: input.active,
       sort_order: Number.isFinite(input.sortOrder) ? Math.trunc(input.sortOrder) : 0,
     };
     const payload = id ? { ...row, id } : row;
-    const result = await supabase.from(BADGES_TABLE).upsert(payload).select("id").maybeSingle();
+    let result = await supabase.from(BADGES_TABLE).upsert(payload).select("id").maybeSingle();
+    let customOnly = false;
+    if (result.error && missingRuleColumn(result.error)) {
+      // Fall back for projects that have not applied migration 026. Only a
+      // single legacy criterion can be stored in the old schema.
+      customOnly = true;
+      const {
+        criteria_rules: _rules,
+        criteria_mode: _mode,
+        ...legacyRow
+      } = row;
+      if (rules.length !== 1 || legacy.criteriaThreshold >= 100000) {
+        return {
+          status: "error",
+          error: "Apply supabase/migrations/026_badge_criteria_rules.sql to save flexible badge criteria.",
+        };
+      }
+      result = await supabase
+        .from(BADGES_TABLE)
+        .upsert(id ? { ...legacyRow, id } : legacyRow)
+        .select("id")
+        .maybeSingle();
+    }
     if (result.error) {
       if (missingTable(result.error)) {
         return { status: "unavailable", error: describeError(result.error) };
       }
       return { status: "error", error: describeError(result.error) };
     }
+    void customOnly;
     return { status: "ok", id: result.data ? String(result.data.id) : (id ?? null) };
   } catch (err) {
     if (missingTable(err)) {

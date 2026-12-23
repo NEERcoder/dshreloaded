@@ -17,6 +17,7 @@ import { SECTION_TABS, SIDEBAR_NAV } from "../src/lib/sidebarNav.ts";
 import { mergeSavedIds, unsyncedSavedIds } from "../src/lib/savedListings.ts";
 import {
   badgeCriteriaText,
+  badgeRulesText,
   countEarnedBadges,
   earnedBadgesForUser,
   evaluateBadge,
@@ -25,6 +26,13 @@ import {
   type BadgeRecord,
   type BadgeStats,
 } from "../src/lib/badges.ts";
+import {
+  buildQuests,
+  computeWeekStreak,
+  levelInfo,
+  newlyEarnedBadges,
+  parseSeenBadgeIds,
+} from "../src/lib/dashboardRewards.ts";
 import {
   applicationPill,
   awaitingResult,
@@ -301,8 +309,8 @@ test("mobile dashboard shortcut sits in the phone top bar, not only the drawer",
   const css = readFileSync(new URL("../src/dashboard.css", import.meta.url), "utf8");
   assert.match(css, /\.phone-topbar__dash\.is-active\s*\{/);
   const page = readFileSync(new URL("../src/pages/DashboardPage.tsx", import.meta.url), "utf8");
-  assert.ok(page.includes("DashboardTabs"));
-  assert.ok(page.includes("CompetitionPreview"));
+  assert.ok(page.includes("dash-v2"));
+  assert.ok(page.includes("BadgesPanel"));
   assert.ok(!page.includes("Limited time"), "old dashboard CTA copy should be gone");
 });
 
@@ -441,4 +449,263 @@ test("public badges RPCs enforce profile visibility and admin-only earned counts
   assert.ok(circle.includes("EarnedBadgeChips") || circle.includes("badges={earnedBadgesForUser"));
   assert.ok(profile.includes("EarnedBadgesSection"));
   assert.ok(admin.includes("getBadgeEarnedCounts"));
+});
+
+test("badge rules support multiple conditions with all/any modes", () => {
+  const base = { description: "", imageUrl: null, createdAt: "2026-01-01", active: true, sortOrder: 0 };
+  const stats: BadgeStats = {
+    competitions: 1,
+    connections: 1,
+    internships_applied: 0,
+    records: 0,
+    skills: 3,
+    experience: 0,
+    achievements: 0,
+    teams: 0,
+    saved: 0,
+  };
+  const allBadge: BadgeRecord = {
+    ...base,
+    id: "all",
+    name: "Well rounded",
+    criteriaMetric: "competitions",
+    criteriaThreshold: 1,
+    criteriaRules: [
+      { metric: "competitions", threshold: 1 },
+      { metric: "skills", threshold: 3 },
+      { metric: "experience", threshold: 1 },
+    ],
+    criteriaMode: "all",
+  };
+  const anyBadge: BadgeRecord = { ...allBadge, id: "any", name: "One of them", criteriaMode: "any" };
+
+  const [allEvaluated] = evaluateBadges([allBadge], stats);
+  assert.equal(allEvaluated.earned, false, "all-mode needs every condition");
+  assert.equal(allEvaluated.rules.filter((rule) => rule.earned).length, 2);
+  assert.equal(allEvaluated.current, 2);
+  assert.equal(allEvaluated.target, 3);
+
+  const [anyEvaluated] = evaluateBadges([anyBadge], stats);
+  assert.equal(anyEvaluated.earned, true, "any-mode is earned once one condition is met");
+
+  assert.equal(validateBadgeDraft({ name: "Ok", description: "", criteriaRules: allBadge.criteriaRules, criteriaMode: "all" }), null);
+  assert.match(
+    validateBadgeDraft({ name: "Ok", description: "", criteriaRules: allBadge.criteriaRules, criteriaMode: "sometimes" }) ?? "",
+    /all or any/
+  );
+  assert.match(
+    validateBadgeDraft({ name: "Ok", description: "", criteriaRules: [{ metric: "skills", threshold: 0 }], criteriaMode: "all" }) ?? "",
+    /whole number/
+  );
+  assert.equal(badgeRulesText(allBadge).includes(" and "), true);
+  assert.equal(badgeRulesText(anyBadge).includes(" or "), true);
+  assert.equal(evaluateBadges([allBadge], { ...stats, experience: 1 })[0].earned, true);
+});
+
+test("dashboard level follows profile-strength steps", () => {
+  const step = (key: "fields" | "headline" | "photo" | "entry" | "record", done: boolean) => ({
+    key,
+    label: `Step ${key}`,
+    done,
+    hint: "",
+    action: "edit" as const,
+  });
+  const pro = levelInfo([
+    step("fields", true),
+    step("headline", true),
+    step("photo", true),
+    step("entry", true),
+    step("record", false),
+  ]);
+  assert.equal(pro.percent, 80);
+  assert.equal(pro.title, "Pro");
+  assert.equal(pro.nextTitle, "Legend");
+  assert.equal(pro.stepsLeft, 1);
+  assert.equal(pro.nextStepLabel, "Step record");
+
+  const rising = levelInfo([
+    step("fields", true),
+    step("headline", true),
+    step("photo", true),
+    step("entry", false),
+    step("record", false),
+  ]);
+  assert.equal(rising.percent, 60);
+  assert.equal(rising.level, 2);
+  assert.equal(rising.title, "Rising");
+  assert.equal(rising.nextTitle, "Pro");
+
+  const rookie = levelInfo([step("fields", true), step("headline", false), step("photo", false), step("entry", false), step("record", false)]);
+  assert.equal(rookie.title, "Rookie");
+  assert.equal(rookie.level, 1);
+
+  const top = levelInfo([step("fields", true), step("headline", true), step("photo", true), step("entry", true), step("record", true)]);
+  assert.equal(top.title, "Legend");
+  assert.equal(top.stepsLeft, 0);
+  assert.equal(top.nextTitle, null);
+});
+
+test("quests derive from unearned badges and incomplete steps, deduped and capped", () => {
+  const base = { description: "", imageUrl: null, createdAt: "2026-01-01", active: true, sortOrder: 0 };
+  const badges: BadgeRecord[] = [
+    { ...base, id: "arena", name: "In the Arena", criteriaMetric: "competitions", criteriaThreshold: 3, sortOrder: 1 },
+    { ...base, id: "skill", name: "Skill Stack", criteriaMetric: "skills", criteriaThreshold: 2, sortOrder: 2 },
+    { ...base, id: "conn", name: "Connector", criteriaMetric: "connections", criteriaThreshold: 5, sortOrder: 3 },
+    { ...base, id: "done", name: "First Shot", criteriaMetric: "records", criteriaThreshold: 1, sortOrder: 4 },
+  ];
+  const stats: BadgeStats = {
+    competitions: 1,
+    connections: 0,
+    internships_applied: 0,
+    records: 1,
+    skills: 1,
+    experience: 0,
+    achievements: 0,
+    teams: 0,
+    saved: 0,
+  };
+  const evaluated = evaluateBadges(badges, stats);
+  const emptySteps = buildDashboardSteps({
+    profile: null,
+    missingFields: ["fullName"],
+    hasPhoto: false,
+    entryCount: 0,
+    recordsCount: 0,
+  });
+  const deduped = buildQuests({ badges: evaluated, steps: emptySteps });
+  assert.equal(deduped.active.length, 3, "capped at three quests");
+  assert.ok(deduped.moreCount > 0);
+  assert.equal(
+    deduped.active.filter((quest) => quest.title === "Enter a competition").length,
+    0,
+    "the competition step is skipped when an unearned competition badge quest exists"
+  );
+
+  const doneSteps = buildDashboardSteps({
+    profile: { headline: "Data analyst" } as never,
+    missingFields: [],
+    hasPhoto: true,
+    entryCount: 1,
+    recordsCount: 1,
+  });
+  const quests = buildQuests({ badges: evaluated, steps: doneSteps });
+  const arena = quests.active.find((quest) => quest.id === "badge:arena");
+  assert.ok(arena);
+  assert.equal(arena?.reward, "Unlocks the In the Arena badge");
+  assert.equal(arena?.current, 1);
+  assert.equal(arena?.target, 3);
+  assert.equal(arena?.cta, "Browse");
+  assert.equal(quests.moreCount, 0);
+  assert.equal(quests.completedCount, 6, "one earned badge plus five done steps");
+});
+
+test("weekly streak counts consecutive IST days from real activity timestamps", () => {
+  // Wednesday 23 Dec 2026, 10:00 IST
+  const now = new Date("2026-12-23T10:00:00+05:30");
+  const streak = computeWeekStreak(
+    ["2026-12-23T09:00:00+05:30", "2026-12-22T23:30:00+05:30", "2026-12-21T08:00:00+05:30", "2026-12-18T12:00:00+05:30"],
+    now
+  );
+  assert.equal(streak.streak, 3);
+  assert.equal(streak.hasActivity, true);
+  assert.equal(streak.days.length, 7);
+  assert.equal(streak.days[0].label, "M");
+  assert.equal(streak.days[0].active, true);
+  assert.equal(streak.days[1].active, true);
+  assert.equal(streak.days[2].state, "today");
+  assert.equal(streak.days[2].active, true);
+  assert.equal(streak.days[5].state, "upcoming");
+
+  const quiet = computeWeekStreak([], now);
+  assert.equal(quiet.streak, 0);
+  assert.equal(quiet.hasActivity, false);
+
+  const lateNight = computeWeekStreak(["2026-12-22T18:45:00Z"], now); // 00:15 IST on the 23rd
+  assert.equal(lateNight.days[2].active, true, "UTC evening belongs to the next IST day");
+});
+
+test("new badge banner ignores the first visit and reports earned since the baseline", () => {
+  const base = { description: "", imageUrl: null, createdAt: "2026-01-01", active: true, sortOrder: 0 };
+  const badges: BadgeRecord[] = [
+    { ...base, id: "a", name: "First Shot", criteriaMetric: "records", criteriaThreshold: 1 },
+    { ...base, id: "b", name: "Connector", criteriaMetric: "connections", criteriaThreshold: 1 },
+  ];
+  const stats: BadgeStats = {
+    competitions: 0,
+    connections: 1,
+    internships_applied: 0,
+    records: 1,
+    skills: 0,
+    experience: 0,
+    achievements: 0,
+    teams: 0,
+    saved: 0,
+  };
+  const evaluated = evaluateBadges(badges, stats);
+  assert.deepEqual(newlyEarnedBadges(evaluated, null).map((badge) => badge.id), []);
+  assert.deepEqual(newlyEarnedBadges(evaluated, ["a"]).map((badge) => badge.id), ["b"]);
+  assert.deepEqual(newlyEarnedBadges(evaluated, ["a", "b"]), []);
+  assert.equal(parseSeenBadgeIds(null), null);
+  assert.deepEqual(parseSeenBadgeIds('["a","bad",3]'), ["a", "bad"]);
+  assert.equal(parseSeenBadgeIds("not json"), null);
+});
+
+test("flexible badge criteria are wired through migration, admin builder and dashboard", () => {
+  const migration = readFileSync(new URL("../supabase/migrations/026_badge_criteria_rules.sql", import.meta.url), "utf8");
+  const admin = readFileSync(new URL("../src/components/admin/BadgeManager.tsx", import.meta.url), "utf8");
+  const panel = readFileSync(new URL("../src/components/dashboard/BadgesPanel.tsx", import.meta.url), "utf8");
+  const page = readFileSync(new URL("../src/pages/DashboardPage.tsx", import.meta.url), "utf8");
+  const rewards = readFileSync(new URL("../src/lib/dashboardRewards.ts", import.meta.url), "utf8");
+
+  assert.ok(migration.includes("add column if not exists criteria_rules jsonb"));
+  assert.ok(migration.includes("add column if not exists criteria_mode text"));
+  assert.ok(migration.includes("badges_criteria_mode_check"));
+  assert.ok(migration.includes("pr.is_public = true"));
+  assert.ok(migration.includes("if not public.is_admin() then"));
+  assert.ok(!/grant execute on function public\.get_badge_earned_counts\(\) to anon/.test(migration));
+  for (const metric of [
+    "competitions",
+    "connections",
+    "internships_applied",
+    "records",
+    "skills",
+    "experience",
+    "achievements",
+    "teams",
+    "saved",
+  ]) {
+    assert.ok(migration.includes(`when '${metric}'`), `migration must evaluate ${metric}`);
+  }
+
+  assert.ok(admin.includes("Add condition"));
+  assert.ok(admin.includes("Meet any one"));
+  assert.ok(admin.includes("badgeRulesText"));
+  assert.ok(panel.includes("badgeRulesText"));
+  assert.ok(panel.includes("dash-ring-badge"));
+  assert.ok(page.includes("dashboardRewards"));
+  assert.ok(page.includes("New badge unlocked"));
+  assert.ok(rewards.includes("computeWeekStreak"));
+});
+
+test("dashboard v2 has profile editor, quests, accordions and empty/error states", () => {
+  const page = readFileSync(new URL("../src/pages/DashboardPage.tsx", import.meta.url), "utf8");
+  const skills = readFileSync(new URL("../src/components/dashboard/SkillsCard.tsx", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../src/dashboard.css", import.meta.url), "utf8");
+  assert.ok(page.includes("<ProfileEditor"));
+  assert.ok(page.includes("Edit profile"));
+  assert.ok(page.includes("Public profile"));
+  assert.ok(page.includes("Your quests"));
+  assert.ok(page.includes("Competitions &amp; rounds"));
+  assert.ok(page.includes("Requests &amp; connections"));
+  assert.ok(page.includes("This week"));
+  assert.ok(page.includes("Internships applied"));
+  assert.ok(page.includes("dash-card dv-card dv-card--saved") || page.includes("dv-card--saved"));
+  assert.ok(skills.includes("Skills"));
+  assert.ok(skills.includes("Achievements & certifications"));
+  assert.ok(skills.includes("createStudentSkill"));
+  assert.ok(skills.includes("updateStudentRecord"));
+  assert.ok(css.includes(".dash-story"));
+  assert.ok(css.includes("conic-gradient"));
+  assert.ok(css.includes("@media (max-width: 760px)"));
+  assert.ok(css.includes("prefers-reduced-motion"));
 });

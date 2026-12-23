@@ -1,5 +1,12 @@
-import PackIcon from "../ui/Icon";
-import { badgeCriteriaText, countEarnedBadges, type EvaluatedBadge } from "../../lib/badges";
+import { useId, useState } from "react";
+import PackIcon, { type IconName } from "../ui/Icon";
+import {
+  BADGE_METRICS,
+  badgeRulesText,
+  countEarnedBadges,
+  type BadgeMetric,
+  type EvaluatedBadge,
+} from "../../lib/badges";
 
 export type BadgesPanelState = "loading" | "ready" | "unavailable" | "error";
 
@@ -10,124 +17,188 @@ type Props = {
   onRetry: () => void;
 };
 
+const METRIC_ICON: Record<BadgeMetric, IconName> = {
+  competitions: "competitions",
+  connections: "circle",
+  internships_applied: "applications",
+  records: "achievements",
+  skills: "skills",
+  experience: "experience",
+  achievements: "achievements",
+  teams: "events",
+  saved: "resume",
+};
+
+function badgeIcon(badge: EvaluatedBadge): IconName {
+  const metric = badge.rules[0]?.metric ?? badge.criteriaMetric;
+  return METRIC_ICON[metric] ?? "achievements";
+}
+
 function BadgeArt({ badge }: { badge: EvaluatedBadge }) {
   if (badge.imageUrl) {
     return (
       <img
-        className="dash-badge__img"
+        className="dash-ring-badge__img"
         src={badge.imageUrl}
         alt={`${badge.name} badge`}
-        width={72}
-        height={72}
+        width={56}
+        height={56}
         loading="lazy"
         decoding="async"
       />
     );
   }
-  return <PackIcon name="achievements" className="dash-badge__glyph" filled={badge.earned} />;
+  return <PackIcon name={badgeIcon(badge)} size={28} filled={badge.earned} className="dash-ring-badge__glyph" />;
 }
 
 export default function BadgesPanel({ badges, state, error, onRetry }: Props) {
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [showAll, setShowAll] = useState(false);
+  const detailId = useId();
   const earned = countEarnedBadges(badges);
+  const selected = badges.find((badge) => badge.id === selectedId) ?? null;
+
+  const metricLabel = (badge: EvaluatedBadge) =>
+    BADGE_METRICS.find((metric) => metric.id === (badge.rules[0]?.metric ?? badge.criteriaMetric))?.shortLabel ?? "activity";
+
+  const progressNow = (badge: EvaluatedBadge) => {
+    if (badge.rules.length === 1) return Math.min(badge.rules[0].current, badge.rules[0].target);
+    return badge.rules.filter((rule) => rule.earned).length;
+  };
+  const progressLine = (badge: EvaluatedBadge) => {
+    if (badge.rules.length === 1) {
+      const rule = badge.rules[0];
+      const now = Math.min(rule.current, rule.target);
+      return badge.earned
+        ? `${now} / ${rule.target} · complete`
+        : `${now} / ${rule.target} · ${rule.remaining} ${metricLabel(badge)} to go`;
+    }
+    const met = badge.rules.filter((rule) => rule.earned).length;
+    return badge.earned
+      ? `${met} / ${badge.rules.length} conditions met · complete`
+      : `${met} / ${badge.rules.length} conditions met · ${badge.rules.length - met} to go`;
+  };
 
   return (
-    <section className="dash-card dash-badges" aria-labelledby="dash-badges-title">
+    <section className="dash-card dash-ring" aria-labelledby="dash-badges-title">
       <div className="dash-card__head">
-        <div>
-          <h2 id="dash-badges-title">My badges</h2>
+        <div className="dash-ring__heading">
+          <h2 id="dash-badges-title">Badges</h2>
           {state === "ready" && badges.length > 0 ? (
-            <p className="dash-badges__sub">
-              {earned} of {badges.length} earned · updates as you join competitions, connect and apply
-            </p>
+            <span className="dash-ring__count" aria-label={`${earned} of ${badges.length} badges earned`}>
+              <b>{earned}</b>
+              <i>/{badges.length}</i>
+            </span>
           ) : null}
         </div>
-        {state === "ready" && badges.length > 0 ? (
-          <span className={`dash-pill ${earned > 0 ? "dash-pill--won" : "dash-pill--neutral"}`}>
-            {earned} earned
-          </span>
+        {state === "ready" && badges.length > 1 ? (
+          <button
+            type="button"
+            className="dash-ring__all"
+            aria-expanded={showAll}
+            aria-controls={showAll ? `${detailId}-grid` : undefined}
+            onClick={() => setShowAll((value) => !value)}
+          >
+            {showAll ? "Compact" : "All"} <span aria-hidden="true">↗</span>
+          </button>
         ) : null}
       </div>
 
       {state === "loading" ? (
-        <div className="dash-badges__grid" aria-busy="true" aria-label="Loading badges">
-          {[0, 1, 2, 3].map((index) => (
-            <div className="dash-badge dash-badge--skeleton" key={index}>
-              <div className="dash-skel" style={{ width: 64, height: 64, borderRadius: 18 }} />
-              <div className="dash-skel" style={{ width: "70%", height: 13, marginTop: 12 }} />
-              <div className="dash-skel" style={{ width: "90%", height: 11, marginTop: 8 }} />
-              <div className="dash-skel" style={{ width: "100%", height: 6, marginTop: 14 }} />
+        <div className="dash-ring__strip" aria-busy="true" aria-label="Loading badges">
+          {[0, 1, 2, 3, 4].map((index) => (
+            <div className="dash-ring-badge" key={index}>
+              <div className="dash-skel" style={{ width: 76, height: 76, borderRadius: "50%" }} />
+              <div className="dash-skel" style={{ width: 56, height: 11, marginTop: 8 }} />
             </div>
           ))}
         </div>
       ) : state === "error" ? (
         <div className="dash-empty dash-empty--error" role="alert">
-          <span className="dash-empty__icon" aria-hidden="true">
-            <PackIcon name="achievements" size={20} />
-          </span>
           <b>We couldn't load your badges</b>
           <p>{error || "Something went wrong while loading badges."}</p>
-          <button type="button" className="dash-link dash-link--inline" onClick={onRetry}>
+          <button type="button" className="dash-btn dash-btn--ghost dash-btn--sm" onClick={onRetry}>
             Try again
           </button>
         </div>
       ) : state === "unavailable" ? (
         <div className="dash-empty">
-          <span className="dash-empty__icon" aria-hidden="true">
-            <PackIcon name="achievements" size={20} />
-          </span>
           <b>Badges aren't enabled yet</b>
-          <p>This project doesn't have the badges table yet. Once an admin enables badges, they show up here.</p>
+          <p>They appear here as soon as an admin turns on the badge system.</p>
         </div>
       ) : badges.length === 0 ? (
         <div className="dash-empty">
-          <span className="dash-empty__icon" aria-hidden="true">
-            <PackIcon name="achievements" size={20} />
-          </span>
           <b>No badges yet</b>
-          <p>An admin hasn't added any badges yet. Once they do, your progress shows up here automatically.</p>
+          <p>An admin hasn't added any badges yet. Your progress shows up here automatically.</p>
         </div>
       ) : (
-        <div className="dash-badges__grid">
-          {badges.map((badge) => {
-            const capped = Math.min(badge.current, badge.target);
-            return (
-              <article
-                key={badge.id}
-                className={`dash-badge${badge.earned ? " is-earned" : " is-locked"}`}
-                aria-label={`${badge.name}, ${badge.earned ? "earned" : `${capped} of ${badge.target}`}`}
-              >
-                <div className="dash-badge__top">
-                  <span className="dash-badge__art" aria-hidden={badge.imageUrl ? undefined : true}>
-                    <BadgeArt badge={badge} />
-                  </span>
-                  {badge.earned ? (
-                    <span className="dash-badge__earned">Earned</span>
-                  ) : (
-                    <span className="dash-badge__locked">Locked</span>
-                  )}
-                </div>
-                <h3 className="dash-badge__name">{badge.name}</h3>
-                {badge.description ? <p className="dash-badge__desc">{badge.description}</p> : null}
-                <p className="dash-badge__criteria">{badgeCriteriaText(badge.criteriaMetric, badge.criteriaThreshold)}</p>
-                <div
-                  className="dash-badge__track"
-                  role="progressbar"
-                  aria-label={`${badge.name} progress`}
-                  aria-valuemin={0}
-                  aria-valuemax={badge.target}
-                  aria-valuenow={capped}
+        <>
+          <div className="dash-ring__strip" role="list" aria-label="Badges">
+            {badges.map((badge) => {
+              const open = badge.id === selectedId;
+              return (
+                <button
+                  key={badge.id}
+                  type="button"
+                  role="listitem"
+                  className={`dash-ring-badge${badge.earned ? " is-earned" : " is-locked"}${open ? " is-open" : ""}`}
+                  aria-pressed={open}
+                  aria-controls={open ? detailId : undefined}
+                  aria-label={`${badge.name}, ${badge.earned ? "earned" : "locked"}, ${progressNow(badge)} of ${badge.rules.length === 1 ? badge.rules[0].target : badge.rules.length}`}
+                  onClick={() => setSelectedId(open ? null : badge.id)}
                 >
-                  <span className="dash-badge__fill" style={{ width: `${badge.percent}%` }} />
-                </div>
-                <p className="dash-badge__progress">
-                  {badge.earned
-                    ? `${capped} / ${badge.target} · complete`
-                    : `${capped} / ${badge.target} · ${badge.remaining} to go`}
-                </p>
-              </article>
-            );
-          })}
-        </div>
+                  <span className="dash-ring-badge__ring" aria-hidden="true">
+                    <span className="dash-ring-badge__disc">
+                      <BadgeArt badge={badge} />
+                      {badge.earned ? null : <PackIcon name="achievements" size={14} className="dash-ring-badge__lock" />}
+                    </span>
+                  </span>
+                  <span className="dash-ring-badge__name">{badge.name}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {selected ? (
+            <div id={detailId} className="dash-ring__detail" role="region" aria-label={`${selected.name} details`}>
+              <div className="dash-ring__detail-top">
+                <b>{selected.name}</b>
+                <span className={`dash-pill ${selected.earned ? "dash-pill--won" : "dash-pill--neutral"}`}>
+                  {selected.earned ? "Earned" : "Locked"}
+                </span>
+              </div>
+              {selected.description ? <p>{selected.description}</p> : null}
+              <p className="dash-ring__criteria">{badgeRulesText(selected)}</p>
+              <div
+                className="dash-meter"
+                role="progressbar"
+                aria-label={`${selected.name} progress`}
+                aria-valuemin={0}
+                aria-valuemax={selected.rules.length === 1 ? selected.rules[0].target : selected.rules.length}
+                aria-valuenow={progressNow(selected)}
+              >
+                <span className="dash-meter__fill" style={{ width: `${selected.percent}%` }} />
+              </div>
+              <p className="dash-ring__progress">{progressLine(selected)}</p>
+            </div>
+          ) : null}
+
+          {showAll ? (
+            <ul id={`${detailId}-grid`} className="dash-ring__all-list">
+              {badges.map((badge) => (
+                <li key={badge.id} className={badge.earned ? "is-earned" : ""}>
+                  <b>{badge.name}</b>
+                  <span>{badgeRulesText(badge)}</span>
+                  <em>
+                    {badge.earned
+                      ? "Earned"
+                      : `${progressNow(badge)} / ${badge.rules.length === 1 ? badge.rules[0].target : badge.rules.length}`}
+                  </em>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </>
       )}
     </section>
   );
