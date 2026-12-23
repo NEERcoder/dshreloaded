@@ -28,7 +28,7 @@ set search_path = public
 as $$
   with visible as (
     select u.user_id
-    from unnest(coalesce(p_user_ids, '{}'::uuid[])[1:200]) as u(user_id)
+    from unnest((coalesce(p_user_ids, '{}'::uuid[]))[1:200]) as u(user_id)
     where u.user_id is not null
       and (
         u.user_id = auth.uid()

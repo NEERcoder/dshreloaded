@@ -42,6 +42,8 @@ import {
   registrationStatus,
   summarizeSteps,
 } from "../src/lib/dashboard.ts";
+import { profileFormProgress, type DashboardFormState } from "../src/lib/dashboardForm.ts";
+import { AVATAR_OUTPUT_SIZE, avatarCropLayout } from "../src/lib/avatarCrop.ts";
 
 test("formats numeric compensation with the existing INR convention", () => {
   assert.equal(formatCompensation(50000), "₹50,000");
@@ -708,4 +710,110 @@ test("dashboard v2 has profile editor, quests, accordions and empty/error states
   assert.ok(css.includes("conic-gradient"));
   assert.ok(css.includes("@media (max-width: 760px)"));
   assert.ok(css.includes("prefers-reduced-motion"));
+});
+
+test("badges panel does not share the profile-strength ring layout classes", () => {
+  const panel = readFileSync(new URL("../src/components/dashboard/BadgesPanel.tsx", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../src/dashboard.css", import.meta.url), "utf8");
+  const section = panel.match(/<section className="([^"]+)"/)?.[1] ?? "";
+  assert.ok(section.split(/\s+/).includes("dash-badges"), "badges panel section must use dash-badges");
+  assert.ok(!section.split(/\s+/).includes("dash-ring"), "badges panel must not reuse the profile ring root class");
+  assert.ok(!/dash-ring__(count|all|strip|detail|criteria|progress|all-list)/.test(panel + css));
+  for (const name of ["count", "all", "strip", "detail", "detail-top", "criteria", "progress", "all-list"]) {
+    assert.ok(panel.includes(`dash-badges__${name}`), `panel uses dash-badges__${name}`);
+    assert.ok(css.includes(`.dash-badges__${name}`), `css styles .dash-badges__${name}`);
+  }
+});
+
+test("profile editor progress rises live as details are filled", () => {
+  const empty: DashboardFormState = {
+    fullName: "",
+    collegeId: "",
+    course: "",
+    yearOfStudy: "",
+    graduationYear: "",
+    gender: "",
+    headline: "",
+    instagramHandle: "",
+    phone: "",
+  };
+  const start = profileFormProgress(empty, false);
+  assert.equal(start.filled, 0);
+  assert.equal(start.total, 10);
+  assert.equal(start.percent, 0);
+  assert.deepEqual(start.missing.slice(0, 2), ["Name", "College"]);
+
+  assert.equal(profileFormProgress({ ...empty, fullName: "   " }, false).filled, 0);
+
+  const partial = profileFormProgress(
+    { ...empty, fullName: " Ananya ", collegeId: "college-1", course: "BSc Physics" },
+    true
+  );
+  assert.equal(partial.filled, 4);
+  assert.equal(partial.percent, 40);
+
+  const full = profileFormProgress(
+    {
+      fullName: "Ananya",
+      collegeId: "college-1",
+      course: "BSc Physics",
+      yearOfStudy: "2",
+      graduationYear: "2029",
+      gender: "Female",
+      headline: "Physics and ML",
+      instagramHandle: "ananya",
+      phone: "+91 98765 43210",
+    },
+    true
+  );
+  assert.equal(full.percent, 100);
+  assert.deepEqual(full.missing, []);
+});
+
+test("avatar crop covers the square and clamps pan at any zoom or rotation", () => {
+  assert.equal(AVATAR_OUTPUT_SIZE, 512);
+  const landscape = avatarCropLayout(1200, 800, 512, { zoom: 1, rotation: 0, offsetX: 0, offsetY: 0 });
+  assert.equal(landscape.drawHeight, 512);
+  assert.equal(landscape.drawWidth, 768);
+  assert.equal(landscape.offsetX, 0);
+
+  const panned = avatarCropLayout(1200, 800, 512, { zoom: 1, rotation: 0, offsetX: 9999, offsetY: -9999 });
+  assert.equal(panned.offsetX, 128);
+  assert.equal(panned.offsetY, 0);
+
+  const portrait = avatarCropLayout(600, 900, 512, { zoom: 1, rotation: 0, offsetX: 0, offsetY: 0 });
+  assert.equal(portrait.drawWidth, 512);
+  assert.equal(portrait.drawHeight, 768);
+
+  const rotated = avatarCropLayout(600, 900, 512, { zoom: 1, rotation: 90, offsetX: 0, offsetY: 0 });
+  assert.equal(rotated.quarter, 1);
+  assert.equal(rotated.drawWidth, 768);
+  assert.equal(rotated.drawHeight, 512);
+
+  const zoomed = avatarCropLayout(1200, 800, 512, { zoom: 10, rotation: 0, offsetX: 0, offsetY: 0 });
+  assert.equal(zoomed.drawWidth, 768 * 3);
+});
+
+test("dashboard wires compact profile editor, live progress and avatar cropper", () => {
+  const page = readFileSync(new URL("../src/pages/DashboardPage.tsx", import.meta.url), "utf8");
+  const editor = readFileSync(new URL("../src/components/dashboard/ProfileEditor.tsx", import.meta.url), "utf8");
+  const dialog = readFileSync(new URL("../src/components/dashboard/AvatarCropDialog.tsx", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../src/dashboard.css", import.meta.url), "utf8");
+  assert.ok(page.includes("AvatarCropDialog"));
+  assert.ok(page.includes("hasPhoto={Boolean(avatarSrc)}"));
+  assert.ok(page.includes("dash-story__edit"));
+  assert.ok(editor.includes("profileFormProgress"));
+  assert.ok(editor.includes("dash-editor-meter__bar"));
+  assert.ok(editor.includes('icon="building"'));
+  assert.ok(dialog.includes("drawAvatarCrop"));
+  assert.ok(dialog.includes("setPointerCapture"));
+  for (const selector of [
+    ".dash-field__icon",
+    ".dash-editor-meter__bar",
+    ".dash-story__edit",
+    ".dash-crop__canvas",
+    ".dash-profile__extra--photo",
+  ]) {
+    assert.ok(css.includes(selector), `css defines ${selector}`);
+  }
 });

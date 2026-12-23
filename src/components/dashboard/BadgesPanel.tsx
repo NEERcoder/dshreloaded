@@ -80,12 +80,12 @@ export default function BadgesPanel({ badges, state, error, onRetry }: Props) {
   };
 
   return (
-    <section className="dash-card dash-ring" aria-labelledby="dash-badges-title">
+    <section className="dash-card dash-badges" aria-labelledby="dash-badges-title">
       <div className="dash-card__head">
         <div className="dash-ring__heading">
           <h2 id="dash-badges-title">Badges</h2>
           {state === "ready" && badges.length > 0 ? (
-            <span className="dash-ring__count" aria-label={`${earned} of ${badges.length} badges earned`}>
+            <span className="dash-badges__count" aria-label={`${earned} of ${badges.length} badges earned`}>
               <b>{earned}</b>
               <i>/{badges.length}</i>
             </span>
@@ -94,7 +94,7 @@ export default function BadgesPanel({ badges, state, error, onRetry }: Props) {
         {state === "ready" && badges.length > 1 ? (
           <button
             type="button"
-            className="dash-ring__all"
+            className="dash-badges__all"
             aria-expanded={showAll}
             aria-controls={showAll ? `${detailId}-grid` : undefined}
             onClick={() => setShowAll((value) => !value)}
@@ -105,7 +105,7 @@ export default function BadgesPanel({ badges, state, error, onRetry }: Props) {
       </div>
 
       {state === "loading" ? (
-        <div className="dash-ring__strip" aria-busy="true" aria-label="Loading badges">
+        <div className="dash-badges__strip" aria-busy="true" aria-label="Loading badges">
           {[0, 1, 2, 3, 4].map((index) => (
             <div className="dash-ring-badge" key={index}>
               <div className="dash-skel" style={{ width: 76, height: 76, borderRadius: "50%" }} />
@@ -133,7 +133,7 @@ export default function BadgesPanel({ badges, state, error, onRetry }: Props) {
         </div>
       ) : (
         <>
-          <div className="dash-ring__strip" role="list" aria-label="Badges">
+          <div className="dash-badges__strip" role="list" aria-label="Badges">
             {badges.map((badge) => {
               const open = badge.id === selectedId;
               return (
@@ -160,15 +160,15 @@ export default function BadgesPanel({ badges, state, error, onRetry }: Props) {
           </div>
 
           {selected ? (
-            <div id={detailId} className="dash-ring__detail" role="region" aria-label={`${selected.name} details`}>
-              <div className="dash-ring__detail-top">
+            <div id={detailId} className="dash-badges__detail" role="region" aria-label={`${selected.name} details`}>
+              <div className="dash-badges__detail-top">
                 <b>{selected.name}</b>
                 <span className={`dash-pill ${selected.earned ? "dash-pill--won" : "dash-pill--neutral"}`}>
                   {selected.earned ? "Earned" : "Locked"}
                 </span>
               </div>
               {selected.description ? <p>{selected.description}</p> : null}
-              <p className="dash-ring__criteria">{badgeRulesText(selected)}</p>
+              <p className="dash-badges__criteria">{badgeRulesText(selected)}</p>
               <div
                 className="dash-meter"
                 role="progressbar"
@@ -179,12 +179,12 @@ export default function BadgesPanel({ badges, state, error, onRetry }: Props) {
               >
                 <span className="dash-meter__fill" style={{ width: `${selected.percent}%` }} />
               </div>
-              <p className="dash-ring__progress">{progressLine(selected)}</p>
+              <p className="dash-badges__progress">{progressLine(selected)}</p>
             </div>
           ) : null}
 
           {showAll ? (
-            <ul id={`${detailId}-grid`} className="dash-ring__all-list">
+            <ul id={`${detailId}-grid`} className="dash-badges__all-list">
               {badges.map((badge) => (
                 <li key={badge.id} className={badge.earned ? "is-earned" : ""}>
                   <b>{badge.name}</b>

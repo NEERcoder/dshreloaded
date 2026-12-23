@@ -1,9 +1,11 @@
-import { FormEvent, useEffect, useId, useMemo, useState, type ChangeEvent } from "react";
+import { FormEvent, useEffect, useId, useMemo, useRef, useState, type ChangeEvent } from "react";
 import PageShell from "../components/PageShell";
+import Icon from "../components/Icon";
 import PackIcon, { type IconName } from "../components/ui/Icon";
 import { useAuth } from "../context/AuthContext";
 import { Link, useLocation } from "../lib/router";
 import ProfileEditor from "../components/dashboard/ProfileEditor";
+import AvatarCropDialog from "../components/dashboard/AvatarCropDialog";
 import BadgesPanel, { type BadgesPanelState } from "../components/dashboard/BadgesPanel";
 import SkillsCard, { type SkillSection } from "../components/dashboard/SkillsCard";
 import type { SavedListingView } from "../components/dashboard/SavedListingsPanel";
@@ -149,6 +151,9 @@ export default function DashboardPage() {
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [avatarSaving, setAvatarSaving] = useState(false);
   const [avatarError, setAvatarError] = useState<string | null>(null);
+  const [cropSource, setCropSource] = useState<{ file: File; id: number } | null>(null);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+  const cropIdRef = useRef(0);
 
   const { ids: savedIds, toggle: toggleSaved } = useSavedListings();
   const [savedItems, setSavedItems] = useState<SavedListingView[]>([]);
@@ -462,7 +467,7 @@ export default function DashboardPage() {
     setProfile({ ...profile, isPublic: next });
   }
 
-  async function handleAvatarChange(event: ChangeEvent<HTMLInputElement>) {
+  function handleAvatarChange(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file) return;
@@ -476,12 +481,18 @@ export default function DashboardPage() {
       return;
     }
 
-    const preview = URL.createObjectURL(file);
+    setAvatarError(null);
+    cropIdRef.current += 1;
+    setCropSource({ file, id: cropIdRef.current });
+  }
+
+  async function handleCropConfirm(cropped: File) {
+    const preview = URL.createObjectURL(cropped);
     setAvatarPreview(preview);
     setAvatarError(null);
     setAvatarSaving(true);
 
-    const result = await uploadStudentAvatar(file);
+    const result = await uploadStudentAvatar(cropped);
     setAvatarSaving(false);
     setAvatarPreview(null);
     URL.revokeObjectURL(preview);
@@ -492,6 +503,18 @@ export default function DashboardPage() {
       return;
     }
     setProfile((current) => (current ? { ...current, avatarUrl: url } : current));
+    setCropSource(null);
+  }
+
+  function closeCropDialog() {
+    if (avatarSaving) return;
+    setCropSource(null);
+    setAvatarError(null);
+  }
+
+  function pickPhoto() {
+    setAvatarError(null);
+    avatarInputRef.current?.click();
   }
 
   async function handleConnectionAction(kind: "accept" | "decline" | "cancel", id: string) {
@@ -691,6 +714,7 @@ export default function DashboardPage() {
                 setHeadlineError={setHeadlineError}
                 colleges={colleges}
                 graduationYearOptions={graduationYearOptions}
+                hasPhoto={false}
                 saving={saving}
                 saveError={saveError}
                 headlineError={headlineError}
@@ -738,15 +762,27 @@ export default function DashboardPage() {
                 <div className="dash-profile__grid">
                   <div className="dash-profile__main">
                     <div className="dash-profile__id">
-                      <span className="dash-story" aria-hidden="true">
-                        <span className="dash-story__inner">
-                          {avatarSrc ? (
-                            <img src={avatarSrc} alt="" width={108} height={108} />
-                          ) : (
-                            <span className="dash-story__initials">{initialsOf(displayName)}</span>
-                          )}
+                      <div className="dash-story-wrap">
+                        <span className="dash-story" aria-hidden="true">
+                          <span className="dash-story__inner">
+                            {avatarSrc ? (
+                              <img src={avatarSrc} alt="" width={108} height={108} />
+                            ) : (
+                              <span className="dash-story__initials">{initialsOf(displayName)}</span>
+                            )}
+                          </span>
                         </span>
-                      </span>
+                        <button
+                          type="button"
+                          className="dash-story__edit"
+                          aria-label={avatarSaving ? "Uploading profile photo" : "Change profile photo"}
+                          title="Change photo"
+                          onClick={pickPhoto}
+                          disabled={avatarSaving}
+                        >
+                          <Icon name="image" className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                       <div className="dash-profile__copy">
                         <div className="dash-profile__name-row">
                           <h2 id="dash-profile-name">{displayName}</h2>
@@ -806,10 +842,32 @@ export default function DashboardPage() {
                     >
                       {editing ? "Close editor" : "Edit profile"} <span aria-hidden="true">⌄</span>
                     </button>
+                    <button
+                      type="button"
+                      className="dash-btn dash-btn--ghost"
+                      onClick={pickPhoto}
+                      disabled={avatarSaving}
+                    >
+                      <Icon name="image" className="h-4 w-4" /> {avatarSaving ? "Uploading…" : "Change photo"}
+                    </button>
                     <Link href={`/circle/${profile.userId}`} className="dash-btn dash-btn--secondary">
                       Public profile <span aria-hidden="true">↗</span>
                     </Link>
                   </div>
+                  {avatarError && !cropSource ? (
+                    <p className="dash-acc__error dash-profile__avatar-error" role="alert">
+                      {avatarError}
+                    </p>
+                  ) : null}
+                  <input
+                    ref={avatarInputRef}
+                    id={avatarInputId}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    className="sr-only"
+                    tabIndex={-1}
+                    onChange={handleAvatarChange}
+                  />
                 </div>
 
                 {editing ? (
@@ -821,6 +879,7 @@ export default function DashboardPage() {
                       setHeadlineError={setHeadlineError}
                       colleges={colleges}
                       graduationYearOptions={graduationYearOptions}
+                      hasPhoto={Boolean(avatarSrc)}
                       saving={saving}
                       saveError={saveError}
                       headlineError={headlineError}
@@ -828,20 +887,28 @@ export default function DashboardPage() {
                       onCancel={cancelEdit}
                     />
                     <div className="dash-profile__extras">
-                      <div className="dash-profile__extra">
-                        <label htmlFor={avatarInputId} className="dash-profile__extra-label">
-                          Profile photo
-                        </label>
-                        <input
-                          id={avatarInputId}
-                          type="file"
-                          accept="image/png,image/jpeg,image/webp"
-                          onChange={handleAvatarChange}
-                          disabled={avatarSaving}
-                        />
-                        <span className="dash-profile__extra-hint">
-                          {avatarSaving ? "Uploading…" : "PNG, JPG or WebP, under 2 MB."}
+                      <div className="dash-profile__extra dash-profile__extra--photo">
+                        <span className="dash-profile__extra-thumb" aria-hidden="true">
+                          {avatarSrc ? (
+                            <img src={avatarSrc} alt="" width={44} height={44} />
+                          ) : (
+                            <Icon name="image" className="h-4 w-4" />
+                          )}
                         </span>
+                        <div className="dash-profile__extra-copy">
+                          <span className="dash-profile__extra-label">Profile photo</span>
+                          <span className="dash-profile__extra-hint">
+                            {avatarSaving ? "Uploading…" : "PNG, JPG or WebP, up to 2 MB. Crop and zoom before saving."}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          className="dash-btn dash-btn--ghost dash-btn--sm"
+                          onClick={pickPhoto}
+                          disabled={avatarSaving}
+                        >
+                          Change
+                        </button>
                         {avatarError ? <p className="dash-acc__error" role="alert">{avatarError}</p> : null}
                       </div>
                       <div className="dash-profile__extra">
@@ -1293,6 +1360,17 @@ export default function DashboardPage() {
           )}
         </div>
       </div>
+      {cropSource ? (
+        <AvatarCropDialog
+          key={cropSource.id}
+          file={cropSource.file}
+          saving={avatarSaving}
+          error={avatarError}
+          onCancel={closeCropDialog}
+          onPickAnother={pickPhoto}
+          onConfirm={(cropped) => void handleCropConfirm(cropped)}
+        />
+      ) : null}
     </PageShell>
   );
 }
