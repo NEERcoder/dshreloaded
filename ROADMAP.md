@@ -7,7 +7,7 @@ through the Supabase SQL editor — never by the roadmap routine.
 
 ## Shift log (newest first)
 
-### 2026-12-23 — Milestone 2: Badge rollout follow-through (in review, branch `roadmap/m2-public-profile-badges`)
+### 2026-12-23 — Milestone 2: Badge rollout follow-through (PR #2, branch `roadmap/m2-public-profile-badges`)
 - Finished: `supabase/migrations/025_public_badges.sql` (security-definer RPCs
   `get_public_student_badges` and admin-only `get_badge_earned_counts`),
   `earnedBadgesForUser` + access calls in `src/lib/badges.ts` /
