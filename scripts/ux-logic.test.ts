@@ -725,6 +725,42 @@ test("badges panel does not share the profile-strength ring layout classes", () 
   }
 });
 
+test("badges expand into a full-size popover with popper and phone alignment pass", () => {
+  const panel = readFileSync(new URL("../src/components/dashboard/BadgesPanel.tsx", import.meta.url), "utf8");
+  const page = readFileSync(new URL("../src/pages/DashboardPage.tsx", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../src/dashboard.css", import.meta.url), "utf8");
+
+  assert.ok(panel.includes("BadgePopper"));
+  assert.ok(panel.includes('role="dialog"'));
+  assert.ok(panel.includes('aria-modal="true"'));
+  assert.ok(panel.includes("badge-pop__medal"));
+  assert.ok(panel.includes("badge-pop__rules"));
+  assert.ok(panel.includes("badge-pop__desc"));
+  assert.ok(panel.includes("badge-pop__close"));
+  assert.ok(panel.includes("newBadgeIds.includes"));
+  assert.ok(panel.includes("onOpenBadgeChange"));
+  assert.ok(page.includes("navigator.vibrate"));
+  assert.ok(page.includes("BadgePopper"));
+  assert.ok(page.includes("openBadgeId={openBadgeId}"));
+  assert.ok(page.includes("onOpenBadgeChange={handleBadgeOpenChange}"));
+  assert.ok(page.includes("newBadgeIds={newBadges"));
+  assert.ok(css.includes(".badge-popper i"));
+  assert.ok(css.includes("@keyframes badge-popper-flight"));
+  assert.ok(css.includes("@keyframes badge-medal-pop"));
+  assert.ok(css.includes(".badge-pop__card"));
+  assert.ok(css.includes(".dash-ring-badge.is-new"));
+  assert.ok(css.includes("border-radius: 24px 24px 0 0"), "badge popover becomes a bottom sheet on phones");
+  assert.ok(css.includes("--reach"));
+  const reduced = css.slice(css.lastIndexOf("@media (prefers-reduced-motion: reduce)"));
+  assert.ok(reduced.includes(".badge-popper i"), "popper respects reduced motion");
+  assert.ok(reduced.includes(".badge-pop__card"));
+  const phone = css.slice(css.indexOf("Phone alignment pass"));
+  assert.ok(phone.includes("padding: 0 12px"));
+  assert.ok(phone.includes(".dash-profile__stats"));
+  assert.ok(phone.includes(".dv-item:first-child"));
+  assert.ok(phone.includes(".dash-card__head"));
+});
+
 test("profile editor progress rises live as details are filled", () => {
   const empty: DashboardFormState = {
     fullName: "",
@@ -816,4 +852,19 @@ test("dashboard wires compact profile editor, live progress and avatar cropper",
   ]) {
     assert.ok(css.includes(selector), `css defines ${selector}`);
   }
+});
+
+test("phone dashboard keeps one title gutter, drops the card hint and settles badge motion", () => {
+  const css = readFileSync(new URL("../src/dashboard.css", import.meta.url), "utf8");
+  const phone = css.slice(css.indexOf("Phone alignment pass"));
+  const titleAt = phone.indexOf(".dash-v2 > .dash__inner > .dash-v2__title");
+  const titleRule = phone.slice(titleAt, phone.indexOf("}", titleAt));
+  assert.ok(titleAt >= 0);
+  assert.ok(!titleRule.includes("padding-inline"), "title shares the card gutter instead of doubling it");
+  assert.ok(phone.includes(".dash-card__hint {\n    display: none;"), "public-profile hint is hidden on phones");
+  const backdrop = css.slice(css.indexOf(".badge-pop-backdrop {"));
+  const backdropRule = backdrop.slice(0, backdrop.indexOf("}"));
+  assert.ok(!backdropRule.includes("backdrop-filter"), "badge backdrop avoids heavy blur on phones");
+  const glow = css.slice(css.indexOf("badge-new-glow 1.9s"));
+  assert.ok(!glow.slice(0, glow.indexOf(";")).includes("infinite"), "new-badge glow settles after the pop");
 });

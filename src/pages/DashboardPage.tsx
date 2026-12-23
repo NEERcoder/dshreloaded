@@ -1,4 +1,4 @@
-import { FormEvent, useEffect, useId, useMemo, useRef, useState, type ChangeEvent } from "react";
+import { FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState, type ChangeEvent } from "react";
 import PageShell from "../components/PageShell";
 import Icon from "../components/Icon";
 import PackIcon, { type IconName } from "../components/ui/Icon";
@@ -6,7 +6,7 @@ import { useAuth } from "../context/AuthContext";
 import { Link, useLocation } from "../lib/router";
 import ProfileEditor from "../components/dashboard/ProfileEditor";
 import AvatarCropDialog from "../components/dashboard/AvatarCropDialog";
-import BadgesPanel, { type BadgesPanelState } from "../components/dashboard/BadgesPanel";
+import BadgesPanel, { BadgePopper, type BadgesPanelState } from "../components/dashboard/BadgesPanel";
 import SkillsCard, { type SkillSection } from "../components/dashboard/SkillsCard";
 import type { SavedListingView } from "../components/dashboard/SavedListingsPanel";
 import { initialsOf } from "../components/circle/StudentCard";
@@ -140,6 +140,7 @@ export default function DashboardPage() {
   const [badgesError, setBadgesError] = useState<string | null>(null);
   const [badgeSeen, setBadgeSeen] = useState<string[] | null>(null);
   const [bannerDismissed, setBannerDismissed] = useState(false);
+  const [openBadgeId, setOpenBadgeId] = useState<string | null>(null);
 
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -599,6 +600,17 @@ export default function DashboardPage() {
   const bannerBadge = bannerDismissed ? null : newBadges[0] ?? null;
 
   useEffect(() => {
+    if (!bannerBadge) return;
+    try {
+      navigator.vibrate?.([16, 36, 24]);
+    } catch {
+      /* vibration is optional */
+    }
+  }, [bannerBadge]);
+
+  const handleBadgeOpenChange = useCallback((id: string | null) => setOpenBadgeId(id), []);
+
+  useEffect(() => {
     if (badgesState !== "ready" || !seenKey || dataLoading) return;
     const earnedIds = evaluatedBadges.filter((item) => item.earned).map((item) => item.id);
     if (badgeSeen === null) {
@@ -727,33 +739,34 @@ export default function DashboardPage() {
               <h1 className="dash-v2__title">Dashboard</h1>
 
               {bannerBadge ? (
-                <section className="dash-unlock" aria-live="polite" aria-label="New badge unlocked">
-                  <span className="dash-unlock__icon" aria-hidden="true">
-                    <PackIcon name="achievements" size={20} filled />
+                <section className="dash-unlock is-pop" aria-live="polite" aria-label="New badge unlocked">
+                  <span className="dash-unlock__icon-wrap" aria-hidden="true">
+                    <BadgePopper pieces={14} />
+                    <span className="dash-unlock__icon">
+                      {bannerBadge.imageUrl ? (
+                        <img src={bannerBadge.imageUrl} alt="" width={38} height={38} />
+                      ) : (
+                        <PackIcon name="achievements" size={20} filled />
+                      )}
+                    </span>
                   </span>
                   <div className="dash-unlock__copy">
-                    <b>New badge unlocked: {bannerBadge.name}</b>
+                    <span className="dash-unlock__eyebrow">New badge unlocked</span>
+                    <b>{bannerBadge.name}</b>
                     <span>
                       {bannerBadge.description ? `${bannerBadge.description}. ` : ""}
                       {earnedBadgeCount} of {evaluatedBadges.length} badges earned.
                     </span>
                   </div>
-                  <span className="dash-unlock__confetti" aria-hidden="true">
-                    <i />
-                    <i />
-                    <i />
-                    <i />
-                    <i />
-                  </span>
                   <button
                     type="button"
                     className="dash-unlock__view"
                     onClick={() => {
+                      setOpenBadgeId(bannerBadge.id);
                       dismissBanner();
-                      document.getElementById("dash-badges-title")?.scrollIntoView({ behavior: "smooth", block: "center" });
                     }}
                   >
-                    View ↗
+                    View
                   </button>
                 </section>
               ) : null}
@@ -932,7 +945,15 @@ export default function DashboardPage() {
                 ) : null}
               </section>
 
-              <BadgesPanel badges={evaluatedBadges} state={badgesState} error={badgesError} onRetry={loadData} />
+              <BadgesPanel
+                badges={evaluatedBadges}
+                state={badgesState}
+                error={badgesError}
+                onRetry={loadData}
+                newBadgeIds={newBadges.map((badge) => badge.id)}
+                openBadgeId={openBadgeId}
+                onOpenBadgeChange={handleBadgeOpenChange}
+              />
 
               <div className="dash-v2__grid">
                 <div className="dash-v2__main">
