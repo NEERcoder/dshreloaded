@@ -1,7 +1,7 @@
 import { canonicalizePath } from "./javlinRoute.ts";
 
 export const SITE_NAME = "JAVLIN";
-export const SITE_URL = "https://dusciencehub.in";
+export const SITE_URL = "https://javlin.space";
 export const THEME_COLOR = "#071A33";
 export const DEFAULT_TITLE = "JAVLIN — Shoot Your Shot.";
 export const DEFAULT_DESCRIPTION =

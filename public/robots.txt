@@ -10,4 +10,4 @@ Disallow: /login
 Disallow: /signup
 Disallow: /reset-password
 
-Sitemap: https://dusciencehub.in/sitemap.xml
+Sitemap: https://javlin.space/sitemap.xml

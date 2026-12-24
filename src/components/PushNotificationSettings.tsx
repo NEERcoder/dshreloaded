@@ -173,7 +173,7 @@ export default function PushNotificationSettings() {
           {permission === "denied" && (
             <div className="mt-4 rounded-xl border border-brand-red/20 bg-brand-red-soft p-3 text-sm font-semibold text-brand-red-ink">
               Notifications are blocked for this site. Open your browser's site settings (the icon
-              next to the address bar), allow notifications for dusciencehub.in, then press Enable
+              next to the address bar), allow notifications for {window.location.hostname}, then press Enable
               again.
             </div>
           )}
