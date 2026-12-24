@@ -1,3 +1,4 @@
+import OrganizationPicker, { ListingImageField } from "./OrganizationPicker";
 import { useCallback, useEffect, useState } from "react";
 import Icon from "../Icon";
 import { Link } from "../../lib/router";
@@ -18,12 +19,12 @@ import {
 
 /**
  * The form's own shape: every text box holds a `string`, because an empty input
- * is not `null`. `EventInput` accepts both, so saving needs no conversion — the
- * blank string is written to the column as typed.
+ * is not `null`. The event writer normalizes optional dates and URLs.
  */
 type EventForm = {
   title: string;
   organizer: string;
+  organizationLogoUrl?: string | null;
   description: string;
   category: string;
   venue: string;
@@ -63,6 +64,7 @@ function toForm(event: EventRecord): EventForm {
   return {
     title: event.title,
     organizer: event.organizer,
+    organizationLogoUrl: event.organizationLogoUrl,
     description: event.description,
     category: event.category ?? "",
     venue: event.venue ?? "",
@@ -113,21 +115,16 @@ function Field({
   );
 }
 
-/**
- * Events manager.
- *
- * The form is complete and wired to `public.events`, which is the table
- * migration 017 proposes. Until that migration is applied every read and write
- * comes back `unavailable`, and this panel says so instead of showing a form
- * whose Save button would fail. Nothing is faked to make the section look
- * populated, and applying 017 turns it on with no code change.
- */
 export function EventManager({ onSaved }: { onSaved: (message: string) => void }) {
   const [events, setEvents] = useState<EventRecord[]>([]);
   const [state, setState] = useState<"loading" | "ready" | "unavailable" | "error">("loading");
   const [failure, setFailure] = useState<string | null>(null);
   const [form, setForm] = useState<EventForm>(blankEvent);
   const [editingId, setEditingId] = useState<string | undefined>();
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [uploadingPoster, setUploadingPoster] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const uploading = uploadingLogo || uploadingPoster;
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -146,6 +143,7 @@ export function EventManager({ onSaved }: { onSaved: (message: string) => void }
   }, [load]);
 
   async function submit() {
+    if (uploading || busy) return;
     setBusy(true);
     // A `datetime-local` box holds a wall clock, and the wall clock an organiser
     // types is IST — the same conversion every other deadline field on this site
@@ -164,6 +162,7 @@ export function EventManager({ onSaved }: { onSaved: (message: string) => void }
       return;
     }
     onSaved(editingId ? "Event updated." : "Event created.");
+    setRevision((n) => n + 1);
     setForm(blankEvent);
     setEditingId(undefined);
     await load();
@@ -244,7 +243,7 @@ export function EventManager({ onSaved }: { onSaved: (message: string) => void }
         <h3 className="text-lg font-bold text-ink-900">{editingId ? "Edit event" : "Create event"}</h3>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <Field label="Title" required value={form.title} onChange={(v) => setForm({ ...form, title: v })} />
-          <Field label="Organizer" required value={form.organizer} onChange={(v) => setForm({ ...form, organizer: v })} />
+
           <Field label="City" value={form.city} onChange={(v) => setForm({ ...form, city: v })} placeholder="Delhi" />
           <Field label="Venue" value={form.venue} onChange={(v) => setForm({ ...form, venue: v })} />
           <Field label="Mode" value={form.mode} onChange={(v) => setForm({ ...form, mode: v })} placeholder="Online / In person / Hybrid" />
@@ -254,7 +253,12 @@ export function EventManager({ onSaved }: { onSaved: (message: string) => void }
           <Field label="Registration deadline" type="date" value={form.registrationDeadline} onChange={(v) => setForm({ ...form, registrationDeadline: v })} />
           <Field label="Ticket price" value={form.ticketPrice} onChange={(v) => setForm({ ...form, ticketPrice: v })} placeholder="Free / ₹250" />
           <Field label="Ticket URL" type="url" value={form.ticketUrl} onChange={(v) => setForm({ ...form, ticketUrl: v })} />
-          <Field label="Poster URL" type="url" value={form.imageUrl} onChange={(v) => setForm({ ...form, imageUrl: v })} />
+          <ListingImageField title="Event poster · 1080 × 1350 recommended" value={form.imageUrl}
+            busy={uploadingPoster} setBusy={setUploadingPoster}
+            onChange={(imageUrl) => setForm((prev) => ({ ...prev, imageUrl }))} />
+          <OrganizationPicker name={form.organizer} logo={form.organizationLogoUrl} revision={revision}
+            busy={uploadingLogo} setBusy={setUploadingLogo}
+            onChange={(organizer, organizationLogoUrl) => setForm((prev) => ({ ...prev, organizer, organizationLogoUrl }))} />
           <div className="sm:col-span-2">
             <Field label="Eligibility" value={form.eligibility} onChange={(v) => setForm({ ...form, eligibility: v })} placeholder="Open to all colleges" />
           </div>
@@ -277,7 +281,7 @@ export function EventManager({ onSaved }: { onSaved: (message: string) => void }
               onChange={(event) => setForm({ ...form, featured: event.target.checked })}
               className="h-4 w-4 accent-brand-blue"
             />
-            Feature on /events
+            Feature on Events and in Trending with a poster
           </label>
           <label className="flex min-h-[44px] cursor-pointer items-center gap-2 text-sm font-semibold text-ink-700">
             <span className="sr-only">Status</span>
@@ -293,14 +297,14 @@ export function EventManager({ onSaved }: { onSaved: (message: string) => void }
           </label>
         </div>
         <div className="mt-5 flex flex-wrap gap-2">
-          <button type="submit" disabled={busy} className="btn-primary min-h-[44px] text-sm">
+          <button type="submit" disabled={busy || uploading} className="btn-primary min-h-[44px] text-sm">
             {busy ? "Saving…" : editingId ? "Save changes" : "Create event"}
           </button>
           {editingId && (
             <button
               type="button"
               className="btn-ghost min-h-[44px] text-sm"
-              onClick={() => { setEditingId(undefined); setForm(blankEvent); }}
+              disabled={uploading} onClick={() => { setEditingId(undefined); setForm(blankEvent); }}
             >
               Cancel
             </button>
@@ -328,7 +332,7 @@ export function EventManager({ onSaved }: { onSaved: (message: string) => void }
                 <button
                   type="button"
                   className="btn-ghost min-h-[40px] text-xs"
-                  onClick={() => { setEditingId(event.id); setForm(toForm(event)); }}
+                  disabled={uploading} onClick={() => { setEditingId(event.id); setForm(toForm(event)); }}
                 >
                   Edit
                 </button>

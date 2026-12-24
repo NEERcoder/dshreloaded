@@ -117,7 +117,7 @@ export function listingFacts(item: OpportunityRecord): ListingFact[] {
   if (item.teamFormationEnabled) add("team", "users", "Team size", teamSizeLabel(item));
   const rounds = item.rounds?.length ?? 0;
   add("rounds", "flag", "Rounds", rounds > 0 ? `${rounds} round${rounds === 1 ? "" : "s"}` : null);
-  if (item.prizeAmount !== null && item.prizeAmount !== undefined) {
+  if (item.prizeAmount != null && item.prizeAmount > 0) {
     add("prize", "trophy", "Prize", formatPrizeAmount(item.prizeAmount), "cash");
   }
   add("rewards", "award", "Rewards", item.rewards, "goods");
@@ -130,13 +130,10 @@ export function listingFacts(item: OpportunityRecord): ListingFact[] {
   }
   const hasStipend = typeof item.stipend === "string" ? item.stipend.trim().length > 0 : item.stipend !== null && item.stipend !== undefined;
   if (hasStipend) {
-    add(
-      "stipend",
-      "wallet",
-      stipendLabelFor(item.category),
-      formatCompensation(item.stipend),
-      stipendTone(item.stipend)
-    );
+    const cost = item.category === "certification";
+    const amount = cost && /^free$/i.test(item.stipend?.trim() ?? "") ? "Free" : formatCompensation(item.stipend);
+    add("stipend", "wallet", cost ? "Cost" : stipendLabelFor(item.category), amount,
+      cost && amount !== "Free" ? "neutral" : stipendTone(amount));
   }
   add("courses", "book", "For", item.eligibleCourses.join(", "));
   add("field", "target", "Field", item.field);

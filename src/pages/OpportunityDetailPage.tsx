@@ -10,13 +10,13 @@ export default function OpportunityDetailPage({ opportunityId }: { opportunityId
       description="Full details, eligibility and application link for this verified opportunity."
       backgroundPreset="opportunities"
     >
-      <div className="container-px max-w-[62rem] mx-auto py-5 sm:py-7">
+      <div className="container-px max-w-[62rem] mx-auto py-3 sm:py-5">
         <Link
-          href="/opportunities/internships"
+          href="/"
           className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider text-brand-blue hover:underline"
         >
           <Icon name="arrow-left" className="h-4 w-4" />
-          Back to internships
+          Back to home
         </Link>
 
         <div className="mt-4 card overflow-hidden">

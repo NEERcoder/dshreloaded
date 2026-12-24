@@ -320,7 +320,7 @@ export default function BadgesPanel({
       ) : badges.length === 0 ? (
         <div className="dash-empty">
           <b>No badges yet</b>
-          <p>An admin hasn't added any badges yet. Your progress shows up here automatically.</p>
+          <p>Progress will appear here when badges are available.</p>
         </div>
       ) : (
         <>

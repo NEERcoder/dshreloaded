@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { formatCompensation } from "../src/lib/formatCompensation.ts";
 import { listCtaLabel, showMobileSectionBar } from "../src/lib/listCta.ts";
 import { adjacentSectionHref, swipeDirection } from "../src/lib/sectionSwipe.ts";
-import { deadlineInstant, deadlinePillState } from "../src/lib/deadline.ts";
+import { deadlineInstant, deadlinePillState, eventRegistrationClosed } from "../src/lib/deadline.ts";
 import { formatListingCount } from "../src/lib/javlinListing.ts";
 import { parseSavedListings, toggleSavedId } from "../src/lib/savedListings.ts";
 import { PAGE_META, SITE_URL, canonicalUrl, normalizePath } from "../src/lib/seo.ts";
@@ -112,6 +112,16 @@ test("deadline pill follows the board rules", () => {
     tone: "urgent",
   });
   assert.deepEqual(deadlinePillState(now - 1, now), { label: "Closed", tone: "closed" });
+});
+
+test("tickets and trending respect both event end and the IST registration cutoff", () => {
+  const now = Date.parse("2027-01-01T00:00:00+05:30");
+  const endsAt = "2027-01-03T12:00:00Z";
+  const registrationDeadline = "2026-12-31";
+  assert.equal(eventRegistrationClosed({ endsAt, registrationDeadline }, now), true);
+  assert.equal(eventRegistrationClosed({ endsAt, registrationDeadline }, now - 2000), false);
+  assert.equal(eventRegistrationClosed({ endsAt: "2026-12-30T14:00:00Z", registrationDeadline: "2027-01-04" }, now), true);
+  assert.equal(eventRegistrationClosed({ endsAt: null, registrationDeadline: null }, now), false);
 });
 
 test("date-only deadlines end at the last second of that IST day", () => {
@@ -330,12 +340,15 @@ test("phone swipe helper reads horizontal flings and stops at the ends", () => {
   assert.equal(adjacentSectionHref("/login", "next"), null);
 });
 
-test("phone section row sits in the fixed bottom bar, not the top bar", () => {
+test("phone dock has three destinations and exposes every section via Explore", () => {
   const css = readFileSync(new URL("../src/index.css", import.meta.url), "utf8");
   const phoneBlock = css.slice(css.lastIndexOf("@media (max-width: 767px)"));
   assert.match(phoneBlock, /\.section-tabs-nav\s*\{[^}]*display: none;/);
-  assert.match(phoneBlock, /\.mobile-section-bar\s*\{[^}]*position: fixed;[^}]*bottom: 0;/);
-  assert.match(phoneBlock, /body\s*\{[^}]*padding-bottom: calc\(56px \+ env\(safe-area-inset-bottom/);
+  assert.match(phoneBlock, /\.mobile-section-bar\s*\{[^}]*position: fixed;[^}]*bottom: calc\(10px \+ env\(safe-area-inset-bottom/);
+  assert.match(phoneBlock, /padding-bottom: calc\(76px \+ env\(safe-area-inset-bottom/);
+  const dock = readFileSync(new URL("../src/components/MobileSectionBar.tsx", import.meta.url), "utf8");
+  assert.match(dock, /href="\/"[\s\S]*Home[\s\S]*Explore[\s\S]*href="\/dashboard"/);
+  assert.ok(dock.includes('SECTION_TABS.filter') && dock.includes('showModal()'));
   const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
   assert.ok(app.includes("MobileSectionBar"));
 });

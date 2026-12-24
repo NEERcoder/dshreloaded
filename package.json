@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "typecheck": "tsc -b --noEmit",
     "security:check": "node scripts/security-check.mjs",
+    "test:directory": "node --test scripts/organization-directory.test.mjs",
     "test:ux": "node --experimental-strip-types --test scripts/ux-logic.test.ts",
     "resume:check": "node scripts/resume-check.mjs",
     "application:check": "node scripts/application-check.mjs",

@@ -2850,16 +2850,6 @@ table td {
   animation-duration: 120s;
 }
 
-/* The Trending row is stepped, not looped on a keyframe: the track slides one
-   card per action (or per timer tick) and snaps silently after its duplicate, so
-   the previous/next controls always move exactly one card. */
-.trending-carousel-track {
-  transition: translate 0.5s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-.trending-carousel-track--instant {
-  transition: none;
-}
-
 /* Previous/next controls: navy glass with a white chevron on the dark band,
    electric blue on hover — distinct from the white poster cards they flank. */
 .trending-arrow {
@@ -4585,159 +4575,6 @@ table td {
   }
 }
 
-.home-trending-card {
-  flex: 0 0 52%;
-  min-width: 0;
-  border-radius: 1rem;
-  background: #fff;
-  color: #071a33;
-}
-
-.home-trending-card__poster {
-  position: relative;
-  flex: 0 0 auto;
-}
-
-.home-trending-card__poster-frame {
-  border-radius: 1rem 1rem 0 0;
-}
-
-.home-trending-card__deadline {
-  border-radius: 0.5rem;
-  background: #fff;
-  padding: 0.45rem 0.6rem;
-  color: #087848;
-  font-size: 0.75rem;
-  font-weight: 800;
-  letter-spacing: 0;
-  text-transform: none;
-  box-shadow: 0 2px 8px rgba(7, 26, 51, 0.12);
-}
-
-.home-trending-card__deadline svg {
-  display: none;
-}
-
-.home-trending-card__category {
-  position: absolute;
-  bottom: 0.75rem;
-  left: 0.75rem;
-}
-
-.home-trending-card__new {
-  position: absolute;
-  bottom: 0.75rem;
-  right: 0.75rem;
-  border-radius: 9999px;
-  background: #fff;
-  padding: 0.25rem 0.55rem;
-  color: #b42318;
-  font-size: 0.6875rem;
-  font-weight: 800;
-}
-
-.home-trending-card__body {
-  position: relative;
-  display: flex;
-  flex: 1 1 auto;
-  min-height: 10.5rem;
-  flex-direction: column;
-  padding: 0.875rem;
-  border-top: 1px dashed #cbd5e1;
-}
-
-.home-trending-card__body::before,
-.home-trending-card__body::after {
-  position: absolute;
-  top: -0.75rem;
-  width: 1.5rem;
-  height: 1.5rem;
-  border-radius: 50%;
-  background: var(--javlin-navy, #0b1d42);
-  content: "";
-}
-
-.home-trending-card__body::before {
-  left: -0.75rem;
-}
-
-.home-trending-card__body::after {
-  right: -0.75rem;
-}
-
-.home-trending-card__organization {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 0.5rem;
-  margin-top: 0.75rem;
-  color: #64748b;
-  font-size: 0.8125rem;
-  font-weight: 600;
-}
-
-.home-trending-card__monogram {
-  display: flex;
-  width: 1.5rem;
-  height: 1.5rem;
-  flex: 0 0 auto;
-  align-items: center;
-  justify-content: center;
-  border-radius: 0.4rem;
-  background: #e6eeff;
-  color: #1769ff;
-  font-size: 0.6875rem;
-  font-weight: 900;
-}
-
-.home-trending-card__facts {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.5rem;
-  margin-top: auto;
-  padding-top: 0.75rem;
-  border-top: 1px solid #e2e8f0;
-}
-
-.home-trending-card__fact {
-  display: flex;
-  min-width: 0;
-  flex-direction: column;
-  gap: 0.125rem;
-}
-
-.home-trending-card__fact-label {
-  color: #64748b;
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  line-height: 1.2;
-  text-transform: uppercase;
-}
-
-.home-trending-card__fact-value {
-  display: -webkit-box;
-  overflow: hidden;
-  color: #071a33;
-  font-size: 0.8125rem;
-  font-weight: 700;
-  line-height: 1.3;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-@media (min-width: 640px) {
-  .home-trending-card {
-    flex-basis: 45%;
-  }
-}
-
-@media (min-width: 1024px) {
-  .home-trending-card {
-    flex-basis: calc((min(64rem, 100vw - 23.5rem) - 4rem) / 5);
-  }
-}
-
 /* ============================================================
    PHONE NAVIGATION + SHARED LISTING CTA + SECTION HEADINGS
    Phones are viewports under 768px.
@@ -4860,87 +4697,6 @@ table td {
 
 .mobile-section-bar {
   display: none;
-}
-
-/* ---------- Phone density: compact home rail cards ---------- */
-@media (max-width: 767px) {
-  .home-trending-card {
-    flex: 0 0 46%;
-    border-radius: 12px;
-  }
-  .home-trending-card__poster-frame,
-  .homepage-opportunity-card__poster-frame {
-    border-radius: 12px 12px 0 0 !important;
-    aspect-ratio: 9 / 16 !important;
-  }
-  .home-trending-card__poster-frame img,
-  .homepage-opportunity-card__poster-frame img {
-    object-fit: cover;
-  }
-  .home-trending-card__deadline {
-    top: 6px;
-    right: 6px;
-    padding: 3px 6px;
-    font-size: 10px;
-  }
-  .home-trending-card__category {
-    bottom: 6px;
-    left: 6px;
-    padding: 2px 6px;
-    font-size: 9.5px;
-  }
-  .home-trending-card__new {
-    right: 6px;
-    bottom: 6px;
-    padding: 2px 6px;
-    font-size: 9.5px;
-  }
-  .home-trending-card__body {
-    min-height: 0;
-    padding: 8px 9px 9px;
-  }
-  .home-trending-card__body::before,
-  .home-trending-card__body::after {
-    top: -10px;
-    width: 20px;
-    height: 20px;
-  }
-  .home-trending-card__body::before {
-    left: -10px;
-  }
-  .home-trending-card__body::after {
-    right: -10px;
-  }
-  .home-trending-card__body h3 {
-    font-size: 13px;
-    line-height: 1.3;
-  }
-  .home-trending-card__organization {
-    gap: 5px;
-    margin-top: 6px;
-    font-size: 11px;
-  }
-  .home-trending-card__monogram {
-    width: 18px;
-    height: 18px;
-    border-radius: 5px;
-    font-size: 9.5px;
-  }
-  .home-trending-card__facts {
-    gap: 4px;
-    margin-top: 7px;
-    padding-top: 7px;
-  }
-  .home-trending-card__fact-label {
-    font-size: 9.5px;
-  }
-  .home-trending-card__fact-value {
-    font-size: 11.5px;
-  }
-  .home-trending-arrow {
-    width: 30px;
-    height: 30px;
-  }
 }
 
 /* ---------- Phone density: home overview previews ---------- */
@@ -5189,77 +4945,85 @@ table td {
     border-left: 1px solid rgba(255, 255, 255, 0.16);
   }
 
-  /* Bottom section row: fixed to the frame, one tidy icon + label tab each. */
+  /* Only reserve the dock space on pages that display it. */
   .mobile-section-bar {
     position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 45;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    inset-inline: 0;
+    margin-inline: auto;
+    z-index: 46;
     display: grid;
-    grid-template-columns: repeat(7, minmax(0, 1fr));
-    align-items: stretch;
-    min-height: 56px;
-    background: #ffffff;
-    border-top: 1px solid #e7ecf3;
-    box-shadow: 0 -4px 16px rgba(7, 26, 51, 0.1);
+    grid-template-columns: 1fr 1.12fr 1.1fr;
+    width: min(326px, 94vw);
+    padding: 4px;
+    background: rgb(255 255 255 / 96%);
+    border: 1px solid #fff;
+    border-radius: 999px;
+    box-shadow: 0 5px 24px #03163436, 0 1px 4px #03163424;
+    backdrop-filter: blur(16px);
   }
-  .mobile-section-bar.is-keyboard-hidden {
-    display: none;
-  }
-  .mobile-section-tab {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 44px;
-    min-height: 48px;
-    height: 56px;
-    padding: 3px 2px;
-    color: #64748b;
-    text-decoration: none;
-  }
-  .mobile-section-tab__pill {
+  .mobile-section-bar.is-keyboard-hidden { display: none; }
+  .mobile-section-bar > * {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 2px;
-    width: 100%;
-    height: 44px;
-    padding: 2px;
-    border-radius: 12px;
-  }
-  .mobile-section-tab.is-active .mobile-section-tab__pill {
-    background: #e6eeff;
-  }
-  .mobile-section-tab__icon {
-    width: 20px;
-    height: 20px;
-    flex-shrink: 0;
-  }
-  .mobile-section-tab.is-active .mobile-section-tab__icon {
-    color: #1769ff;
-    fill: #1769ff;
-  }
-  .mobile-section-tab__label {
-    max-width: 100%;
-    overflow: hidden;
-    font-size: 10px;
-    font-weight: 600;
+    color: #344966;
+    font-size: 11px;
+    font-weight: 750;
     line-height: 1.1;
-    white-space: nowrap;
-    text-overflow: ellipsis;
+    height: 46px;
+    border-radius: 999px;
   }
-  .mobile-section-tab.is-active .mobile-section-tab__label {
-    color: #0a46b8;
+  .mobile-section-bar svg, #explore-sheet nav svg { width: 20px; height: 20px; flex: none; }
+  .mobile-section-bar button { color: #1055da; background: #eaf1ff; }
+  .mobile-section-bar [aria-current], .mobile-section-bar .is-active {
+    background: #135ce5;
+    color: white;
+    box-shadow: 0 3px 8px #0c50d62e;
   }
-  .mobile-section-tab:focus-visible {
-    outline: 2px solid #1769ff;
-    outline-offset: -2px;
-    border-radius: 12px;
+  body:has(.mobile-section-bar) {
+    padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
   }
-  body {
-    padding-bottom: calc(56px + env(safe-area-inset-bottom, 0px));
+  html:has(.mobile-section-bar) { scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom, 0px)); }
+  .feed-locked .feed-scroll { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
+  body:has(#explore-sheet[open]) { overflow: hidden; }
+  #explore-sheet {
+    position: fixed;
+    inset: auto 0 calc(10px + env(safe-area-inset-bottom, 0px));
+    width: min(96vw, 460px);
+    max-width: none;
+    max-height: 86dvh;
+    padding: 0;
+    margin: 0 auto;
+    background: white;
+    border-radius: 24px;
+    color: #0b2344;
+    overscroll-behavior: contain;
+  }
+  #explore-sheet::backdrop { background: #010e24a3; backdrop-filter: blur(4px); }
+  .explore-sheet__content { padding: 10px 14px 16px; }
+  #explore-sheet h2 { font-size: 20px; font-weight: 800; letter-spacing: -0.03em; }
+  #explore-sheet button { display: grid; place-items: center; width: 44px; height: 44px; }
+  #explore-sheet nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+  #explore-sheet nav a {
+    display: flex;
+    align-items: center;
+    min-height: 50px;
+    gap: 8px;
+    padding: 7px 9px;
+    background: #f3f6fb;
+    border: 1px solid #e6edf7;
+    border-radius: 13px;
+    font-size: clamp(12px, 3.35vw, 14px);
+    font-weight: 700;
+    line-height: 1.25;
+  }
+  #explore-sheet nav svg { color: #1762ea; }
+  #explore-sheet nav [aria-current] { background: #e2edff; border-color: #5791fa; color: #144ead; }
+  @media (prefers-reduced-motion: no-preference) {
+    #explore-sheet[open] { animation: sheet-in 180ms ease-out; }
+    @keyframes sheet-in { from { opacity: 0; transform: translateY(18px); } }
   }
 }
-

@@ -113,6 +113,7 @@ export type OpportunityRecord = {
   id: string;
   title: string;
   organization: string;
+  organizationLogoUrl?: string | null;
   category: "internship" | "competition" | "research" | "certification" | "job" | "fellowship" | "scholarship";
   description: string;
   eligibility: string | null;

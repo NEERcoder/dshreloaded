@@ -1,4 +1,5 @@
-﻿import { FormEvent, useEffect, useRef, useState } from "react";
+﻿import OrganizationPicker from "../components/admin/OrganizationPicker";
+import { FormEvent, useEffect, useRef, useState } from "react";
 import PageShell from "../components/PageShell";
 import Icon from "../components/Icon";
 import StarRating from "../components/StarRating";
@@ -641,6 +642,8 @@ function OpportunityManager({
   const [form, setForm] = useState<OpportunityInput>(blankSection);
   const [editingId, setEditingId] = useState<string | undefined>();
   const [coursesText, setCoursesText] = useState("");
+  const [logoUploading, setLogoUploading] = useState(false);
+  const [revision, setRevision] = useState(0);
   const [posterUploading, setPosterUploading] = useState(false);
   // `datetime-local` holds a wall clock, and the wall clock the admin means is
   // IST. Storing the typed text separately keeps the input honest while the
@@ -697,6 +700,7 @@ function OpportunityManager({
     setForm({
       title: item.title,
       organization: item.organization,
+      organizationLogoUrl: item.organizationLogoUrl,
       category: item.category,
       description: item.description,
       eligibility: item.eligibility || "",
@@ -760,6 +764,7 @@ function OpportunityManager({
 
   async function submit(event: FormEvent) {
     event.preventDefault();
+    if (logoUploading || posterUploading) return;
     const deadlineIso = deadlineIst ? istWallClockToIso(deadlineIst) : null;
     if (deadlineIst && !deadlineIso) {
       onSaved("That registration deadline is not a valid date and time. Use the picker or YYYY-MM-DDTHH:MM.");
@@ -810,6 +815,7 @@ function OpportunityManager({
     if (result.error) {
       onSaved(result.error);
     } else {
+      setRevision((n) => n + 1);
       let questionNote = "";
       if (internship && mode === "javlin" && result.data) {
         // Only JAVLIN mode writes questions. Switching to external leaves them stored but inert.
@@ -852,10 +858,6 @@ function OpportunityManager({
           <div>
             <label className="field-label">Title</label>
             <input required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="field-input" placeholder="e.g. Research Intern" />
-          </div>
-          <div>
-            <label className="field-label">Organization</label>
-            <input required value={form.organization} onChange={(e) => setForm({ ...form, organization: e.target.value })} className="field-input" placeholder="e.g. Science Forum" />
           </div>
           <div>
             <label className="field-label" htmlFor="opportunity-category">Category</label>
@@ -1058,9 +1060,14 @@ function OpportunityManager({
         <label className="field-label mt-4">Description</label>
         <textarea required value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="field-input min-h-24" placeholder="Detailed description..." />
 
+        <div className="mt-4">
+          <OrganizationPicker name={form.organization} logo={form.organizationLogoUrl} revision={revision}
+            onChange={(organization, organizationLogoUrl) => setForm((prev) => ({ ...prev, organization, organizationLogoUrl }))}
+            busy={logoUploading} setBusy={setLogoUploading} />
+        </div>
         {/* Poster Upload */}
         <div className="mt-5">
-          <p className="field-label">Opportunity Poster / Image</p>
+          <p className="field-label">Opportunity poster · 1080 × 1350 recommended for Trending</p>
           <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-start">
             {form.imageUrl ? (
               <div className="relative w-40 shrink-0">
@@ -1168,9 +1175,9 @@ function OpportunityManager({
         </div>
 
         <div className="mt-5 flex flex-wrap gap-2">
-          <button className="btn-secondary">{editingId ? "Update Opportunity" : "Create Opportunity"}</button>
+          <button disabled={logoUploading || posterUploading} className="btn-secondary">{editingId ? "Update Opportunity" : "Create Opportunity"}</button>
           {editingId && (
-            <button type="button" className="btn-ghost" onClick={() => { setEditingId(undefined); setForm(blankSection); setCoursesText(""); setDeadlineIst(""); setStartIst(""); }}>
+            <button type="button" className="btn-ghost" disabled={logoUploading || posterUploading} onClick={() => { setEditingId(undefined); setForm(blankSection); setCoursesText(""); setDeadlineIst(""); setStartIst(""); }}>
               Cancel Edit
             </button>
           )}
@@ -1197,7 +1204,7 @@ function OpportunityManager({
               <p className="text-sm text-ink-500">{item.organization} · {item.location || "Remote"}</p>
             </div>
             <div className="flex gap-2">
-              <button className="btn-ghost px-3 py-2 text-xs" onClick={() => startEdit(item)}><Icon name="pen" className="h-3.5 w-3.5" /> Edit</button>
+              <button className="btn-ghost px-3 py-2 text-xs" disabled={logoUploading || posterUploading} onClick={() => startEdit(item)}><Icon name="pen" className="h-3.5 w-3.5" /> Edit</button>
               <button className="btn-ghost px-3 py-2 text-xs text-brand-red-ink" onClick={() => remove(item.id)}><Icon name="trash" className="h-3.5 w-3.5" /> Delete</button>
             </div>
           </div>

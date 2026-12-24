@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import PageShell from "../components/PageShell";
 import Icon from "../components/Icon";
-import ReviewSnippetCard from "../components/home/ReviewSnippetCard";
+import { ReviewDialog, ReviewPreview } from "../components/CollegeReview";
 import CardRowSkeleton from "../components/home/CardRowSkeleton";
 import { Link } from "../lib/router";
 import {
@@ -22,6 +22,7 @@ type CollegeSummary = {
 };
 
 export default function CollegeReviewsPage() {
+  const [writing, setWriting] = useState(false);
   const [colleges, setColleges] = useState<CollegeRecord[]>([]);
   const [reviews, setReviews] = useState<ReviewRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -92,9 +93,8 @@ export default function CollegeReviewsPage() {
     >
       <section className="page-hero">
         <div className="container-px">
-          <p className="eyebrow">COLLEGE REVIEWS</p>
           <h1 className="page-title font-display mt-2">
-            Before you choose, hear from students.
+            College reviews
           </h1>
           <p className="page-lede mt-3 max-w-2xl">
             Real reviews on academics and campus life.
@@ -107,8 +107,8 @@ export default function CollegeReviewsPage() {
         </div>
       </section>
 
-      <section className="container-px py-6 sm:py-8">
-        <div className="card p-5">
+      <section className="container-px py-3 sm:py-5">
+        <div className="card p-3 sm:p-4">
           <label className="field-label" htmlFor="review-college-search">
             Search college
           </label>
@@ -124,9 +124,9 @@ export default function CollegeReviewsPage() {
               className="field-input min-h-[44px] flex-1"
               placeholder="Start typing a college or campus…"
             />
-            <Link href="/explore" className="btn-primary min-h-[44px] justify-center">
-              Submit a review
-            </Link>
+            <button type="button" className="btn-primary min-h-[44px] justify-center" onClick={() => setWriting(true)}>
+              Write a review
+            </button>
           </div>
           <p className="mt-2 text-xs font-semibold text-ink-500" role="status">
             {loading
@@ -135,7 +135,7 @@ export default function CollegeReviewsPage() {
           </p>
         </div>
 
-        <div className="mt-8">
+        <div className="mt-4">
           <h2 className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-ink-900">
             Colleges
           </h2>
@@ -157,7 +157,7 @@ export default function CollegeReviewsPage() {
               {pagedColleges.map((row) => (
                 <article
                   key={row.college.id}
-                  className="card flex min-w-0 flex-col p-5"
+                  className="card flex min-w-0 flex-col p-3"
                 >
                   <h3 className="text-sm font-extrabold leading-snug text-ink-900">{row.college.name}</h3>
                   <p className="mt-1 text-xs font-semibold text-ink-500">
@@ -175,8 +175,6 @@ export default function CollegeReviewsPage() {
                   ) : (
                     <p className="mt-3 text-xs font-semibold leading-relaxed text-ink-500">
                       No reviews yet.
-                      <br />
-                      Be the first to share your experience.
                     </p>
                   )}
 
@@ -189,7 +187,7 @@ export default function CollegeReviewsPage() {
 
                   <Link
                     href={row.college.slug ? `/explore/${row.college.slug}` : "/explore"}
-                    className="mt-4 inline-flex min-h-[44px] items-center gap-1 text-xs font-bold text-brand-blue hover:text-brand-blue-dark"
+                    className="mt-2 inline-flex min-h-[40px] items-center gap-1 text-xs font-bold text-brand-blue hover:text-brand-blue-dark"
                   >
                     View college & reviews <Icon name="arrow" className="h-3.5 w-3.5" />
                   </Link>
@@ -209,7 +207,7 @@ export default function CollegeReviewsPage() {
         )}
       </div>
 
-        <div className="mt-10">
+        <div className="mt-5">
           <h2 className="font-display text-xl sm:text-2xl font-extrabold tracking-tight text-ink-900">
             Latest reviews
           </h2>
@@ -225,26 +223,20 @@ export default function CollegeReviewsPage() {
             <div className="mt-4 card border-dashed p-10 text-center bg-white">
               <p className="text-base font-bold text-ink-900">No reviews yet.</p>
               <p className="mt-1 text-sm text-ink-500">Be the first to share your experience.</p>
-              <Link href="/explore" className="btn-primary mt-4 min-h-[44px] inline-flex">
+              <button onClick={() => setWriting(true)} className="btn-primary mt-4 min-h-[44px] inline-flex">
                 Submit a review
-              </Link>
+              </button>
             </div>
           ) : (
             <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
               {reviews.slice(0, 8).map((review) => (
-                <ReviewSnippetCard
-                  key={review.id}
-                  collegeName={review.collegeName}
-                  authorName={review.name}
-                  rating={review.rating}
-                  excerpt={review.review}
-                  href={review.collegeSlug ? `/explore/${review.collegeSlug}` : "/explore"}
-                />
+                <ReviewPreview key={review.id} review={review} />
               ))}
             </div>
           )}
         </div>
       </section>
+      {writing && <ReviewDialog colleges={colleges} onClose={() => setWriting(false)} />}
     </PageShell>
   );
 }

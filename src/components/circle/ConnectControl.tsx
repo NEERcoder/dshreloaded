@@ -15,7 +15,7 @@ type ConnectControlProps = {
   peerUserId: string;
   connection: ConnectionRef | null;
   /** Called after any successful action so the page can re-read the state. */
-  onChanged: () => void;
+  onChanged: () => void | Promise<void>;
   /**
    * `compact` is the card-corner form: the current state and the one action
    * that moves it forward, at 30px. Cancelling a request, rejecting one and
@@ -48,12 +48,9 @@ export default function ConnectControl({
     setBusy(action);
     setNotice(null);
     const result = await call();
+    if (result.error) setNotice(result.error);
+    else await onChanged();
     setBusy(null);
-    if (result.error) {
-      setNotice(result.error);
-      return;
-    }
-    onChanged();
   }
 
   const state = connection?.state ?? "none";
@@ -61,11 +58,11 @@ export default function ConnectControl({
 
   if (compact) {
     return (
-      <div className="flex items-center gap-1.5">
+      <div className="flex min-w-0 flex-wrap items-center justify-end gap-1.5">
         {state === "none" && (
           <button
             type="button"
-            className={`btn-primary ${size}`}
+            className={`btn-primary connect-action ${size}`}
             onClick={() => run("send", () => sendConnectionRequest(peerUserId))}
             disabled={busy !== null}
           >
@@ -82,7 +79,7 @@ export default function ConnectControl({
         {state === "incoming_pending" && (
           <button
             type="button"
-            className={`btn-primary ${size}`}
+            className={`btn-primary connect-action ${size}`}
             onClick={() => run("accept", () => acceptConnectionRequest(id as string))}
             disabled={busy !== null}
           >
@@ -98,7 +95,7 @@ export default function ConnectControl({
         )}
         {/* The paragraph the full form carries becomes the accessible name here,
             so a screen reader still hears what the corner means. */}
-        <span className="sr-only" role="status" aria-live="polite">
+        <span className={notice ? "text-xs text-red-800" : "sr-only"} role="status" aria-live="polite">
           {notice ??
             (state === "incoming_pending"
               ? "This student asked to connect with you."
@@ -118,7 +115,7 @@ export default function ConnectControl({
         {state === "none" && (
           <button
             type="button"
-            className={`btn-primary ${BTN}`}
+            className={`btn-primary connect-action ${BTN}`}
             onClick={() => run("send", () => sendConnectionRequest(peerUserId))}
             disabled={busy !== null}
           >
@@ -148,7 +145,7 @@ export default function ConnectControl({
           <>
             <button
               type="button"
-              className={`btn-primary ${BTN}`}
+              className={`btn-primary connect-action ${BTN}`}
               onClick={() => run("accept", () => acceptConnectionRequest(id as string))}
               disabled={busy !== null}
             >

@@ -3,6 +3,12 @@ import type { SVGProps } from "react";
 type IconProps = SVGProps<SVGSVGElement> & { name: string };
 
 const paths: Record<string, JSX.Element> = {
+  compass: (
+    <>
+      <circle cx="12" cy="12" r="9.5" />
+      <path d="m16.5 7.5-2.9 6.1-6.1 2.9 2.9-6.1z" />
+    </>
+  ),
   building: (
     <>
       <path d="M3 21h18" />

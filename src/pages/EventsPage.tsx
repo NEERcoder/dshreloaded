@@ -1,26 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 import Icon from "../components/Icon";
 import PageShell from "../components/PageShell";
-import { Link } from "../lib/router";
+import OrganizationMark from "../components/OrganizationMark";
+import { Link, useLocation } from "../lib/router";
 import { SkeletonOpportunityGrid } from "../components/Skeleton";
-import { deadlineInstant, formatDeadlineInIst } from "../lib/deadline";
+import { deadlineInstant, eventRegistrationClosed, formatDeadlineInIst } from "../lib/deadline";
 import { sanitizeExternalUrl } from "../lib/urlSafety";
 import { getPublishedEvents, type EventRecord, type EventsRead } from "../lib/eventsAccess";
 import { useSectionSearch } from "../context/SectionSearchContext";
-
-/**
- * /events — the college-event destination.
- *
- * The layout follows its wireframe: the count and the listing CTA on one line,
- * a chip row of the filters that actually work, a city rail on the left, then a
- * three-up grid of poster cards reading organiser, poster, date range, title,
- * venue and price with its ticket action.
- *
- * What it does not do is invent events. There is no events model in the applied
- * schema, so until migration 017 is applied the read reports `unavailable` and
- * the page says exactly that, with the two places that do hold live listings —
- * Competitions and FIELD — one click away.
- */
 
 function dateRange(event: EventRecord): string | null {
   const start = deadlineInstant(event.startsAt, null);
@@ -41,25 +28,26 @@ function isOpenForAll(event: EventRecord): boolean {
   );
 }
 
-function EventCard({ event }: { event: EventRecord }) {
+function EventCard({ event, selected = false }: { event: EventRecord; selected?: boolean }) {
+  const closed = eventRegistrationClosed(event);
   const range = dateRange(event);
   const tickets = sanitizeExternalUrl(event.ticketUrl);
   const place = [event.city, event.venue].filter(Boolean).join(" · ");
 
   return (
-    <article className="card card-interactive group flex h-full flex-col overflow-hidden bg-white p-0">
-      <p className="m-0 flex items-center gap-1.5 border-b border-surface-border bg-surface-soft px-3 py-2 text-[11px] font-extrabold uppercase tracking-wider text-ink-600">
-        <Icon name="building" className="h-3.5 w-3.5 shrink-0" />
+    <article className={`card group overflow-hidden bg-white p-0 ${selected ? "event-focus sm:grid sm:grid-cols-[minmax(200px,38%)_1fr] sm:items-start" : "card-interactive flex h-full flex-col"}`}>
+      <p className="col-span-full m-0 flex items-center gap-1.5 border-b border-surface-border bg-surface-soft px-3 py-2 text-[11px] font-extrabold uppercase tracking-wider text-ink-600">
+        <OrganizationMark name={event.organizer} logo={event.organizationLogoUrl} className="h-7 w-7 rounded-lg" />
         <span className="min-w-0 break-words">{event.organizer}</span>
       </p>
-      <div className="listing-poster-zoom relative w-full overflow-hidden bg-surface-soft" style={{ aspectRatio: "5 / 4" }}>
+      <div className="listing-poster-zoom relative w-full overflow-hidden bg-surface-soft" style={{ aspectRatio: "4 / 5" }}>
         {event.imageUrl ? (
           <img
             src={event.imageUrl}
             alt={`${event.title} poster`}
             loading="lazy"
             decoding="async"
-            className="h-full w-full object-cover"
+            className="h-full w-full object-contain"
           />
         ) : (
           <span className="poster-empty flex h-full w-full items-center justify-center px-3 text-center text-[11px] font-extrabold uppercase tracking-[0.16em]">
@@ -67,23 +55,25 @@ function EventCard({ event }: { event: EventRecord }) {
           </span>
         )}
       </div>
-      <div className="flex flex-1 flex-col gap-1.5 p-3.5">
+      <div className="flex min-w-0 flex-1 flex-col gap-1.5 p-3.5">
         <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-ink-500">
           <Icon name="calendar" className="h-3.5 w-3.5 shrink-0" />
           {range ?? "Dates to be announced"}
         </p>
-        <h3 className="card-title text-[17px] leading-snug text-ink-900">{event.title}</h3>
+        <h3 className={`card-title break-words leading-snug text-ink-900 ${selected ? "text-xl" : "text-[17px]"}`}>{event.title}</h3>
         <p className="flex items-start gap-1.5 text-[12px] font-semibold text-ink-600">
           <Icon name="map-pin" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span className="min-w-0 break-words">
             {place || event.mode || "Venue not stated"}
           </span>
         </p>
-        <div className="mt-auto flex items-center justify-between gap-2 pt-3">
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
           <span className="text-[12px] font-extrabold uppercase tracking-wider text-ink-700">
             {event.ticketPrice ?? "Price not stated"}
           </span>
-          {tickets ? (
+          {closed ? (
+            <span className="chip chip-quiet">Registration closed</span>
+          ) : tickets ? (
             <a href={tickets} target="_blank" rel="noreferrer" className="btn-primary min-h-[40px] text-[12px]">
               Tickets <Icon name="external" className="h-3.5 w-3.5" />
             </a>
@@ -91,12 +81,20 @@ function EventCard({ event }: { event: EventRecord }) {
             <span className="chip chip-quiet">No ticket link</span>
           )}
         </div>
+        {selected && (
+          <div className="space-y-1 break-words text-sm text-ink-700">
+            <p className="whitespace-pre-line">{event.description}</p>
+            {event.eligibility && <p><strong>Eligibility</strong> · {event.eligibility}</p>}
+          </div>
+        )}
       </div>
     </article>
   );
 }
 
 export default function EventsPage() {
+  const location = useLocation();
+  const selected = new URLSearchParams(location.search).get("event");
   const [result, setResult] = useState<EventsRead | null>(null);
   const [search, setSearch] = useSectionSearch("Search events, organisers, formats...");
   const [trendingOnly, setTrendingOnly] = useState(false);
@@ -129,6 +127,23 @@ export default function EventsPage() {
 
   const anyOpenForAll = events.some(isOpenForAll);
   const needle = search.trim().toLowerCase();
+
+  const currentEvent = events.find((event) => event.id === selected);
+  if (selected && result?.status === "ok") {
+    return (
+      <PageShell title={currentEvent ? currentEvent.title + " | JAVLIN" : "College events | JAVLIN"}
+        description={currentEvent?.description || "Browse college events."} backgroundPreset="opportunities">
+        <section className="container-px mx-auto max-w-4xl py-3">
+          <Link href="/events" className="mb-3 inline-flex min-h-10 items-center gap-1 text-sm font-bold text-brand-blue">
+            <Icon name="arrow-left" className="h-4 w-4" /> All events
+          </Link>
+          {currentEvent ? <EventCard event={currentEvent} selected /> : (
+            <p role="status" className="card p-4 text-sm">This event is no longer available.</p>
+          )}
+        </section>
+      </PageShell>
+    );
+  }
 
   const visible = events.filter((event) => {
     if (trendingOnly && !event.featured) return false;
@@ -236,13 +251,10 @@ export default function EventsPage() {
                 <div className="card border-dashed p-6 text-center bg-white sm:p-10">
                   <Icon name="calendar" className="mx-auto h-8 w-8 text-ink-400" />
                   <p className="mt-3 text-base font-bold text-ink-900">
-                    College events have no listing model yet
+                    College events are temporarily unavailable
                   </p>
                   <p className="mx-auto mt-1 max-w-xl text-sm text-ink-500">
-                    An event needs a start and end datetime, a venue and a ticket link, and none of those
-                    columns exist on the listings this site publishes today. The page is wired to read them
-                    as soon as migration <code>017_college_events.sql</code> is applied — until then nothing
-                    is invented here.
+                    Try again later or explore competitions and hackathons.
                   </p>
                   <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                     <Link href="/opportunities/competitions" className="btn-outline-blue text-[13px]">

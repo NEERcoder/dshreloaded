@@ -18,7 +18,7 @@ const SOCIAL_LINKS = [
   { label: "JAVLIN", handle: "LinkedIn", icon: "linkedin", href: "https://www.linkedin.com/company/javlin-shoot-your-shot" },
 ];
 
-const groupHeading = "mb-3 text-[11px] font-black uppercase tracking-[0.14em] text-ink-500";
+const groupHeading = "mb-1.5 text-[11px] font-black uppercase tracking-[0.14em] text-ink-500";
 const footerLink =
   "flex min-h-[44px] items-center gap-2 text-sm font-semibold text-ink-700 transition-colors hover:text-brand-blue sm:min-h-0";
 
@@ -29,15 +29,15 @@ export default function Footer() {
   return (
     <footer
       ref={ref}
-      className={`mt-10 sm:mt-14 border-t border-surface-border bg-surface-soft reveal-stagger ${
+      className={`mt-5 sm:mt-7 border-t border-surface-border bg-surface-soft reveal-stagger ${
         isVisible ? "is-visible" : ""
       }`}
     >
-      <div className="container-px py-8 sm:py-12 relative z-10">
+      <div className="container-px py-5 sm:py-7 relative z-10">
         {/* Flexible columns rather than a fixed grid: the three groups carry
             very different amounts of content, and equal columns is what left
             the old footer with a wide empty half on desktop. */}
-        <div className="flex flex-col gap-8 sm:gap-10 lg:flex-row lg:flex-wrap lg:items-start lg:gap-x-12">
+        <div className="flex flex-col gap-4 sm:gap-6 lg:flex-row lg:flex-wrap lg:items-start lg:gap-x-12">
           <div className="w-full max-w-sm lg:w-72 lg:shrink-0 xl:w-80">
             {/* The full lockup is the primary-brand asset, so it belongs here
                 rather than the symbol. As supplied it is a square with the
@@ -53,7 +53,7 @@ export default function Footer() {
               decoding="async"
               className="mb-3 block h-12 w-auto max-w-full rounded-xl object-cover [object-position:center_41.3%] aspect-[2.19/1]"
             />
-            <p className="text-sm leading-relaxed text-ink-500">
+            <p className="text-xs leading-relaxed text-ink-500">
               A student-powered platform for discovering your college, learning from seniors
               and finding opportunities that help you move forward.
             </p>
@@ -110,7 +110,7 @@ export default function Footer() {
           </nav>
         </div>
 
-        <div className="mt-8 flex flex-col items-center justify-between gap-2 border-t border-surface-border pt-5 sm:flex-row">
+        <div className="mt-4 flex flex-col items-center justify-between gap-2 border-t border-surface-border pt-5 sm:flex-row">
           <p className="text-xs text-ink-500">© {year} JAVLIN</p>
           <p className="font-display text-xs font-bold italic text-ink-600">Shoot Your Shot.</p>
           <p className="text-xs text-ink-500">Built by students, for students.</p>

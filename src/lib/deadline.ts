@@ -52,6 +52,15 @@ export function deadlineInstant(
   return null;
 }
 
+/** Tickets close at the earlier of the registration cutoff and the event end. */
+export function eventRegistrationClosed(
+  event: { endsAt: string | null; registrationDeadline: string | null },
+  now = Date.now()
+): boolean {
+  return isExpired(deadlineInstant(event.endsAt, null), now) ||
+    isExpired(deadlineInstant(null, event.registrationDeadline), now);
+}
+
 export function isExpired(instant: number | null, now: number): boolean {
   return instant !== null && now >= instant;
 }

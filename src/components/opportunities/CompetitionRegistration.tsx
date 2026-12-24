@@ -153,7 +153,7 @@ export default function CompetitionRegistration({ opportunity }: Props) {
   }
 
   return (
-    <section className="mt-6 rounded-2xl border border-surface-border bg-white p-4 sm:p-5" aria-label="Registration">
+    <section id="registration" className="scroll-mt-24 mt-6 rounded-2xl border border-surface-border bg-white p-4 sm:p-5" aria-label="Registration">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="eyebrow">REGISTER ON JAVLIN</p>

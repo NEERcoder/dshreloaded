@@ -1,5 +1,6 @@
 import TiltCard from "../TiltCard";
 import Icon from "../Icon";
+import OrganizationMark from "../OrganizationMark";
 import DeadlineProgress from "../DeadlineProgress";
 import PosterFrame from "./PosterFrame";
 import { Link } from "../../lib/router";
@@ -83,7 +84,8 @@ export default function OpportunityCard({ item }: { item: OpportunityRecord }) {
                 )}
               </div>
             </div>
-            <p className="mt-3 text-[12px] font-bold uppercase tracking-[0.08em] text-ink-500">
+            <p className="mt-3 flex items-center gap-2 text-[12px] font-bold uppercase tracking-[0.08em] text-ink-500">
+              <OrganizationMark name={item.organization} logo={item.organizationLogoUrl} className="h-6 w-6 rounded-md" />
               {item.organization}
             </p>
             <Link

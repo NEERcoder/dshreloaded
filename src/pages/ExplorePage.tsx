@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import PageShell from "../components/PageShell";
 import Icon from "../components/Icon";
-import StarRating from "../components/StarRating";
+import { ReviewDialog, ReviewPreview } from "../components/CollegeReview";
 import SectionHeading from "../components/SectionHeading";
 import TiltCard from "../components/TiltCard";
 import { SkeletonCollegeGrid } from "../components/Skeleton";
@@ -12,7 +12,6 @@ import {
   getMentors,
   getVideos,
   getApprovedReviews,
-  createAnonymousReview,
   type CollegeRecord,
   type MentorRecord,
   type VideoRecord,
@@ -311,191 +310,6 @@ function VideoDiscovery({
   );
 }
 
-function WriteReviewModal({
-  isOpen,
-  onClose,
-  colleges,
-}: {
-  isOpen: boolean;
-  onClose: () => void;
-  colleges: CollegeRecord[];
-}) {
-  const [collegeId, setCollegeId] = useState(colleges[0]?.id || "");
-  const [name, setName] = useState("");
-  const [rating, setRating] = useState(5);
-  const [hoverRating, setHoverRating] = useState(0);
-  const [review, setReview] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [message, setMessage] = useState<{ text: string; isError: boolean } | null>(null);
-
-  useEffect(() => {
-    if (!collegeId && colleges.length > 0) {
-      setCollegeId(colleges[0].id);
-    }
-  }, [colleges, collegeId]);
-
-  if (!isOpen) return null;
-
-  async function submit(e: React.FormEvent) {
-    e.preventDefault();
-    if (!collegeId) return;
-    const trimmedReview = review.trim();
-    const trimmedName = name.trim();
-    if (trimmedReview.length < 10) {
-      setMessage({ text: "Please write at least 10 characters to share a genuine student perspective.", isError: true });
-      return;
-    }
-    setSubmitting(true);
-    setMessage(null);
-    const res = await createAnonymousReview({ collegeId, name: trimmedName, rating, review: trimmedReview });
-    setSubmitting(false);
-    if (res.error) {
-      setMessage({ text: res.error, isError: true });
-    } else {
-      setMessage({ text: "Thanks! Your student take is awaiting quick moderation before appearing publicly.", isError: false });
-      setName("");
-      setReview("");
-      setTimeout(() => {
-        onClose();
-        setMessage(null);
-      }, 2500);
-    }
-  }
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-ink-900/60 backdrop-blur-sm animate-fade-in">
-      <div className="card w-full max-w-lg max-h-[90dvh] overflow-y-auto p-5 sm:p-8 bg-white shadow-lift border border-surface-border relative">
-        <button
-          onClick={onClose}
-          className="absolute top-3.5 right-3.5 text-ink-500 hover:text-ink-700 p-2 min-h-[44px] min-w-[44px] flex items-center justify-center transition-colors"
-          aria-label="Close"
-        >
-          <Icon name="close" className="h-5 w-5" />
-        </button>
-        <span className="eyebrow">STUDENT REVIEWS</span>
-        <h2 className="mt-2 text-2xl font-extrabold text-ink-900">Write an Anonymous Review</h2>
-        <p className="mt-1 text-sm text-ink-500">
-          Skip the brochure fluff. No email, signup, or login required.
-        </p>
-
-        <form onSubmit={submit} className="mt-6 space-y-4">
-          <div>
-            <label className="field-label" htmlFor="modal-college">
-              Choose College
-            </label>
-            <select
-              id="modal-college"
-              required
-              value={collegeId}
-              onChange={(e) => setCollegeId(e.target.value)}
-              className="field-input"
-            >
-              {colleges.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name} ({c.campus || "Campus"})
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="field-label" htmlFor="modal-name">
-              Your Name / Handle
-            </label>
-            <input
-              id="modal-name"
-              required
-              maxLength={100}
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Physics Major '25 or Anonymous"
-              className="field-input"
-            />
-          </div>
-
-          <div>
-            <label className="field-label">Vibe Rating</label>
-            <div className="mt-2 flex items-center gap-1.5" role="radiogroup" aria-label="Rating">
-              {[1, 2, 3, 4, 5].map((val) => (
-                <button
-                  key={val}
-                  type="button"
-                  onClick={() => setRating(val)}
-                  onMouseEnter={() => setHoverRating(val)}
-                  onMouseLeave={() => setHoverRating(0)}
-                  className={`min-h-[44px] min-w-[36px] flex items-center justify-center transition-transform hover:scale-110 active:scale-95 ${
-                    val <= (hoverRating || rating) ? "text-brand-red-ink" : "text-ink-500/40"
-                  }`}
-                  aria-label={`${val} star${val > 1 ? "s" : ""}`}
-                >
-                  <Icon
-                    name="star"
-                    className="h-6 w-6"
-                    fill={val <= (hoverRating || rating) ? "currentColor" : "none"}
-                  />
-                </button>
-              ))}
-              <span className="ml-2 text-xs font-bold text-ink-500">
-                {rating === 5 ? "Top Tier" : rating === 4 ? "Solid" : rating === 3 ? "Decent" : "Needs Work"}
-              </span>
-            </div>
-          </div>
-
-          <div>
-            <label className="field-label" htmlFor="modal-review">
-              Your Honest Review <span className="text-xs font-normal text-ink-500">(min. 10 chars)</span>
-            </label>
-            <textarea
-              id="modal-review"
-              required
-              minLength={10}
-              maxLength={3000}
-              rows={4}
-              value={review}
-              onChange={(e) => setReview(e.target.value)}
-              placeholder="What is this college really like? Mention faculty, crowd, societies, labs, or placement reality."
-              className="field-input"
-            />
-          </div>
-
-          <button
-            type="submit"
-            disabled={submitting}
-            className="btn-primary w-full justify-center py-3 text-sm font-extrabold shadow-card disabled:opacity-60"
-          >
-            {submitting ? (
-              <>
-                <Icon name="loader" className="h-4 w-4 animate-spin" /> Submitting…
-              </>
-            ) : (
-              <>
-                Post Anonymous Review <Icon name="send" className="h-4 w-4" />
-              </>
-            )}
-          </button>
-
-          {message && (
-            <p
-              className={`inline-flex w-full items-center justify-center gap-1.5 text-xs font-bold p-3 rounded-xl border text-center ${
-                message.isError
-                  ? "border-brand-red/20 bg-brand-red-soft text-brand-red-ink"
-                  : "text-emerald-700 bg-emerald-50 border-emerald-200"
-              }`}
-              role={message.isError ? "alert" : "status"}
-            >
-              <Icon
-                name={message.isError ? "alert-circle" : "check-circle"}
-                className="h-4 w-4 shrink-0"
-              />
-              {message.text}
-            </p>
-          )}
-        </form>
-      </div>
-    </div>
-  );
-}
-
 export default function ExplorePage() {
   const { search: locationSearch } = useLocation();
   const [colleges, setColleges] = useState<CollegeRecord[]>([]);
@@ -536,6 +350,12 @@ export default function ExplorePage() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (loading) return;
+    const anchor = window.location.hash.slice(1);
+    if (anchor) document.getElementById(anchor)?.scrollIntoView({ block: "start" });
+  }, [loading, locationSearch]);
 
   // Built once per directory load, not once per keystroke.
   const collegeIndex = useMemo(() => buildCollegeSearchIndex(colleges), [colleges]);
@@ -591,7 +411,7 @@ export default function ExplorePage() {
           </div>
 
           {/* 4 Obvious Doors: What do you want to do? */}
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {/* Door 1: Explore Colleges */}
             <TiltCard className="h-full">
               <a
@@ -696,7 +516,7 @@ export default function ExplorePage() {
       </section>
 
       {/* 2. STUDENT REVIEWS SPOTLIGHT (HIGH-PRIORITY FEATURE) */}
-      <section id="reviews" className="scroll-mt-24 py-10 sm:py-14 border-b border-surface-border">
+      <section id="reviews" className="scroll-mt-24 py-5 sm:py-7 border-b border-surface-border">
         <div className="container-px max-w-7xl mx-auto">
           <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-6">
             <div>
@@ -719,39 +539,9 @@ export default function ExplorePage() {
           </div>
 
           {/* Reviews Stream / Cards */}
-          <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 [&>*]:min-w-0">
             {recentReviews.length > 0 ? (
-              recentReviews.map((r) => (
-                <div
-                  key={r.id}
-                  className="card p-6 flex flex-col justify-between"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <StarRating value={r.rating} className="text-brand-red-ink" />
-                      {r.collegeName && (
-                        <span className="rounded-full bg-brand-blue-soft text-brand-blue px-2.5 py-0.5 text-[11px] font-extrabold truncate max-w-[170px]">
-                          {r.collegeName}
-                        </span>
-                      )}
-                    </div>
-                    <p className="mt-4 text-sm text-ink-700 leading-relaxed font-normal italic">
-                      "{r.review}"
-                    </p>
-                  </div>
-                  <div className="mt-5 pt-3 border-t border-surface-border flex items-center justify-between text-xs text-ink-500">
-                    <span className="font-bold text-ink-800">{r.name}</span>
-                    {r.collegeSlug ? (
-                      <Link
-                        href={`/explore/${r.collegeSlug}`}
-                        className="inline-flex items-center gap-1 text-brand-blue font-bold hover:underline"
-                      >
-                        View College <Icon name="arrow" className="h-3.5 w-3.5" />
-                      </Link>
-                    ) : null}
-                  </div>
-                </div>
-              ))
+              recentReviews.map((review) => <ReviewPreview key={review.id} review={review} />)
             ) : (
               <div className="col-span-full card border-dashed p-10 text-center bg-white">
                 <Icon name="message" className="mx-auto h-8 w-8 text-ink-400" />
@@ -770,7 +560,7 @@ export default function ExplorePage() {
       </section>
 
       {/* 3. COLLEGE DIRECTORY WITH STICKY FILTER BAR */}
-      <section id="college-directory" className="scroll-mt-24 py-10 sm:py-14 border-b border-surface-border">
+      <section id="college-directory" className="scroll-mt-24 py-5 sm:py-7 border-b border-surface-border">
         <div className="container-px">
           <SectionHeading
             eyebrow="VERIFIED DIRECTORY"
@@ -879,7 +669,7 @@ export default function ExplorePage() {
       </section>
 
       {/* 4. CAMPUS UNFILTERED MEDIA EXPERIENCE */}
-      <section id="du-unfiltered" className="scroll-mt-24 py-10 sm:py-14 border-b border-surface-border">
+      <section id="du-unfiltered" className="scroll-mt-24 py-5 sm:py-7 border-b border-surface-border">
         <div className="container-px">
           <SectionHeading
             eyebrow="CAMPUS UNFILTERED"
@@ -887,7 +677,7 @@ export default function ExplorePage() {
             subtitle="Campus tours, student interviews, podcasts and honest conversations."
             description="Watch real student experiences and campus stories from the JAVLIN community."
           />
-          <div className="mt-10">
+          <div className="mt-5">
             <VideoDiscovery
               videos={videos}
               selectedCategory={videoCategory}
@@ -898,7 +688,7 @@ export default function ExplorePage() {
       </section>
 
       {/* 5. SENIORS & MENTORS SHOWCASE */}
-      <section id="mentors" className="scroll-mt-24 bg-surface-soft/60 backdrop-blur-[2px] py-10 sm:py-14">
+      <section id="mentors" className="scroll-mt-24 bg-surface-soft/60 backdrop-blur-[2px] py-5 sm:py-7">
         <div className="container-px">
           <SectionHeading
             eyebrow="SENIORS & MENTORS"
@@ -906,18 +696,14 @@ export default function ExplorePage() {
             subtitle="Guidance on courses, societies, admissions and campus life."
             description="Verified seniors and alumni sharing real insights across science, commerce, humanities, and campus life."
           />
-          <div className="mt-10">
+          <div className="mt-5">
             <MentorCarousel mentors={mentors} />
           </div>
         </div>
       </section>
 
       {/* Write Review Modal */}
-      <WriteReviewModal
-        isOpen={isReviewModalOpen}
-        onClose={() => setIsReviewModalOpen(false)}
-        colleges={colleges}
-      />
+      {isReviewModalOpen && <ReviewDialog colleges={colleges} onClose={() => setIsReviewModalOpen(false)} />}
     </PageShell>
   );
 }

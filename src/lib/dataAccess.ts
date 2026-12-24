@@ -328,6 +328,7 @@ const mapOpportunity = (row: Record<string, unknown>): OpportunityRecord => ({
   id: String(row.id),
   title: String(row.title),
   organization: String(row.organization),
+  organizationLogoUrl: row.organization_logo_url ? String(row.organization_logo_url) : null,
   category: row.category as OpportunityRecord["category"],
   description: String(row.description ?? ""),
   eligibility: row.eligibility ? String(row.eligibility) : null,
@@ -1011,7 +1012,8 @@ export async function saveOpportunity(input: OpportunityInput, id?: string): Pro
 
     const payload = {
       title: input.title,
-      organization: input.organization,
+      organization: input.organization.trim(),
+      ...(input.organizationLogoUrl !== undefined && { organization_logo_url: input.organizationLogoUrl || null }),
       category: input.category,
       description: input.description,
       eligibility: input.eligibility,
@@ -1084,6 +1086,9 @@ export async function saveOpportunity(input: OpportunityInput, id?: string): Pro
 
     let result = await write(payload);
     if (result.error && /could not find the .*column|PGRST204/i.test(result.error.message)) {
+      if (result.error.message.includes("organization_logo_url")) {
+        return failure(null, new Error("Organization logos need database migration 027. Nothing was saved."));
+      }
       // A write that asked for JAVLIN mode must not "succeed" as an external internship
       // just because migration 034 is missing. Refuse, loudly.
       if (payload.application_mode === "javlin") {

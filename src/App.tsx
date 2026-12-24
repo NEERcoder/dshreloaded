@@ -106,7 +106,7 @@ function RouteContent({ path }: { path: string }) {
     page = <OpportunitySectionPage section="hackathons" />;
   else if (path === "/college-reviews") page = <CollegeReviewsPage />;
   else if (path === "/explore") page = <ExplorePage />;
-  else if (path.startsWith("/explore/")) page = <CollegePage slug={path.replace("/explore/", "").replace(/\/$/, "")} />;
+  else if (path.startsWith("/explore/")) page = <CollegePage key={path} slug={path.replace("/explore/", "").replace(/\/$/, "")} />;
   else if (path === "/join") page = <JoinPage />;
   else if (path.startsWith("/join/")) page = <JoinPage roleId={path.replace("/join/", "").replace(/\/$/, "")} />;
   else if (path === "/aim") {

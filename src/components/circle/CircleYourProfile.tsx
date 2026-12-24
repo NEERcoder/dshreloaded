@@ -51,7 +51,7 @@ export default function CircleYourProfile({
   const headline = profile.headline?.trim() ?? "";
 
   return (
-    <div className="circle-col">
+    <div className="circle-col min-w-0">
       <div className="card bg-white p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-2">
           <p className="eyebrow">Your profile</p>
@@ -64,9 +64,9 @@ export default function CircleYourProfile({
           </Link>
         </div>
 
-        <div className="mt-3 flex flex-wrap items-start gap-4">
-          <div className="flex min-w-0 flex-1 items-start gap-3">
-            <StudentAvatar src={profile.avatarUrl} name={profile.fullName} className="h-16 w-16 text-lg" />
+        <div className="mt-2 flex flex-wrap items-center gap-3">
+          <div className="flex min-w-0 flex-[1_1_220px] items-center gap-2">
+            <StudentAvatar src={profile.avatarUrl} name={profile.fullName} className="h-12 w-12 text-base" />
             <div className="min-w-0">
               <h2 className="card-title truncate text-lg text-ink-900">{profile.fullName || "Add your name"}</h2>
               <p className="mt-0.5 flex min-w-0 items-center gap-1 truncate text-xs font-semibold text-ink-500">
@@ -83,11 +83,11 @@ export default function CircleYourProfile({
 
           {/* Loud to quiet, left to right: what the student has entered, what
               that has earned them, who they reach. */}
-          <div className="flex flex-none items-start gap-4">
+          <div className="circle-stats">
             <div className="text-center">
               <p className="mark-figure">{mark.competitions}</p>
               <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-ink-500">
-                {mark.competitions === 1 ? "competition" : "competitions"} entered
+                <span className="sr-only">{mark.competitions === 1 ? "competition" : "competitions"} </span>Entered
               </p>
             </div>
             <div className="mark-tier text-center">
@@ -149,9 +149,8 @@ export default function CircleYourProfile({
         </div>
         {mark.records.length === 0 ? (
           <p className="mt-3 text-xs leading-relaxed text-ink-500">
-            No records yet. Internships, achievements, competitions, projects, certifications, leadership,
-            research, fellowships, scholarships and anything else you can name are all recordable on your{" "}
-            <Link href={`/circle/${profile.id}`} className="font-bold text-brand-blue hover:underline">
+            Add your first project, internship or achievement to your{" "}
+            <Link href={`/circle/${profile.userId}`} className="font-bold text-brand-blue hover:underline">
               profile
             </Link>
             .

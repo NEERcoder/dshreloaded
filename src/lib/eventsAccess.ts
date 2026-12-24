@@ -1,25 +1,12 @@
 import { supabase, isSupabaseConfigured } from "./supabase";
 import { sanitizeExternalUrl } from "./urlSafety";
 
-/**
- * College events.
- *
- * There is no events model in the applied schema: `opportunities.category`
- * accepts seven values and none of them is an event, and nothing else on a live
- * row carries a start-and-end datetime, a venue or a ticket price. Rather than
- * bend a competition into an event — or ship a page full of invented dates —
- * this module reads the table migration 017 proposes, and reports
- * `unavailable` until that migration is applied. The page then says so plainly.
- *
- * The read is wired end to end on purpose: applying 017 turns this into a live
- * feed with no further code change, and until then no control here pretends to
- * work.
- */
-
+/** Published college events and admin editing, backed by migrations 017 and 027. */
 export type EventRecord = {
   id: string;
   title: string;
   organizer: string;
+  organizationLogoUrl?: string | null;
   description: string;
   category: string | null;
   venue: string | null;
@@ -91,7 +78,7 @@ function writeProbe(present: boolean): void {
 }
 
 const EVENT_SELECT =
-  "id, title, organizer, description, category, venue, city, mode, starts_at, ends_at, registration_deadline, ticket_price, ticket_url, eligibility, image_url, status, featured, created_at";
+  "id, title, organizer, organization_logo_url, description, category, venue, city, mode, starts_at, ends_at, registration_deadline, ticket_price, ticket_url, eligibility, image_url, status, featured, created_at";
 
 function mapEvent(row: Record<string, unknown>): EventRecord {
   const text = (value: unknown): string | null =>
@@ -100,6 +87,7 @@ function mapEvent(row: Record<string, unknown>): EventRecord {
     id: String(row.id),
     title: String(row.title ?? ""),
     organizer: String(row.organizer ?? ""),
+    organizationLogoUrl: text(row.organization_logo_url),
     description: String(row.description ?? ""),
     category: text(row.category),
     venue: text(row.venue),
@@ -187,19 +175,20 @@ export async function getAdminEvents(limit = 200): Promise<EventsRead> {
 function toEventRow(input: EventInput): Record<string, unknown> {
   return {
     title: input.title,
-    organizer: input.organizer,
+    organizer: input.organizer.trim(),
+    organization_logo_url: input.organizationLogoUrl || null,
     description: input.description,
     category: input.category,
     venue: input.venue,
     city: input.city,
     mode: input.mode,
-    starts_at: input.startsAt,
-    ends_at: input.endsAt,
-    registration_deadline: input.registrationDeadline,
+    starts_at: input.startsAt || null,
+    ends_at: input.endsAt || null,
+    registration_deadline: input.registrationDeadline || null,
     ticket_price: input.ticketPrice,
-    ticket_url: sanitizeExternalUrl(input.ticketUrl) ?? input.ticketUrl,
+    ticket_url: sanitizeExternalUrl(input.ticketUrl) ?? null,
     eligibility: input.eligibility,
-    image_url: input.imageUrl,
+    image_url: input.imageUrl || null,
     status: input.status ?? "draft",
     featured: input.featured,
   };
@@ -212,8 +201,8 @@ export async function saveEvent(input: EventInput, id?: string): Promise<EventWr
   }
   try {
     const row = toEventRow(input);
-    const payload = id ? { ...row, id } : row;
-    const result = await supabase.from(EVENTS_TABLE).upsert(payload).select("id").maybeSingle();
+    const table = supabase.from(EVENTS_TABLE);
+    const result = await (id ? table.update(row).eq("id", id) : table.insert(row)).select("id").single();
     if (result.error) {
       if (missingTable(result.error.message ?? "")) {
         return { status: "unavailable", error: describeError(result.error) };

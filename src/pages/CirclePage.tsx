@@ -202,8 +202,8 @@ export default function CirclePage() {
    * order rather than inventing one.
    */
   const suggestions = useMemo(
-    () => students.filter((student) => student.userId !== user?.id),
-    [students, user?.id]
+    () => students.filter((student) => student.userId !== user?.id && !connectionStates[student.userId]),
+    [students, user?.id, connectionStates]
   );
 
   const connectedCount = useMemo(
@@ -330,7 +330,7 @@ export default function CirclePage() {
   }, [students, search, college, course, year, graduation]);
 
   const visible = useMemo(() => {
-    if (tab === "suggested") return filtered.filter((student) => student.userId !== user?.id);
+    if (tab === "suggested") return filtered.filter((student) => student.userId !== user?.id && !connectionStates[student.userId]);
     if (tab === "connected")
       return filtered.filter((student) => connectionStates[student.userId]?.state === "accepted");
     return filtered;
@@ -342,8 +342,16 @@ export default function CirclePage() {
   const selectCount = [college, course, year, graduation].filter(Boolean).length;
   const meOnDirectory = user ? students.some((s) => s.userId === user.id) : false;
 
+  async function refreshConnections() {
+    const [states, counts] = await Promise.all([getConnectionStates(), getConnectionSummary()]);
+    if (states.error) setError("Connection status could not be refreshed. Reload to check it.");
+    else setConnectionStates(states.data);
+    if (counts.data) setMyConnections(counts.data.connections);
+  }
+
   function clearFilters() {
     setSearch("");
+    if (collegeFromUrl) navigate("/circle", { replace: true });
     setCollege("");
     setCourse("");
     setYear("");
@@ -356,9 +364,31 @@ export default function CirclePage() {
       description="Students, interests and people building things."
       backgroundPreset="directory"
     >
-      <div className="container-px pt-4 sm:pt-5">
+      <div className="container-px circle-panel">
+        <div className="circle-banner">
+          <svg viewBox="0 0 300 86" fill="none" aria-hidden="true">
+            <g stroke="#bbdcff" strokeOpacity=".65">
+              <ellipse cx="144" cy="44" rx="140" ry="32" transform="rotate(-18 144 44)" />
+              <ellipse cx="164" cy="42" rx="124" ry="32" transform="rotate(22 164 42)" />
+              <path d="M40 66 120 18 177 60 246 22 280 52M120 18 246 22M40 66 177 60" strokeDasharray="3 4" />
+            </g>
+            {[[120,18,12],[177,60,15],[246,22,9],[280,52,4]].map(([cx,cy,r],i) =>
+              <g key={cx} transform={`translate(${cx} ${cy}) scale(${r/12})`}>
+                <circle r="12" stroke="#fff" strokeWidth="1.8" fill={["#17a7cd","#f9802d","#7956f8","#64def9"][i]} />
+                {r > 6 && <path fill="#fff" d="M0-7a3.5 3.5 0 1 0 0 7 3.5 3.5 0 1 0 0-7M-7 6Q0-4 7 6Q0 12-7 6" />}
+              </g>)}
+          </svg>
+          <div>
+            <h2>Circle</h2>
+            <p>{loading ? "Finding students…" : `${students.length} student${students.length === 1 ? "" : "s"} · ${collegeOptions.length} college${collegeOptions.length === 1 ? "" : "s"}`}</p>
+          </div>
+          <Link href={user ? "/circle/connections" : "/login?next=%2Fcircle"}>
+            {user ? "My connections" : "Sign in to connect"} <Icon name="arrow" className="h-4 w-4" />
+          </Link>
+        </div>
         {showProfileBand && myProfile && (
-          <div className="circle-band circle-band--single mb-4">
+          <details className="circle-band circle-band--single">
+            <summary>My profile &amp; achievements</summary>
             <div className="circle-band__main">
               <CircleYourProfile
                 profile={myProfile}
@@ -380,51 +410,53 @@ export default function CirclePage() {
                 }
               />
             </div>
-          </div>
+          </details>
         )}
 
-        <div className="jv-circle-toolbar">
-          <CircleDirectorySearch
-            search={search}
-            onSearch={setSearch}
-            hideSearchOnMobile
-            values={{ college, course, year, graduation }}
-            onValue={setFilterValue}
-            optionSets={{
-              college: collegeOptions,
-              course: courseOptions,
-              year: yearOptions,
-              graduation: graduationOptions,
-            }}
-            selectCount={selectCount}
-          />
-        </div>
+        <div className="circle-tools">
+          <div className="jv-circle-toolbar">
+            <CircleDirectorySearch
+              search={search}
+              onSearch={setSearch}
+              hideSearchOnMobile
+              values={{ college, course, year, graduation }}
+              onValue={setFilterValue}
+              optionSets={{
+                college: collegeOptions,
+                course: courseOptions,
+                year: yearOptions,
+                graduation: graduationOptions,
+              }}
+              selectCount={selectCount}
+            />
+          </div>
 
-        <div className="jv-circle-chips" role="group" aria-label="Filter students">
-          {(
-            [
-              { id: "all", label: "All", count: students.length },
-              { id: "suggested", label: "Suggested", count: suggestions.length },
-              { id: "connected", label: "Connected", count: connectedCount },
-            ] as const
-          ).map((chip) => (
-            <button
-              key={chip.id}
-              type="button"
-              className={`jv-chipbtn${tab === chip.id ? " is-on" : ""}`}
-              aria-pressed={tab === chip.id}
-              onClick={() => setTab(chip.id)}
-            >
-              {chip.label}
-              <span className="jv-chipbtn__count">{chip.count}</span>
-            </button>
-          ))}
+          <div className="jv-circle-chips" role="group" aria-label="Filter students">
+            {(
+              [
+                { id: "all", label: "All", count: students.length },
+                { id: "suggested", label: "Suggested", count: suggestions.length },
+                { id: "connected", label: "Connected", count: connectedCount },
+              ] as const
+            ).map((chip) => (
+              <button
+                key={chip.id}
+                type="button"
+                className={`jv-chipbtn${tab === chip.id ? " is-on" : ""}`}
+                aria-pressed={tab === chip.id}
+                onClick={() => setTab(chip.id)}
+              >
+                {chip.label}
+                <span className="jv-chipbtn__count">{chip.count}</span>
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
-      <section className="container-px py-5 sm:py-6">
+      <section className="container-px circle-results">
         {authLoading || loading ? (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="circle-grid">
             {Array.from({ length: 8 }).map((_, index) => (
               <StudentCardSkeleton key={index} />
             ))}
@@ -437,7 +469,7 @@ export default function CirclePage() {
               </div>
             )}
 
-            {!error && students.length > 0 && !meOnDirectory && (
+            {user && !error && students.length > 0 && !meOnDirectory && (
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-blue/15 bg-brand-blue-soft px-4 py-3">
                 <p className="text-sm font-semibold text-brand-blue">
                   Your profile isn't listed in CIRCLE yet. Add your details so others can find you.
@@ -467,24 +499,19 @@ export default function CirclePage() {
               </div>
             )}
 
-            {/* The search and the four refinements moved up into the band's
-                right column, beside the rail. What is left here is only the
-                readout of what they have narrowed the list to. */}
-            <div className="flex flex-wrap items-center justify-between gap-2">
+            {filtersActive && <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-xs font-bold uppercase tracking-wider text-ink-500" aria-live="polite">
                 {`${visible.length} student${visible.length === 1 ? "" : "s"}`}
               </p>
-              {filtersActive && (
                 <button
                   onClick={clearFilters}
                   className="text-xs font-extrabold uppercase tracking-wider text-brand-blue hover:underline min-h-[36px]"
                 >
                   Clear filters
                 </button>
-              )}
-            </div>
+            </div>}
 
-            <div className="mt-4">
+            <div>
               {students.length === 0 ? (
                 <div className="w-full rounded-2xl border-2 border-dashed border-surface-border bg-white/80 px-6 py-10 sm:py-12 text-center">
                   <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-brand-blue-soft text-brand-blue">
@@ -510,17 +537,14 @@ export default function CirclePage() {
                   </button>
                 </div>
               ) : (
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                <div className="circle-grid">
                   {visible.map((student) => (
                     <StudentCard
                       key={student.userId}
                       student={student}
                       isSelf={student.userId === user?.id}
-                      connectionState={
-                        user && student.userId !== user.id
-                          ? connectionStates[student.userId]?.state
-                          : undefined
-                      }
+                      connection={connectionStates[student.userId]}
+                      onChanged={user ? refreshConnections : undefined}
                       competitions={levels[student.userId] ?? 0}
                       badges={earnedBadgesForUser(
                         activeBadges,

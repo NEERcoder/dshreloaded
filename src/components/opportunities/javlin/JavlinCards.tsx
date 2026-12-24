@@ -1,3 +1,5 @@
+import OrganizationMark from "../../OrganizationMark";
+import ListingBenefit from "../ListingBenefit";
 import type { CSSProperties, ReactNode } from "react";
 import Icon from "../../Icon";
 import { EXTERNAL_LINK_PROPS } from "../../../lib/organizerCta";
@@ -120,7 +122,7 @@ function ApplyAction({
     return (
       <PrimaryLink
         href={opportunityHref(item.id)}
-        label={item.category === "research" || item.category === "competition" ? "View details" : "Apply now"}
+        label="View details"
         disabled={closed}
       />
     );
@@ -138,25 +140,11 @@ function RegisterAction({ item, closed }: { item: OpportunityRecord; closed: boo
   return <PrimaryLink href={opportunityHref(item.id)} label="View details" disabled={closed} />;
 }
 
-function OrgTile({ name, variant = "sm" }: { name: string; variant?: "sm" | "md" | "lg" }) {
-  return (
-    <span
-      className={`jv-org-tile jv-org-tile--${variant}`}
-      style={{ backgroundColor: orgTint(name) }}
-      aria-hidden="true"
-    >
-      {orgMonogram(name)}
-    </span>
-  );
-}
-
-function OrgLine({ name }: { name: string }) {
+function OrgLine({ item, mark = false }: { item: OpportunityRecord; mark?: boolean }) {
   return (
     <p className="jv-org-line">
-      <span className="jv-org-dot" style={{ backgroundColor: orgTint(name) }} aria-hidden="true">
-        {orgMonogram(name).slice(0, 1)}
-      </span>
-      <span className="jv-org-line__name">{name}</span>
+      {mark && <OrganizationMark className="jv-org-dot" name={item.organization} logo={item.organizationLogoUrl} />}
+      <span className="jv-org-line__name">{item.organization}</span>
     </p>
   );
 }
@@ -197,20 +185,20 @@ export function JavlinInternshipCard({ item, saved, onToggleSave }: SaveProps) {
   const location = facts.get("location");
   const duration = facts.get("duration");
   const stipend = facts.get("stipend");
-  const stipendValue = stipend ? stipend.value : null;
   const openTo = splitCourses(facts.get("courses")?.value);
 
   return (
     <article className="jv-card jv-card--row" style={tintStyle(orgTint(item.organization))}>
       <div className="jv-card__row-a">
-        <OrgTile name={item.organization} />
+        <OrganizationMark className="jv-org-tile jv-org-tile--sm" name={item.organization} logo={item.organizationLogoUrl} />
         <div className="jv-card__identity">
           <h2 className="jv-card__title">
             <Link href={href} className="jv-stretch">
               {item.title}
             </Link>
           </h2>
-          <OrgLine name={item.organization} />
+          <OrgLine item={item} />
+          <ListingBenefit fact={stipend} />
         </div>
         <div className="jv-card__actions">
           <JavlinDeadlinePill item={item} />
@@ -223,7 +211,6 @@ export function JavlinInternshipCard({ item, saved, onToggleSave }: SaveProps) {
           {mode && <Chip icon={mode.icon}>{mode.value}</Chip>}
           {location && <Chip icon={location.icon}>{location.value}</Chip>}
           {duration && <Chip icon={duration.icon}>{duration.value}</Chip>}
-          {stipendValue && <Chip icon={stipend?.icon ?? "wallet"} tone="blue">{stipendValue}</Chip>}
         </ul>
         <div className="jv-open-to">
           <span className="jv-open-to__label">Open to</span>
@@ -261,14 +248,15 @@ export function JavlinResearchCard({ item, saved, onToggleSave }: SaveProps) {
   return (
     <article className="jv-card jv-card--research" style={tintStyle(orgTint(item.organization))}>
       <div className="jv-card__row-a">
-        <OrgTile name={item.organization} variant="lg" />
+        <OrganizationMark className="jv-org-tile jv-org-tile--lg" name={item.organization} logo={item.organizationLogoUrl} />
         <div className="jv-card__identity">
           <h2 className="jv-card__title">
             <Link href={href} className="jv-stretch">
               {item.title}
             </Link>
           </h2>
-          <OrgLine name={item.organization} />
+          <OrgLine item={item} />
+          <ListingBenefit fact={facts.get("stipend")} />
           <ul className="jv-chips jv-chips--tight" aria-label="Research details">
             {field && <Chip tone="blue">{field.value}</Chip>}
             {location && <Chip icon={location.icon}>{location.value}</Chip>}
@@ -311,7 +299,7 @@ export function JavlinCertificationCard({ item, saved, onToggleSave }: SaveProps
   const closed = useListingClosed(item);
   const mode = item.mode?.trim();
   const hasCost = typeof item.stipend === "string" ? item.stipend.trim().length > 0 : item.stipend !== null && item.stipend !== undefined;
-  const cost = hasCost ? formatCompensation(item.stipend) : "Not stated";
+  const cost = /^free$/i.test(item.stipend?.trim() ?? "") ? "Free" : hasCost ? formatCompensation(item.stipend) : "Not stated";
 
   return (
     <article className="jv-cert-card" style={tintStyle(orgTint(item.organization))}>
@@ -319,7 +307,7 @@ export function JavlinCertificationCard({ item, saved, onToggleSave }: SaveProps
         {item.imageUrl ? (
           <img
             src={item.imageUrl}
-            alt={`${item.organization} logo`}
+            alt={`${item.title} poster`}
             loading="lazy"
             decoding="async"
             className="jv-cert-card__image"
@@ -337,7 +325,7 @@ export function JavlinCertificationCard({ item, saved, onToggleSave }: SaveProps
             {item.title}
           </Link>
         </h2>
-        <OrgLine name={item.organization} />
+        <OrgLine item={item} mark />
         <dl className="jv-cert-facts">
           <div>
             <dt>Mode</dt>
@@ -401,7 +389,8 @@ export function JavlinCompetitionCard({ item, saved, onToggleSave }: SaveProps) 
               {item.title}
             </Link>
           </h2>
-          <OrgLine name={item.organization} />
+          <OrgLine item={item} mark />
+          <ListingBenefit fact={prize ?? facts.get("stipend")} />
         </div>
         <div className="jv-card__actions">
           <JavlinDeadlinePill item={item} />
@@ -416,8 +405,7 @@ export function JavlinCompetitionCard({ item, saved, onToggleSave }: SaveProps) 
           )}
           {rounds && <Chip icon="flag">{rounds.value}</Chip>}
           {location && <Chip icon={location.icon}>{location.value}</Chip>}
-          {prize && <Chip icon="trophy" tone="blue">{prize.value}</Chip>}
-          {!prize && rewards && <Chip icon="award" tone="blue">{rewards.value}</Chip>}
+          {rewards && <Chip icon="award" tone="blue">{rewards.value}</Chip>}
         </ul>
       </div>
     </article>

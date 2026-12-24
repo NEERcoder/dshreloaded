@@ -853,18 +853,19 @@ export default function DashboardPage() {
                       aria-expanded={editing}
                       onClick={() => (editing ? cancelEdit() : startEdit())}
                     >
-                      {editing ? "Close editor" : "Edit profile"} <span aria-hidden="true">⌄</span>
+                      {editing ? "Close editor" : "Edit profile"} <Icon name="chevron-down" className={`h-4 w-4 ${editing ? "rotate-180" : ""}`} />
                     </button>
                     <button
                       type="button"
                       className="dash-btn dash-btn--ghost"
+                      aria-label={avatarSaving ? "Uploading photo" : "Change photo"}
                       onClick={pickPhoto}
                       disabled={avatarSaving}
                     >
-                      <Icon name="image" className="h-4 w-4" /> {avatarSaving ? "Uploading…" : "Change photo"}
+                      <Icon name="image" className="h-4 w-4" /> {avatarSaving ? "Uploading…" : <span><span className="hidden sm:inline">Change </span>Photo</span>}
                     </button>
                     <Link href={`/circle/${profile.userId}`} className="dash-btn dash-btn--secondary">
-                      Public profile <span aria-hidden="true">↗</span>
+                      Public profile <Icon name="arrow-up-right" className="inline-block h-3.5 w-3.5" />
                     </Link>
                   </div>
                   {avatarError && !cropSource ? (
@@ -1020,7 +1021,7 @@ export default function DashboardPage() {
                         <span className="dv-card__count">{myRegistrations.length}</span>
                       </div>
                       <Link href="/opportunities/competitions" className="dv-card__link">
-                        All ↗
+                        All <Icon name="arrow-up-right" className="inline-block h-3.5 w-3.5" />
                       </Link>
                     </div>
                     {registrationsError ? (
@@ -1088,7 +1089,7 @@ export default function DashboardPage() {
                     <div className="dash-card__head">
                       <h2 id="dv-requests-title">Requests &amp; connections</h2>
                       <Link href="/circle/connections" className="dv-card__link">
-                        Circle ↗
+                        Circle <Icon name="arrow-up-right" className="inline-block h-3.5 w-3.5" />
                       </Link>
                     </div>
                     <div className="dv-seg" role="tablist" aria-label="Connections">
@@ -1228,7 +1229,7 @@ export default function DashboardPage() {
                         <span className="dv-card__count">{myTeams.length}</span>
                       </div>
                       <Link href="/crew" className="dv-card__link">
-                        Crew ↗
+                        Crew <Icon name="arrow-up-right" className="inline-block h-3.5 w-3.5" />
                       </Link>
                     </div>
                     {myTeams.length === 0 ? (
@@ -1269,7 +1270,7 @@ export default function DashboardPage() {
                         <span className="dv-card__count">{applications.length}</span>
                       </div>
                       <Link href="/applications" className="dv-card__link">
-                        All ↗
+                        All <Icon name="arrow-up-right" className="inline-block h-3.5 w-3.5" />
                       </Link>
                     </div>
                     {applicationsError ? (
@@ -1324,7 +1325,7 @@ export default function DashboardPage() {
                           aria-expanded={savedExpanded}
                           onClick={() => setSavedExpanded((value) => !value)}
                         >
-                          {savedExpanded ? "Less" : "All"} ↗
+                          {savedExpanded ? "Less" : "All"} <Icon name="arrow-up-right" className="inline-block h-3.5 w-3.5" />
                         </button>
                       ) : null}
                     </div>

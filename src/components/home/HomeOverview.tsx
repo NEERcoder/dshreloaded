@@ -8,12 +8,12 @@ import HomePulsePreview from "./HomePulsePreview";
 import { useSectionSearch } from "../../context/SectionSearchContext";
 
 const BROWSE_CATEGORIES = [
-  { label: "Internships", description: "Paid and unpaid roles", href: "/opportunities/internships", pack: "internships", tone: "blue" },
-  { label: "Certifications", description: "Skills that get noticed", href: "/opportunities/certifications", pack: "certifications", tone: "orange" },
+  { label: "Internships", description: "Find a role", href: "/opportunities/internships", pack: "internships", tone: "blue" },
+  { label: "Certifications", description: "Build skills", href: "/opportunities/certifications", pack: "certifications", tone: "orange" },
   { label: "Competitions", description: "Solo and team", href: "/opportunities/competitions", pack: "competitions", tone: "navy" },
-  { label: "Research", description: "Work with professors", href: "/opportunities/research", pack: "research", tone: "blue" },
-  { label: "Events", description: "Hackathons and more", href: "/events", pack: "events", tone: "orange" },
-  { label: "Circle", description: "Meet other students", href: "/circle", pack: "circle", tone: "navy" },
+  { label: "Research", description: "Join a lab", href: "/opportunities/research", pack: "research", tone: "blue" },
+  { label: "Events", description: "Campus events", href: "/events", pack: "events", tone: "orange" },
+  { label: "Circle", description: "Meet students", href: "/circle", pack: "circle", tone: "navy" },
 ] as const;
 
 export default function HomeOverview() {
@@ -78,9 +78,9 @@ export default function HomeOverview() {
           </div>
 
           <nav className="home-overview__quick-actions" aria-label="Quick actions">
-            <Link href="/dashboard"><Icon name="grid" className="h-4 w-4" />Dashboard</Link>
-            <Link href="/opportunities"><Icon name="briefcase" className="h-4 w-4" />All opportunities</Link>
-            <Link href="/applications"><Icon name="book" className="h-4 w-4" />My applications</Link>
+            <Link href="/explore#college-directory"><Icon name="building" className="h-4 w-4" />Colleges</Link>
+            <Link href="/college-reviews"><Icon name="star" className="h-4 w-4" />Reviews</Link>
+            <Link href="/applications"><Icon name="book" className="h-4 w-4" />Applications</Link>
           </nav>
         </section>
 

@@ -11,28 +11,7 @@ import RewardPill from "./RewardPill";
 import { competitionRegistrationOptions, type OpportunityRecord } from "../../lib/dataAccess";
 import { modeOf } from "../../lib/applications/mode";
 
-/**
- * The feed cards, one layout per destination.
- *
- * Each layout follows its wireframe, and every slot in it is filled from a
- * column that exists. Where the reference asks for something the schema has no
- * column for — a skills list, a per-listing company logo, a department — the
- * card shows the nearest fact the record really carries under its own name, or
- * shows nothing at all. A slot is never padded with a guess: there is no
- * `is_remote`, `skills_required` or `logo_url` column, so no card claims one.
- */
-
-function Monogram({ text, className = "" }: { text: string; className?: string }) {
-  const letter = (text.trim()[0] ?? "•").toUpperCase();
-  return (
-    <span
-      aria-hidden="true"
-      className={`flex shrink-0 items-center justify-center rounded-full bg-brand-blue-pale text-[11px] font-black text-brand-blue ${className}`}
-    >
-      {letter}
-    </span>
-  );
-}
+import OrganizationMark from "../OrganizationMark";
 
 function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -153,7 +132,7 @@ export function WideListingCard({ item }: { item: OpportunityRecord }) {
           </Link>
         </h3>
         <p className="mt-1 flex min-w-0 items-center gap-1.5 text-sm font-semibold text-ink-600">
-          <Monogram text={item.organization} className="h-5 w-5" />
+          <OrganizationMark name={item.organization} logo={item.organizationLogoUrl} className="h-5 w-5 rounded-md" />
           <span className="min-w-0 break-words">{item.organization}</span>
         </p>
         {chips.length > 0 && (
@@ -228,7 +207,7 @@ export function ResearchListingCard({ item }: { item: OpportunityRecord }) {
           className="h-14 w-14 shrink-0 rounded-full border border-surface-border object-cover"
         />
       ) : (
-        <Monogram text={item.organization} className="h-14 w-14 text-base" />
+        <OrganizationMark name={item.organization} logo={item.organizationLogoUrl} className="h-14 w-14 rounded-xl text-base" />
       )}
       <div className="min-w-0 flex-1">
         <p className="truncate text-[13px] font-extrabold text-ink-900">{item.organization}</p>
@@ -297,7 +276,7 @@ export function CompetitionListingCard({
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
         <p className="flex min-w-0 items-center gap-1.5 text-[12px] font-bold text-ink-600">
-          <Monogram text={item.organization} className="h-5 w-5" />
+          <OrganizationMark name={item.organization} logo={item.organizationLogoUrl} className="h-5 w-5 rounded-md" />
           <span className="min-w-0 break-words">{item.organization}</span>
         </p>
         <h3 className="card-title mt-1 line-clamp-2 text-ink-900">
@@ -361,6 +340,7 @@ export function CertificationListingCard({ item }: { item: OpportunityRecord }) 
             title={item.organization}
             className="flex min-w-0 flex-1 items-center rounded-lg border border-surface-border bg-surface-soft px-2 text-[11px] font-bold text-ink-600"
           >
+            <OrganizationMark name={item.organization} logo={item.organizationLogoUrl} className="mr-1 h-5 w-5 rounded-md" />
             <span className="truncate">{item.organization}</span>
           </p>
           <Link
@@ -448,7 +428,7 @@ export function HackathonListingCard({
           </Link>
         </h3>
         <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12px] font-semibold text-white/70">
-          <Monogram text={item.organization} className="h-5 w-5 !bg-white/15 !text-white" />
+          <OrganizationMark name={item.organization} logo={item.organizationLogoUrl} className="h-5 w-5 rounded-md !bg-white/15 !text-white" />
           <span className="min-w-0 break-words">{item.organization}</span>
         </p>
         <ul className="mt-2 flex flex-wrap gap-1.5">

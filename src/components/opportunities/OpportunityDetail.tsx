@@ -1,9 +1,14 @@
+import OrganizationMark from "../OrganizationMark";
+import ListingBenefit from "./ListingBenefit";
+import { deadlineInstant } from "../../lib/deadline";
+import { useDeadlineNow } from "../../hooks/useDeadlineNow";
 import { useEffect, useState } from "react";
 import Icon from "../Icon";
 import { Link } from "../../lib/router";
 import {
   getCompetitionRegisteredTeamCount,
   getOpportunityById,
+  isListingOpen,
   type OpportunityRecord,
 } from "../../lib/dataAccess";
 import { sanitizeExternalUrl, sanitizeMailto, sanitizeWhatsAppUrl } from "../../lib/urlSafety";
@@ -14,7 +19,7 @@ import RewardPill from "./RewardPill";
 import ShareOpportunity from "./ShareOpportunity";
 import CompetitionRegistration from "./CompetitionRegistration";
 import { CategoryGlyph } from "../FeatureIcon";
-import { formatPrizeAmount, teamSizeLabel } from "../../lib/prize";
+import { teamSizeLabel } from "../../lib/prize";
 import { listingFacts } from "../../lib/opportunityFacts";
 import { modeOf } from "../../lib/applications/mode";
 
@@ -55,6 +60,7 @@ export default function OpportunityDetail({ opportunityId }: { opportunityId: st
     };
   }, [opportunityId]);
 
+  const now = useDeadlineNow(deadlineInstant(opp?.deadlineAt, opp?.deadline));
   if (loading) {
     return (
       <div className="flex items-center justify-center gap-2 p-8 text-sm font-semibold text-ink-500">
@@ -82,13 +88,16 @@ export default function OpportunityDetail({ opportunityId }: { opportunityId: st
   }
 
   const safeUrl = sanitizeExternalUrl(opp.applicationUrl);
+  const fullPoster = sanitizeExternalUrl(opp.imageUrl);
   const organizerEmail = sanitizeMailto(opp.organizerEmail);
   const organizerWhatsapp = sanitizeWhatsAppUrl(opp.organizerWhatsapp);
   const organizerWebsite = sanitizeExternalUrl(opp.organizerWebsite);
   // Money and merchandise are different promises, so they are never joined into
   // one line: a cash prize only exists when the record holds a number, and a
   // certificate or medal only exists in the organiser's own rewards text.
-  const prizeAmount = opp.prizeAmount !== null && opp.prizeAmount !== undefined ? formatPrizeAmount(opp.prizeAmount) : null;
+  const allFacts = listingFacts(opp);
+  const benefit = allFacts.find((f) => f.key === "prize") ??
+    (opp.category !== "certification" ? allFacts.find((f) => f.key === "stipend") : undefined);
   const rewards = opp.rewards?.trim() || null;
   const teamSize = teamSizeLabel(opp);
   const rounds = opp.rounds ?? [];
@@ -99,8 +108,9 @@ export default function OpportunityDetail({ opportunityId }: { opportunityId: st
   // Mode, prize, rewards, team size, rounds and courses each get their own,
   // richer block below — the grid carries what is left, from the same builder
   // the feed card uses.
-  const facts = listingFacts(opp).filter(
+  const facts = allFacts.filter(
     (fact) =>
+      fact !== benefit &&
       fact.key !== "mode" &&
       fact.key !== "prize" &&
       fact.key !== "rewards" &&
@@ -110,19 +120,23 @@ export default function OpportunityDetail({ opportunityId }: { opportunityId: st
   );
 
   const categoryBadgeClass = CATEGORY_BADGE[opp.category] ?? "bg-surface-soft text-ink-600";
-  const unavailable = opp.status !== "published";
+  const unavailable = !isListingOpen(opp, now);
 
   return (
     <article>
-      {/* 1. Poster — the detail page keeps the presentation it already had: a
-          fixed band of the original image, not the card's 676:451 crop. */}
       {opp.imageUrl && (
-        <div className="h-44 w-full overflow-hidden rounded-t-3xl bg-surface-soft sm:h-52">
-          <img src={opp.imageUrl} alt={`${opp.title} poster`} className="h-full w-full object-cover" />
+        <div className="detail-art">
+          <img src={opp.imageUrl} alt="" aria-hidden="true" className="trend__bleed" />
+          <img src={opp.imageUrl} alt={`${opp.title} poster`} />
+          {fullPoster && (
+            <a href={fullPoster} className="detail-art__open" target="_blank" rel="noreferrer">
+              Full poster <Icon name="external" className="h-3.5 w-3.5" />
+            </a>
+          )}
         </div>
       )}
 
-      <div className="p-5 sm:p-6">
+      <div className="p-3 sm:p-5">
         {categoryParam ? (
           <Link
             href={`/opportunities/${categoryParam}`}
@@ -139,17 +153,17 @@ export default function OpportunityDetail({ opportunityId }: { opportunityId: st
         )}
 
         {/* 2–3. Title and organiser */}
-        <h1 className="page-title font-display mt-3">
+        <h1 className="font-display mt-2 text-xl font-extrabold leading-tight text-ink-900 sm:text-3xl">
           {opp.title}
         </h1>
-        <p className="mt-1 text-base font-semibold text-ink-600">{opp.organization}</p>
+        <p className="mt-2 flex items-center gap-2 text-sm font-semibold text-ink-600">
+          <OrganizationMark name={opp.organization} logo={opp.organizationLogoUrl} />
+          {opp.organization}
+        </p>
 
-        <div className="sticky top-[72px] z-20 mt-5 -mx-1 rounded-xl border border-surface-border bg-white/95 p-2 shadow-card backdrop-blur sm:top-[88px] sm:flex sm:items-center sm:justify-between sm:gap-4 sm:px-3">
-          <div className="hidden min-w-0 sm:block">
-            <p className="truncate text-sm font-extrabold text-ink-900">{opp.title}</p>
-            <p className="truncate text-xs font-semibold text-ink-500">{opp.organization}</p>
-          </div>
-          <div className="flex gap-2 sm:flex-none">
+        <div className="listing-entry">
+          {benefit ? <ListingBenefit fact={benefit} /> : <DeadlinePill opportunity={opp} />}
+          <div className="flex gap-2">
             {isJavlinApplication ? (
               unavailable ? (
                 <button type="button" disabled className="btn-primary flex-1 justify-center opacity-60 sm:min-w-[180px]">Applications unavailable</button>
@@ -158,6 +172,8 @@ export default function OpportunityDetail({ opportunityId }: { opportunityId: st
                   Apply now
                 </Link>
               )
+            ) : isCompetition && opp.teamFormationEnabled && !safeUrl && !unavailable ? (
+              <a href="#registration" className="btn-primary">Register <Icon name="arrow" className="h-4 w-4" /></a>
             ) : safeUrl ? (
               unavailable ? (
                 <button type="button" disabled className="btn-primary flex-1 justify-center opacity-60 sm:min-w-[180px]">Applications unavailable</button>
@@ -180,9 +196,8 @@ export default function OpportunityDetail({ opportunityId }: { opportunityId: st
 
         {/* 4–6. Deadline, prize, rewards and mode — the things that decide interest,
             each stated separately so a cash prize never reads as merchandise. */}
-        <div className="mt-5 flex flex-wrap items-center gap-2">
-          <DeadlinePill opportunity={opp} />
-          {prizeAmount && <RewardPill tone="cash" value={prizeAmount} />}
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          {benefit && <DeadlinePill opportunity={opp} />}
           {rewards && <RewardPill tone="goods" value={rewards} />}
           {opp.mode && (
             <span className="inline-flex items-center gap-1.5 rounded-md bg-surface-soft px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-ink-600">

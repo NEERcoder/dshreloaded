@@ -2,7 +2,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import Icon from "../Icon";
 import PackIcon from "../ui/Icon";
 import { Link } from "../../lib/router";
-import { ConnectionBadge } from "./ConnectControl";
+import ConnectControl from "./ConnectControl";
 import { resolveTier } from "../../lib/markTier";
 import type { BadgeRecord } from "../../lib/badges";
 import { EarnedBadgeChips } from "./EarnedBadges";
@@ -127,7 +127,8 @@ type StudentCardProps = {
   student: StudentProfileRecord;
   isSelf?: boolean;
   /** The viewer's relationship with this student, when they are signed in. */
-  connectionState?: ConnectionRef["state"];
+  connection?: ConnectionRef;
+  onChanged?: () => Promise<void>;
   /** Distinct competitions joined, from one batched getStudentLevels call. */
   competitions?: number;
   /** Earned active badges for this student; empty or omitted renders nothing. */
@@ -150,67 +151,39 @@ export function StudentCardSkeleton() {
   );
 }
 
-export default function StudentCard({ student, isSelf, connectionState, competitions = 0, badges = [] }: StudentCardProps) {
-  const hasLevel = resolveTier(competitions).tierLabel !== null;
+export default function StudentCard({ student, isSelf, connection, onChanged, competitions = 0, badges = [] }: StudentCardProps) {
+  const href = `/circle/${student.userId}`;
+  const education = [student.course, yearLabel(student.yearOfStudy)].filter(Boolean).join(" · ");
 
   return (
-    <Link
-      href={`/circle/${student.userId}`}
-      data-cursor="view"
-      className="card card-interactive group flex min-w-0 flex-col p-4 sm:p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
-    >
-      <div className="flex items-center gap-3">
-        <StudentAvatar src={student.avatarUrl} name={student.fullName} className="h-11 w-11 text-sm ring-2 ring-white" />
+    <article className="circle-person">
+      <Link className="circle-person__identity" href={href}>
+        <StudentAvatar src={student.avatarUrl} name={student.fullName} className="circle-person__avatar" />
         <div className="min-w-0">
-          <h3 className="card-title truncate leading-snug text-ink-900 group-hover:text-brand-blue transition-colors">
-            {student.fullName}
-          </h3>
-          <p className="mt-0.5 truncate text-xs font-semibold text-ink-500">
-            {student.course}
-            {student.yearOfStudy ? ` · ${yearLabel(student.yearOfStudy)}` : ""}
-          </p>
+          <h3>{student.fullName}{isSelf && <span> · You</span>}</h3>
+          {education && <p>{education}</p>}
+          {student.collegeName && <p className="circle-person__college">{student.collegeName}</p>}
         </div>
-        {isSelf && (
-          <span className="ml-auto shrink-0 rounded-full bg-brand-red-soft px-2 py-0.5 text-[11px] font-bold text-brand-red-ink">
-            You
-          </span>
-        )}
-        {!isSelf && connectionState && <ConnectionBadge state={connectionState} />}
-      </div>
-
-      {(hasLevel || student.isPublic) && (
-        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
-          <LevelBadge competitions={competitions} />
-          {student.isPublic && <PublicProfileMark />}
-        </div>
-      )}
-
+      </Link>
+      {student.headline?.trim() && <p className="circle-person__intro">{student.headline}</p>}
       <EarnedBadgeChips badges={badges} />
-
-      {student.headline?.trim() ? (
-        <p className="mt-3 line-clamp-2 text-xs leading-relaxed text-ink-600">{student.headline}</p>
-      ) : (
-        <p className="mt-4 line-clamp-2 text-xs font-semibold text-ink-600">
-          {student.collegeName || "College not listed yet"}
-        </p>
-      )}
-
-      {student.headline?.trim() && student.collegeName && (
-        <p className="mt-2 truncate text-[11px] font-semibold text-ink-500">{student.collegeName}</p>
-      )}
-
-      <div className="mt-auto flex items-center justify-between gap-2 pt-4">
-        {student.graduationYear ? (
-          <span className="text-[11px] font-semibold text-ink-500">Graduates {student.graduationYear}</span>
+      <div className="circle-person__footer">
+        <div className="flex min-w-0 flex-wrap items-center gap-2">
+          <Link href={href}>View profile <Icon name="arrow" className="h-3.5 w-3.5" /></Link>
+          <LevelBadge competitions={competitions} />
+          {student.graduationYear && <span>Class of {student.graduationYear}</span>}
+        </div>
+        {!isSelf && (onChanged ? (
+          <ConnectControl peerUserId={student.userId} connection={connection ?? null}
+            onChanged={onChanged} variant="compact" />
         ) : (
-          <span />
-        )}
-        <span className="inline-flex items-center gap-1 text-[11px] font-extrabold uppercase tracking-wider text-brand-blue">
-          View Profile
-          <Icon name="arrow" className="h-3.5 w-3.5" />
-        </span>
+          <Link className="connect-action" aria-label={`Sign in to connect with ${student.fullName}`}
+            href={`/login?next=${encodeURIComponent(href)}`}>
+            <Icon name="users" className="h-4 w-4" /> Connect
+          </Link>
+        ))}
       </div>
-    </Link>
+    </article>
   );
 }
 
