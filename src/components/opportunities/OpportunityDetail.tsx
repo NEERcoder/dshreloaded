@@ -6,59 +6,85 @@ import { useEffect, useState } from "react";
 import Icon from "../Icon";
 import { Link } from "../../lib/router";
 import {
-  getCompetitionRegisteredTeamCount,
   getOpportunityById,
   isListingOpen,
   type OpportunityRecord,
 } from "../../lib/dataAccess";
 import { sanitizeExternalUrl, sanitizeMailto, sanitizeWhatsAppUrl } from "../../lib/urlSafety";
 import { opportunityCategoryParam } from "../../lib/opportunityRoute";
-import { CATEGORY_BADGE } from "./OpportunityCard";
+import { useSavedListings } from "../../hooks/useSavedListings";
+import { useAuth } from "../../context/AuthContext";
+import { getApplicationForm, statusLabel } from "../../lib/applicationAccess";
+import SaveButton from "./SaveButton";
+import RoundTracker from "./RoundTracker";
 import DeadlinePill from "./DeadlinePill";
-import RewardPill from "./RewardPill";
+
 import ShareOpportunity from "./ShareOpportunity";
 import CompetitionRegistration from "./CompetitionRegistration";
-import { CategoryGlyph } from "../FeatureIcon";
+
 import { teamSizeLabel } from "../../lib/prize";
 import { listingFacts } from "../../lib/opportunityFacts";
 import { modeOf } from "../../lib/applications/mode";
 
-/**
- * The route body behind /opportunities/:id.
- *
- * The order below is the order a student reads a competition in: what it is,
- * who runs it, what it costs them to be eligible, what they win, when it
- * shuts, who to ask, then the entry itself. Team creation and rosters stay on
- * CREW and /teams/:id — this page points at them rather than rebuilding them.
- */
 export default function OpportunityDetail({ opportunityId }: { opportunityId: string }) {
   const [opp, setOpp] = useState<OpportunityRecord | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [registeredTeams, setRegisteredTeams] = useState<number | null>(null);
+  const saves = useSavedListings();
+  const {user} = useAuth();
+  const [application, setApplication] = useState("");
+  const [registered, setRegistered] = useState(false);
+  const [roundJump, setRoundJump] = useState(0);
+  const [imageFailed, setImageFailed] = useState(false);
+  const nativeApplication = opp?.category === "internship" && modeOf(opp.applicationMode) === "javlin";
+  useEffect(() => {
+    let cancelled = false;
+    setApplication("");
+    if (nativeApplication && user) void getApplicationForm(opportunityId).then(res => {
+      const existing = res.data?.existingApplication;
+      if (!cancelled && existing) setApplication(statusLabel(existing.status));
+    });
+    return () => { cancelled = true; };
+  }, [nativeApplication, opportunityId, user]);
 
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
     setErrorMessage(null);
-    setRegisteredTeams(null);
+
     getOpportunityById(opportunityId).then((res) => {
       if (cancelled) return;
       setOpp(res.data);
       setErrorMessage(res.error);
       setLoading(false);
-      if (res.data && res.data.category === "competition" && res.data.teamFormationEnabled) {
-        getCompetitionRegisteredTeamCount(res.data.id).then((count) => {
-          // A failed count stays null: the page then says the number is
-          // unavailable rather than claiming nobody has entered.
-          if (!cancelled) setRegisteredTeams(count.error ? null : count.data);
-        });
-      }
     });
+    return () => { cancelled = true; };
+  }, [opportunityId]);
+
+  // Re-read published stages while the competition is on screen.
+  useEffect(() => {
+    if (opp?.category !== "competition") return;
+    let cancelled = false;
+    function refresh() {
+      if (document.hidden) return;
+      void getOpportunityById(opportunityId).then(res => {
+        if (!cancelled && !res.error) setOpp(res.data);
+      });
+    }
+    const timer = window.setInterval(refresh, 60000);
+    document.addEventListener("visibilitychange", refresh);
     return () => {
       cancelled = true;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange",refresh);
     };
-  }, [opportunityId]);
+  }, [opportunityId,opp?.category]);
+
+  useEffect(() => {
+    if (!opp || !["#registration","#rounds"].includes(window.location.hash)) return;
+    const target = document.getElementById(window.location.hash.slice(1));
+    target?.scrollIntoView({block:"start"});
+  },[opp?.id]);
 
   const now = useDeadlineNow(deadlineInstant(opp?.deadlineAt, opp?.deadline));
   if (loading) {
@@ -92,238 +118,104 @@ export default function OpportunityDetail({ opportunityId }: { opportunityId: st
   const organizerEmail = sanitizeMailto(opp.organizerEmail);
   const organizerWhatsapp = sanitizeWhatsAppUrl(opp.organizerWhatsapp);
   const organizerWebsite = sanitizeExternalUrl(opp.organizerWebsite);
-  // Money and merchandise are different promises, so they are never joined into
-  // one line: a cash prize only exists when the record holds a number, and a
-  // certificate or medal only exists in the organiser's own rewards text.
-  const allFacts = listingFacts(opp);
-  const benefit = allFacts.find((f) => f.key === "prize") ??
-    (opp.category !== "certification" ? allFacts.find((f) => f.key === "stipend") : undefined);
-  const rewards = opp.rewards?.trim() || null;
-  const teamSize = teamSizeLabel(opp);
+  const facts = listingFacts(opp);
+  const competition = opp.category === "competition";
+  const certificate = opp.category === "certification";
+  const courseWebsite = certificate && !safeUrl ? organizerWebsite : undefined;
+  const internalEntry = competition && opp.teamFormationEnabled;
+  const benefit = facts.find(f => f.key === "prize") ?? facts.find(f => f.key === "stipend");
+  const info = facts.filter(f => f !== benefit && !["rewards","rounds","courses","team"].includes(f.key));
   const rounds = opp.rounds ?? [];
-  const categoryParam = opportunityCategoryParam(opp.category);
-  const isCompetition = opp.category === "competition";
-  const isJavlinApplication = opp.category === "internship" && modeOf(opp.applicationMode) === "javlin";
-
-  // Mode, prize, rewards, team size, rounds and courses each get their own,
-  // richer block below — the grid carries what is left, from the same builder
-  // the feed card uses.
-  const facts = allFacts.filter(
-    (fact) =>
-      fact !== benefit &&
-      fact.key !== "mode" &&
-      fact.key !== "prize" &&
-      fact.key !== "rewards" &&
-      fact.key !== "team" &&
-      fact.key !== "rounds" &&
-      fact.key !== "courses"
-  );
-
-  const categoryBadgeClass = CATEGORY_BADGE[opp.category] ?? "bg-surface-soft text-ink-600";
-  const unavailable = !isListingOpen(opp, now);
+  const teamSize = competition && teamSizeLabel(opp);
+  const hasEligibility = Boolean(opp.eligibility?.trim() || opp.eligibleCourses.length);
+  const category = opportunityCategoryParam(opp.category);
+  const open = isListingOpen(opp, now);
+  const details = opp.description?.trim();
+  const title = certificate ? "About the certificate" : competition ? "About the competition" :
+    opp.category === "internship" ? "About the internship" : "Overview";
+  const poster = !imageFailed && (fullPoster || (opp.imageUrl?.startsWith("/") && !opp.imageUrl.startsWith("//") ? opp.imageUrl : undefined));
+  const registrationAction = internalEntry && (open || registered);
+  const action = application ? (
+    <Link className="opp-action" href="/applications">{application} · My applications <Icon name="arrow"/></Link>
+  ) : registrationAction ? (
+    <a href="#registration" className="opp-action">{registered ? "View entry" : "Register"} <Icon name="arrow"/></a>
+  ) : !open ? (
+    <button className="opp-action" disabled>{competition ? "Registration closed" : "Applications closed"}</button>
+  ) : nativeApplication ? (
+    <Link href={"/apply/"+opp.id} className="opp-action">Apply now <Icon name="arrow"/></Link>
+  ) : safeUrl || courseWebsite ? (
+    <a href={safeUrl || courseWebsite} target="_blank" rel="noreferrer" className="opp-action">
+      {competition ? "Open registration" : courseWebsite ? "Course website" : certificate ? "View course" : "Apply now"} <Icon name="external"/>
+    </a>
+  ) : <button className="opp-action" disabled>Link unavailable</button>;
 
   return (
-    <article>
-      {opp.imageUrl && (
-        <div className="detail-art">
-          <img src={opp.imageUrl} alt="" aria-hidden="true" className="trend__bleed" />
-          <img src={opp.imageUrl} alt={`${opp.title} poster`} />
-          {fullPoster && (
-            <a href={fullPoster} className="detail-art__open" target="_blank" rel="noreferrer">
-              Full poster <Icon name="external" className="h-3.5 w-3.5" />
-            </a>
-          )}
-        </div>
-      )}
-
-      <div className="p-3 sm:p-5">
-        {categoryParam ? (
-          <Link
-            href={`/opportunities/${categoryParam}`}
-            className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wider transition-opacity hover:opacity-80 ${categoryBadgeClass}`}
-          >
-            <CategoryGlyph category={opp.category} className="h-3.5 w-3.5" />
-            {opp.category}
-          </Link>
-        ) : (
-          <span className={`inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wider ${categoryBadgeClass}`}>
-            <CategoryGlyph category={opp.category} className="h-3.5 w-3.5" />
-            {opp.category}
-          </span>
-        )}
-
-        {/* 2–3. Title and organiser */}
-        <h1 className="font-display mt-2 text-xl font-extrabold leading-tight text-ink-900 sm:text-3xl">
-          {opp.title}
-        </h1>
-        <p className="mt-2 flex items-center gap-2 text-sm font-semibold text-ink-600">
-          <OrganizationMark name={opp.organization} logo={opp.organizationLogoUrl} />
-          {opp.organization}
-        </p>
-
-        <div className="listing-entry">
-          {benefit ? <ListingBenefit fact={benefit} /> : <DeadlinePill opportunity={opp} />}
-          <div className="flex gap-2">
-            {isJavlinApplication ? (
-              unavailable ? (
-                <button type="button" disabled className="btn-primary flex-1 justify-center opacity-60 sm:min-w-[180px]">Applications unavailable</button>
-              ) : (
-                <Link href={`/apply/${opp.id}`} className="btn-primary flex-1 justify-center sm:min-w-[180px]">
-                  Apply now
-                </Link>
-              )
-            ) : isCompetition && opp.teamFormationEnabled && !safeUrl && !unavailable ? (
-              <a href="#registration" className="btn-primary">Register <Icon name="arrow" className="h-4 w-4" /></a>
-            ) : safeUrl ? (
-              unavailable ? (
-                <button type="button" disabled className="btn-primary flex-1 justify-center opacity-60 sm:min-w-[180px]">Applications unavailable</button>
-              ) : (
-                <a
-                  href={safeUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="btn-primary flex-1 justify-center sm:min-w-[180px]"
-                >
-                  {isCompetition ? "Open registration" : "Apply now"}
-                  <Icon name="external" className="h-4 w-4" />
-                </a>
-              )
-            ) : (
-              <button type="button" disabled className="btn-primary flex-1 justify-center opacity-60 sm:min-w-[180px]">Application details unavailable</button>
-            )}
-          </div>
-        </div>
-
-        {/* 4–6. Deadline, prize, rewards and mode — the things that decide interest,
-            each stated separately so a cash prize never reads as merchandise. */}
-        <div className="mt-3 flex flex-wrap items-center gap-2">
-          {benefit && <DeadlinePill opportunity={opp} />}
-          {rewards && <RewardPill tone="goods" value={rewards} />}
-          {opp.mode && (
-            <span className="inline-flex items-center gap-1.5 rounded-md bg-surface-soft px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-ink-600">
-              <Icon name="monitor" className="h-3.5 w-3.5" />
-              {opp.mode}
-            </span>
-          )}
-        </div>
-
-        {facts.length > 0 && (
-          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {facts.map((fact) => (
-              <div key={fact.key} className="rounded-xl bg-surface-soft p-3">
-                <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-ink-500">
-                  <Icon name={fact.icon} className="h-3.5 w-3.5" /> {fact.label}
-                </p>
-                <p className="mt-1 text-sm font-semibold text-ink-800">{fact.value}</p>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {opp.eligibleCourses.length > 0 && (
-          <div className="mt-4 flex flex-wrap gap-1.5">
-            {opp.eligibleCourses.map((course) => (
-              <span key={course} className="rounded-lg bg-surface-soft px-2.5 py-1 text-[11px] font-bold text-ink-600">
-                {course}
-              </span>
-            ))}
-          </div>
-        )}
-
-        <p className="mt-5 text-sm leading-relaxed text-ink-600">{opp.description}</p>
-
-        {/* 7. Eligibility */}
-        <div className="mt-4 rounded-xl border border-surface-border bg-surface-soft p-4">
-          <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-ink-500">
-            <Icon name="info" className="h-3.5 w-3.5" /> Eligibility
-          </p>
-          <p className="mt-1 text-sm text-ink-700">
-            {opp.eligibility?.trim() ? opp.eligibility : "Eligibility not specified by the organiser."}
-          </p>
-        </div>
-
-        {/* 8–9. Team size and how many teams are already in */}
-        {isCompetition && opp.teamFormationEnabled && (
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <div className="rounded-xl border border-surface-border p-4">
-              <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-ink-500">
-                <Icon name="users" className="h-3.5 w-3.5" /> Team size
-              </p>
-              <p className="mt-1 text-sm font-semibold text-ink-800">
-                {teamSize ?? "Team size not specified"}
-              </p>
-            </div>
-            <div className="rounded-xl border border-surface-border p-4">
-              <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-ink-500">
-                <Icon name="trophy" className="h-3.5 w-3.5" /> Registered teams
-              </p>
-              <p className="mt-1 text-sm font-semibold text-ink-800">
-                {registeredTeams === null ? "Not available yet" : `${registeredTeams} registered`}
-              </p>
-            </div>
-          </div>
-        )}
-
-        {/* 10. Rounds */}
-        {isCompetition && rounds.length > 0 && (
-          <div className="mt-5 rounded-xl border border-surface-border p-4">
-            <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-ink-500">
-              <Icon name="flag" className="h-3.5 w-3.5" /> Rounds ({rounds.length})
-            </p>
-            <ol className="mt-3 space-y-3">
-              {rounds.map((round, index) => (
-                <li key={round.id} className="flex gap-3">
-                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-blue-soft text-[11px] font-extrabold text-brand-blue">
-                    {index + 1}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-sm font-bold text-ink-900">{round.title || `Round ${index + 1}`}</p>
-                    {round.details && <p className="mt-0.5 text-sm leading-relaxed text-ink-600">{round.details}</p>}
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </div>
-        )}
-
-        {/* 11. Organiser contact — only what was actually provided */}
-        {(organizerEmail || organizerWhatsapp || organizerWebsite) && (
-          <div className="mt-5 rounded-xl border border-surface-border p-4">
-            <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-ink-500">
-              <Icon name="handshake" className="h-3.5 w-3.5" /> Ask the organiser
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {organizerEmail && (
-                <a href={organizerEmail} className="btn-outline-blue min-h-[44px] px-4 text-sm">
-                  <Icon name="mail" className="h-4 w-4" /> Email Organizer
-                </a>
-              )}
-              {organizerWhatsapp && (
-                <a href={organizerWhatsapp} target="_blank" rel="noreferrer" className="btn-outline-blue min-h-[44px] px-4 text-sm">
-                  <Icon name="message" className="h-4 w-4" /> WhatsApp Organizer
-                </a>
-              )}
-              {organizerWebsite && (
-                <a href={organizerWebsite} target="_blank" rel="noreferrer" className="btn-ghost min-h-[44px] px-4 text-sm font-bold">
-                  <Icon name="external" className="h-4 w-4" /> Official Website
-                </a>
-              )}
-            </div>
-            <p className="mt-2 text-[11px] text-ink-500">
-              These reach the organiser directly. Registering on JAVLIN and contacting the organiser
-              are separate things.
-            </p>
-          </div>
-        )}
-
-        {/* 12. Share */}
-        <div className="mt-6">
+    <article className="opp-page">
+      <nav className="opp-nav">
+        <Link href={category ? "/opportunities/" + category : "/"}>
+          <Icon name="arrow-left"/> {category || "Home"}
+        </Link>
+        <div>
           <ShareOpportunity opportunityId={opp.id} title={opp.title} organization={opp.organization} />
+          <SaveButton item={opp} saved={saves.isSaved(opp.id)} onToggleSave={saves.toggle} />
         </div>
-
-        {/* 13. Register Now */}
-        <CompetitionRegistration opportunity={opp} />
-
+      </nav>
+      <div className="opp-overview">
+        <header className={"opp-hero" + (poster ? "" : " is-text")}>
+          {poster && <a className="opp-art trend__poster" href={poster}
+            target="_blank" rel="noreferrer" aria-label={"Open full poster for " + opp.title}>
+            <img className="trend__bleed" src={poster} alt="" aria-hidden="true"/>
+            <img src={poster} alt={opp.title+" poster"} onError={()=>setImageFailed(true)}/>
+            <span><Icon name="external"/></span>
+          </a>}
+          <div className="opp-summary">
+            <div className="opp-kind">{opp.category}</div>
+            <h1>{opp.title}</h1>
+            <div className="opp-org">
+              <OrganizationMark name={opp.organization} logo={opp.organizationLogoUrl} className="h-8 w-8 rounded-lg"/>
+              {opp.organization}
+            </div>
+            {benefit && <ListingBenefit fact={benefit}/>}
+            <DeadlinePill opportunity={opp} className="opp-time"/>
+          </div>
+          <div className="opp-main-action">
+            {action}
+            {competition && rounds.length>0 && <a href="#rounds" className="opp-stage-link" onClick={() => setRoundJump(n => n+1)}>
+              <Icon name="flag"/>{rounds.some(r=>r.phase==="live") ? "Live round" : "Rounds ("+rounds.length+")"}
+            </a>}
+          </div>
+        </header>
+        {!!(info.length || teamSize || opp.rewards) && <div className="opp-facts">
+          {teamSize && competition && <div><span><Icon name="users"/> Team size</span><strong>{teamSize}</strong></div>}
+          {info.map(f => <div key={f.key}><span><Icon name={f.icon}/> {f.label}</span><strong>{f.value}</strong></div>)}
+          {opp.rewards && <div><span><Icon name="award"/> Rewards</span><strong>{opp.rewards}</strong></div>}
+        </div>}
+      </div>
+      <div className={"opp-body" + (internalEntry || (competition && rounds.length) ? " has-track" : "")}>
+        {competition && (internalEntry || !!rounds.length) && <div className="opp-entry">
+          {internalEntry ? <CompetitionRegistration key={user?.id || "guest"} opportunity={opp} onRegistered={setRegistered} roundJump={roundJump} /> :
+            <RoundTracker roundJump={roundJump} rounds={rounds} entryMessage="Check with the organiser"/>}
+          {internalEntry && safeUrl && open && <a href={safeUrl} target="_blank" rel="noreferrer" className="opp-out">
+            Organiser’s registration page <Icon name="external"/>
+          </a>}
+        </div>}
+        <div className="opp-copy">
+          {details && <section><h2><Icon name={certificate ? "award" : competition ? "trophy" : "briefcase"}/>{title}</h2>
+            <p>{details}</p></section>}
+          {hasEligibility && <section>
+            <h2><Icon name="check-circle"/>Eligibility</h2>
+            {opp.eligibility?.trim() && <p>{opp.eligibility}</p>}
+            {!!opp.eligibleCourses.length && <ul>{opp.eligibleCourses.map(c => <li key={c}>{c}</li>)}</ul>}
+          </section>}
+          {(organizerEmail || organizerWhatsapp || (organizerWebsite && !courseWebsite)) && <section>
+            <h2><Icon name="handshake"/>Ask the organiser</h2>
+            <div className="opp-contact">
+              {organizerEmail && <a href={organizerEmail}><Icon name="mail"/> Email</a>}
+              {organizerWhatsapp && <a href={organizerWhatsapp} target="_blank" rel="noreferrer"><Icon name="message"/> WhatsApp</a>}
+              {organizerWebsite && !courseWebsite && <a href={organizerWebsite} target="_blank" rel="noreferrer"><Icon name="external"/> Website</a>}
+            </div>
+          </section>}
+        </div>
       </div>
     </article>
   );

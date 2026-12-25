@@ -125,6 +125,7 @@ export function PublicProfileMark({ className = "" }: { className?: string }) {
 
 type StudentCardProps = {
   student: StudentProfileRecord;
+  preview?: import("../../lib/dataAccess").StudentPreview;
   isSelf?: boolean;
   /** The viewer's relationship with this student, when they are signed in. */
   connection?: ConnectionRef;
@@ -151,27 +152,37 @@ export function StudentCardSkeleton() {
   );
 }
 
-export default function StudentCard({ student, isSelf, connection, onChanged, competitions = 0, badges = [] }: StudentCardProps) {
+export default function StudentCard({ student, preview, isSelf, connection, onChanged, competitions = 0, badges = [] }: StudentCardProps) {
   const href = `/circle/${student.userId}`;
   const education = [student.course, yearLabel(student.yearOfStudy)].filter(Boolean).join(" · ");
 
   return (
-    <article className="circle-person">
-      <Link className="circle-person__identity" href={href}>
+    <article className="circle-person folio-card">
+      <Link className="folio-mini" href={href}>
         <StudentAvatar src={student.avatarUrl} name={student.fullName} className="circle-person__avatar" />
         <div className="min-w-0">
           <h3>{student.fullName}{isSelf && <span> · You</span>}</h3>
-          {education && <p>{education}</p>}
-          {student.collegeName && <p className="circle-person__college">{student.collegeName}</p>}
+          <p>{student.headline?.trim() || education || student.collegeName}</p>
         </div>
+        <Icon name="arrow-up-right" />
       </Link>
-      {student.headline?.trim() && <p className="circle-person__intro">{student.headline}</p>}
-      <EarnedBadgeChips badges={badges} />
+      <div className="folio-preview">
+        <div className="folio-school">
+          <Icon name="building"/>
+          <div>
+            <strong>{student.collegeName || "College not listed"}</strong>
+            <p>{[student.headline?.trim() && education, student.graduationYear && "Class of " + student.graduationYear].filter(Boolean).join(" · ")}</p>
+          </div>
+        </div>
+        {!!preview?.skills.length && <ul>{preview.skills.map((skill,i)=><li key={i}>{skill}</li>)}</ul>}
+        {preview?.role && <div><Icon name="briefcase"/><span>{preview.role}</span></div>}
+        {preview?.achievement && <div><Icon name="trophy"/><span>{preview.achievement}</span></div>}
+        <EarnedBadgeChips badges={badges} />
+      </div>
       <div className="circle-person__footer">
         <div className="flex min-w-0 flex-wrap items-center gap-2">
           <Link href={href}>View profile <Icon name="arrow" className="h-3.5 w-3.5" /></Link>
           <LevelBadge competitions={competitions} />
-          {student.graduationYear && <span>Class of {student.graduationYear}</span>}
         </div>
         {!isSelf && (onChanged ? (
           <ConnectControl peerUserId={student.userId} connection={connection ?? null}

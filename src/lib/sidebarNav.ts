@@ -93,7 +93,6 @@ const SECTION_CANVAS_ROOTS = new Set([
   "/events",
   "/hackathons",
   "/circle",
-  "/pulse",
 ]);
 
 export function isSectionCanvasRoot(path: string): boolean {
@@ -102,7 +101,7 @@ export function isSectionCanvasRoot(path: string): boolean {
 
 /**
  * Opportunity/event feeds keep their locked scrolling behavior. Circle remains
- * a long page, while legacy Pulse and Hackathons retain their existing behavior.
+ * a long page, while Pulse uses regular document scrolling.
  */
 const FEED_SCROLL_ROOTS = new Set(
   [...SECTION_CANVAS_ROOTS].filter((path) => path !== "/circle")

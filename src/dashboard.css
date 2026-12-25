@@ -4791,3 +4791,28 @@
   .dashboard-panels .dv-item__actions { display:flex; flex-wrap:wrap; }
   .dashboard-panels .dash-pill { max-width:96px; text-align:center; white-space:normal; }
 }
+
+/* Each header toggles its panel. The separate plus opens the new-entry form. */
+.dash-add-row { grid-row:1; display:flex; align-items:center; min-width:0; border-radius:12px; border:1px solid #dce6f5; background:#f3f7fe; }
+.dash-add-row.is-open { border-color:#719fff; background:#ebf3ff; }
+.dashboard-panels .dash-add-row .dash-acc__head { flex:1; width:auto; background:none; border:0; padding:6px; }
+.dash-quick-add { color:white; background:#165be6; border-radius:10px; display:grid; place-items:center; flex:none; width:34px; height:34px; margin:5px; }
+.dash-quick-add:hover { background:#1046b9; }
+.dash-quick-add svg { stroke-width:2.5; }
+@media(max-width:760px){
+  .dashboard-panels .dash-acc__list { grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .dash-add-row { flex-wrap:wrap; justify-content:center; }
+  .dashboard-panels .dash-add-row .dash-acc__head { display:flex; flex-direction:column; flex-basis:100%; gap:2px; padding:4px 1px; min-height:40px; }
+  .dashboard-panels .dash-acc__label { font-size:clamp(10px,2.8vw,13px); }
+  .dashboard-panels .dash-add-row .dash-acc__chevron { position:absolute; right:10%; bottom:5px; }
+  .dashboard-panels .dash-add-row .dash-acc__head { position:relative; }
+  .dash-quick-add { margin:0 4px 4px; width:calc(100% - 8px); height:32px; border-radius:8px; }
+}
+
+.dashboard-panels .dv-card--comps a.dash-pill {
+  height:auto; min-height:32px; max-width:min(42%,165px); padding:6px 10px;
+  white-space:normal; overflow-wrap:anywhere; line-height:1.25;
+  border-radius:14px; justify-content:center; text-align:center;
+}
+.dashboard-panels .dv-card--comps a.dash-pill::before { flex:none; }
+.dashboard-panels .dv-card--comps a.dash-pill:hover { text-decoration:underline; }

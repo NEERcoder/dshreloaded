@@ -38,6 +38,7 @@ function AccordionHead({
   open,
   panelId,
   onToggle,
+  onAdd,
 }: {
   section: SkillSection;
   title: string;
@@ -46,24 +47,23 @@ function AccordionHead({
   open: boolean;
   panelId: string;
   onToggle: () => void;
+  onAdd: () => void;
 }) {
   return (
-    <button
-      type="button"
-      className={`dash-acc__head${open ? " is-open" : ""}`}
-      aria-expanded={open}
-      aria-controls={open ? panelId : undefined}
-      onClick={onToggle}
-      data-section={section}
-      title={title}
-    >
-      <span className="dash-acc__tile" aria-hidden="true">
-        <PackIcon name={icon} size={18} />
-      </span>
-      <span className="dash-acc__label">{section === "achievements" ? "Achievements" : title}</span>
-      <span className="dash-acc__count">{count}</span>
-      <Icon name="chevron-down" className="dash-acc__chevron" aria-hidden="true" />
-    </button>
+    <div className={open ? "dash-add-row is-open" : "dash-add-row"}>
+      <button type="button" className={`dash-acc__head${open ? " is-open" : ""}`}
+        aria-expanded={open} aria-controls={open ? panelId : undefined}
+        onClick={onToggle} data-section={section} title={title}>
+        <span className="dash-acc__tile" aria-hidden="true"><PackIcon name={icon} size={18} /></span>
+        <span className="dash-acc__label">{section === "achievements" ? "Achievements" : title}</span>
+        <span className="dash-acc__count">{count}</span>
+        <Icon name="chevron-down" className="dash-acc__chevron" aria-hidden="true" />
+      </button>
+      <button type="button" className="dash-quick-add" onClick={onAdd}
+        aria-label={section === "skills" ? "Add skill" : section === "experience" ? "Add experience" : "Add achievement"}>
+        <Icon name="plus" className="h-4 w-4" />
+      </button>
+    </div>
   );
 }
 
@@ -249,6 +249,20 @@ export default function SkillsCard({
     onChanged();
   }
 
+  function quickAdd(section: SkillSection) {
+    if (section === "achievements" && editRecordId) {
+      setEditRecordId(null);
+      setRecord({ category: "achievement", title: "", organization: "", year: String(new Date().getFullYear()), proofUrl: "" });
+    }
+    setSectionError(section, null);
+    onOpenSection(section);
+    requestAnimationFrame(() => {
+      const field = document.getElementById(baseId + "-" + section)?.querySelector<HTMLInputElement>("form input");
+      field?.focus({ preventScroll: true });
+      field?.scrollIntoView({ block: "center", behavior: "instant" });
+    });
+  }
+
   const toggle = (section: SkillSection) => onOpenSection(openSection === section ? null : section);
 
   if (error) {
@@ -289,6 +303,7 @@ export default function SkillsCard({
               open={openSection === "skills"}
               panelId={`${baseId}-skills`}
               onToggle={() => toggle("skills")}
+              onAdd={() => quickAdd("skills")}
             />
             {openSection === "skills" ? (
               <div id={`${baseId}-skills`} className="dash-acc__panel">
@@ -339,6 +354,7 @@ export default function SkillsCard({
               open={openSection === "experience"}
               panelId={`${baseId}-experience`}
               onToggle={() => toggle("experience")}
+              onAdd={() => quickAdd("experience")}
             />
             {openSection === "experience" ? (
               <div id={`${baseId}-experience`} className="dash-acc__panel">
@@ -379,7 +395,7 @@ export default function SkillsCard({
                       className={inputClass}
                       value={exp.organization}
                       maxLength={160}
-                      placeholder="e.g. DU Science Hub"
+                      placeholder="e.g. JAVLIN"
                       onChange={(event) => setExp({ ...exp, organization: event.target.value })}
                     />
                   </label>
@@ -421,6 +437,7 @@ export default function SkillsCard({
               open={openSection === "achievements"}
               panelId={`${baseId}-achievements`}
               onToggle={() => toggle("achievements")}
+              onAdd={() => quickAdd("achievements")}
             />
             {openSection === "achievements" ? (
               <div id={`${baseId}-achievements`} className="dash-acc__panel">

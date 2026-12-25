@@ -84,6 +84,7 @@ export type TeamRoleRecord = {
 
 /** One round of a competition, in the order the admin arranged them. */
 export type CompetitionRound = {
+  phase?: "upcoming" | "live" | "completed";
   id: string;
   title: string;
   details: string;
@@ -163,19 +164,24 @@ export type OpportunityRecord = {
 export type OpportunityInput = Omit<OpportunityRecord, "id" | "createdAt" | "updatedAt">;
 
 const STORAGE_KEYS = {
-  reviews: "du_science_hub_reviews",
-  opportunities: "du_science_hub_opportunities",
-  mentors: "du_science_hub_mentors",
-  videos: "du_science_hub_videos",
-  teamMembers: "du_science_hub_team_members",
-  teamRoles: "du_science_hub_team_roles",
-  applications: "du_science_hub_applications",
+  reviews: "javlin.reviews",
+  opportunities: "javlin.opportunities",
+  mentors: "javlin.mentors",
+  videos: "javlin.videos",
+  teamMembers: "javlin.team_members",
+  teamRoles: "javlin.team_roles",
+  applications: "javlin.applications",
 } as const;
 
 function safeGetStorage<T>(key: string, fallback: T): T {
   if (typeof window === "undefined" || !window.localStorage) return fallback;
   try {
     const item = window.localStorage.getItem(key);
+    // Carry over local fixtures for developers running without a database.
+    if (import.meta.env.DEV && item === null && key.startsWith("javlin.")) {
+      const previous = window.localStorage.getItem(key.replace("javlin.", "du_science_hub_"));
+      if (previous) return JSON.parse(previous);
+    }
     return item ? JSON.parse(item) : fallback;
   } catch {
     return fallback;

@@ -93,6 +93,16 @@ export default function RoundsEditor({ rounds, onChange }: Props) {
                 placeholder="Round name, e.g. Online Round 1"
                 aria-label={`Round ${index + 1} title`}
               />
+              <label className="mt-2 block text-xs font-bold text-ink-700">
+                Round status
+                <select className="field-input mt-1" value={round.phase ?? ""}
+                  onChange={event => update(index, { phase: (event.target.value || undefined) as CompetitionRound["phase"] })}>
+                  <option value="">To be announced</option>
+                  <option value="upcoming">Upcoming</option>
+                  <option value="live">Live now</option>
+                  <option value="completed">Completed</option>
+                </select>
+              </label>
               <textarea
                 value={round.details}
                 onChange={(event) => update(index, { details: event.target.value })}

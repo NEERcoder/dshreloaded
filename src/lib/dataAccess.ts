@@ -1,4 +1,5 @@
-﻿import { validateCompanyUrl } from "./applications/mode";
+﻿import { displayTeamCode, teamCodeForLookup } from "./teamCode";
+import { validateCompanyUrl } from "./applications/mode";
 import { supabase, isSupabaseConfigured } from "./supabase";
 import { sanitizeExternalUrl } from "./urlSafety";
 import { deadlineInstant } from "./deadline";
@@ -362,6 +363,7 @@ const mapOpportunity = (row: Record<string, unknown>): OpportunityRecord => ({
         id: String(entry?.id ?? `round-${index}`),
         title: String(entry?.title ?? ""),
         details: String(entry?.details ?? ""),
+        phase: entry?.phase === "upcoming" || entry?.phase === "live" || entry?.phase === "completed" ? entry.phase : undefined,
       }))
     : [],
   posterCrop: isPosterCrop(row.poster_crop) ? row.poster_crop : null,
@@ -1242,7 +1244,7 @@ async function fetchInviteCodeForMember(teamId: string): Promise<string> {
     p_team_id: teamId,
   });
   if (error || typeof data !== "string") return "";
-  return data;
+  return displayTeamCode(data);
 }
 
 /**
@@ -1312,7 +1314,7 @@ const mapTeam = (
   competitionId: String(row.competition_id),
   competitionTitle: (row.opportunities as { title?: string } | null)?.title ?? "",
   name: String(row.name),
-  inviteCode: row.invite_code != null ? String(row.invite_code) : "",
+  inviteCode: row.invite_code != null ? displayTeamCode(String(row.invite_code)) : "",
   captainUserId: String(row.captain_user_id),
   status: (row.status as CompetitionTeamRecord["status"]) ?? "active",
   memberCount: members.length,
@@ -1556,7 +1558,7 @@ export async function joinCompetitionTeamByCode(
     return failure(null, new Error("Authentication required to join a team."));
   }
   try {
-    const code = inviteCode.trim().toUpperCase();
+    const code = teamCodeForLookup(inviteCode);
     if (!code) return failure(null, new Error("Enter a team code."));
 
     // The lookup is done twice on purpose. The RPC below is the authoritative
@@ -3304,6 +3306,7 @@ export async function getPulsePosts(limit = 12): Promise<DataResult<PulsePostRec
   const { data, error } = await supabase
     .from("pulse_posts")
     .select(PULSE_POST_COLUMNS)
+    .eq("status", "published")
     .order("published_at", { ascending: false })
     .limit(limit);
   if (error) return failure([], error);
@@ -3794,7 +3797,8 @@ export async function getMyCompetitionRegistration(
     const { data, error } = await supabase.rpc("my_competition_registration", {
       p_competition_id: competitionId,
     });
-    if (error || !data || typeof data !== "object") return localSuccess(null);
+    if (error) return failure(null, error);
+    if (!data || typeof data !== "object") return remoteSuccess(null);
     const row = data as Record<string, unknown>;
     if (!row.registrationId) return localSuccess(null);
     return remoteSuccess({
@@ -3804,12 +3808,14 @@ export async function getMyCompetitionRegistration(
       teamId: row.teamId ? String(row.teamId) : null,
       registeredAt: String(row.registeredAt ?? ""),
     });
-  } catch {
-    return localSuccess(null);
+  } catch (error) {
+    return failure(null, error);
   }
 }
 
 export type MyCompetitionRegistrationSummary = {
+  liveRound?: string;
+  roundCount?: number;
   registrationId: string;
   competitionId: string;
   title: string;
@@ -3840,7 +3846,7 @@ export async function getMyCompetitionRegistrations(): Promise<
     const { data, error } = await supabase
       .from("competition_registrations")
       .select(
-        "id, competition_id, registration_type, team_id, registered_at, opportunities(id, title, organization, deadline, deadline_at)"
+        "id, competition_id, registration_type, team_id, registered_at, opportunities(id, title, organization, deadline, deadline_at, rounds)"
       )
       .eq("status", "registered")
       .order("registered_at", { ascending: false });
@@ -3854,7 +3860,11 @@ export async function getMyCompetitionRegistrations(): Promise<
       const competitionId = String(row.competition_id ?? "");
       if (!competitionId || byCompetition.has(competitionId)) continue;
       const opp = (row.opportunities as Record<string, unknown> | null) ?? null;
+      const stages = Array.isArray(opp?.rounds) ? opp.rounds : [];
+      const live = stages.findIndex(round => round?.phase === "live");
       byCompetition.set(competitionId, {
+        roundCount: stages.length,
+        liveRound: live < 0 ? undefined : String(stages[live]?.title || "Round " + (live+1)),
         registrationId: String(row.id ?? ""),
         competitionId,
         title: opp ? String(opp.title ?? "") : "",
@@ -4095,4 +4105,35 @@ export async function opportunitiesStreamAvailable(): Promise<boolean> {
       .catch(() => false);
   }
   return streamColumnProbe;
+}
+/** Fetch only the public preview fields, in batches instead of queries per card. */
+export type StudentPreview = {skills:string[]; role?:string; achievement?:string};
+export async function getStudentPreviews(ids: string[]) {
+  const previews: Record<string,StudentPreview> = {};
+  if (!supabase) return previews;
+  for (let start=0; start<ids.length; start+=60) {
+    const group=ids.slice(start,start+60);
+    const [skills, experience, records] = await Promise.all([
+      supabase.from("student_skills").select("user_id,name").eq("is_public",true).in("user_id",group)
+        .order("position").order("created_at",{ascending:false}),
+      supabase.from("student_experience").select("user_id,role,organization").eq("is_public",true).in("user_id",group)
+        .order("position").order("created_at",{ascending:false}),
+      supabase.from("student_records").select("user_id,title").eq("is_public",true).in("user_id",group)
+        .in("category",["achievement","certification"]).order("year",{ascending:false,nullsFirst:false}).order("created_at",{ascending:false}),
+    ]);
+    for (const id of group) previews[id]={skills:[]};
+    for (const row of skills.data ?? []) {
+      const list=previews[row.user_id]?.skills;
+      if (list && row.name && list.length<3) list.push(row.name);
+    }
+    for (const row of experience.data ?? []) {
+      const item=previews[row.user_id];
+      if (item && !item.role) item.role=[row.role,row.organization].filter(Boolean).join(" · ");
+    }
+    for (const row of records.data ?? []) {
+      const item=previews[row.user_id];
+      if (item && !item.achievement) item.achievement=row.title;
+    }
+  }
+  return previews;
 }

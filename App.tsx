@@ -18,7 +18,7 @@ import SignupPage from "./pages/SignupPage";
 import ResetPasswordPage from "./pages/ResetPasswordPage";
 import DashboardPage from "./pages/DashboardPage";
 
-function DuScienceHubHome() {
+function JavlinHome() {
   return (
     <div className="relative min-h-screen isolate">
       {/* Signature Living Background */}
@@ -56,7 +56,7 @@ function AppRouter() {
   else if (path === "/signup" || path === "/register") page = <SignupPage />;
   else if (path === "/reset-password") page = <ResetPasswordPage />;
   else if (path === "/dashboard") page = <DashboardPage />;
-  else page = <DuScienceHubHome />;
+  else page = <JavlinHome />;
 
   return <PageTransition>{page}</PageTransition>;
 }

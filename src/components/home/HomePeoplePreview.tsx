@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "../../lib/router";
 import { useAuth } from "../../context/AuthContext";
 import Icon from "../Icon";
+import CircleSuggestedProfiles from "../circle/CircleSuggestedProfiles";
 import { StudentAvatar } from "../circle/StudentCard";
 import {
   acceptConnectionRequest,
@@ -115,7 +116,7 @@ export default function HomePeoplePreview() {
           <Link href="/dashboard">Complete your profile</Link>
         </div>
       ) : (
-        <div className="home-overview__people-grid">
+        <CircleSuggestedProfiles compact>
           {students.map((student) => {
             const connection = connections[student.userId];
             const state = connection?.state ?? "none";
@@ -150,7 +151,7 @@ export default function HomePeoplePreview() {
               </article>
             );
           })}
-        </div>
+        </CircleSuggestedProfiles>
       )}
     </section>
   );

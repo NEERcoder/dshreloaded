@@ -57,8 +57,8 @@ export default function MobileMenu({ open, onClose, navLinks }: MobileMenuProps)
         >
           <div className="flex items-center justify-between h-16 px-5 border-b border-surface-border">
             <img
-              src="/DSH_OFFICIAL_LOGO.png"
-              alt="DU Science Hub"
+              src="/brand/javlin-logo.png"
+              alt="JAVLIN"
               className="h-9 w-auto max-w-[10rem] object-contain"
               width={506}
               height={229}

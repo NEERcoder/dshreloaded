@@ -1,4 +1,5 @@
 import test from "node:test";
+import { displayTeamCode, teamCodeForLookup } from "../src/lib/teamCode.ts";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { formatCompensation } from "../src/lib/formatCompensation.ts";
@@ -888,4 +889,14 @@ test("phone dashboard keeps one title gutter, drops the card hint and settles ba
   assert.ok(!backdropRule.includes("backdrop-filter"), "badge backdrop avoids heavy blur on phones");
   const glow = css.slice(css.indexOf("badge-new-glow 1.9s"));
   assert.ok(!glow.slice(0, glow.indexOf(";")).includes("infinite"), "new-badge glow settles after the pop");
+});
+
+test("team invites show JAVLIN and accept both old and newly shared codes", () => {
+  const stored = "DSH-BAK79";
+  assert.equal(displayTeamCode(stored), "JAVLIN-BAK79");
+  assert.equal(teamCodeForLookup(displayTeamCode(stored)), stored);
+  assert.equal(teamCodeForLookup("  javlin-bak79  "), stored);
+  assert.equal(teamCodeForLookup(stored), stored);
+  assert.equal(displayTeamCode("CUSTOM"), "CUSTOM");
+  assert.equal(teamCodeForLookup(" custom "), "CUSTOM");
 });

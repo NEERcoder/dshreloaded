@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import Icon from "../Icon";
+import RoundTracker from "./RoundTracker";
 import { Link, useLocation } from "../../lib/router";
 import { useAuth } from "../../context/AuthContext";
 import {
@@ -23,7 +24,7 @@ import {
 import { deadlineInstant, formatDeadlineCountdown } from "../../lib/deadline";
 import { useDeadlineNow } from "../../hooks/useDeadlineNow";
 
-type Props = { opportunity: OpportunityRecord };
+type Props = { opportunity: OpportunityRecord; roundJump: number; onRegistered: (value: boolean) => void };
 
 type Mode = "menu" | "solo" | "create" | "join";
 
@@ -36,11 +37,12 @@ type Mode = "menu" | "solo" | "create" | "join";
  * is an RPC that re-checks authentication, the deadline, capacity and existing
  * membership server-side, and an error from that check is what the user sees.
  */
-export default function CompetitionRegistration({ opportunity }: Props) {
+export default function CompetitionRegistration({ opportunity, roundJump, onRegistered }: Props) {
   const { user, loading: authLoading } = useAuth();
   const { navigate } = useLocation();
 
   const [registration, setRegistration] = useState<MyCompetitionRegistration | null>(null);
+  const [registrationError, setRegistrationError] = useState(false);
   const [registrationLoaded, setRegistrationLoaded] = useState(false);
   const [myTeams, setMyTeams] = useState<CompetitionTeamRecord[]>([]);
   const [mode, setMode] = useState<Mode>("menu");
@@ -63,6 +65,7 @@ export default function CompetitionRegistration({ opportunity }: Props) {
   useEffect(() => {
     let cancelled = false;
     setRegistrationLoaded(false);
+    setRegistrationError(false);
     setRegistration(null);
     setMyTeams([]);
     if (!user) {
@@ -71,6 +74,7 @@ export default function CompetitionRegistration({ opportunity }: Props) {
     }
     getMyCompetitionRegistration(opportunity.id).then((result) => {
       if (cancelled) return;
+      setRegistrationError(Boolean(result.error));
       setRegistration(result.data);
       setRegistrationLoaded(true);
     });
@@ -106,6 +110,8 @@ export default function CompetitionRegistration({ opportunity }: Props) {
     };
   }, [mode, opportunity.id]);
 
+  const entered = registration?.status === "registered";
+  useEffect(() => { onRegistered(entered); }, [entered, onRegistered]);
   const myTeam = myTeams[0] ?? null;
   const minSize = opportunity.minTeamSize ?? 1;
   const teamEligible = myTeam ? myTeam.memberCount >= minSize : false;
@@ -139,6 +145,7 @@ export default function CompetitionRegistration({ opportunity }: Props) {
 
   async function refreshRegistration() {
     const result = await getMyCompetitionRegistration(opportunity.id);
+    setRegistrationError(Boolean(result.error));
     setRegistration(result.data);
     const teams = await getMyCompetitionTeams();
     setMyTeams((teams.data || []).filter((team) => team.competitionId === opportunity.id));
@@ -153,16 +160,21 @@ export default function CompetitionRegistration({ opportunity }: Props) {
   }
 
   return (
-    <section id="registration" className="scroll-mt-24 mt-6 rounded-2xl border border-surface-border bg-white p-4 sm:p-5" aria-label="Registration">
+    <>
+    <RoundTracker roundJump={roundJump} key={registration?.registrationId ?? "none"} rounds={opportunity.rounds ?? []}
+      registrationId={entered ? registration.registrationId : undefined}
+      entryMessage={authLoading || !registrationLoaded ? "Checking…" : registrationError ? "Status unavailable" :
+        !user ? "Sign in to check" : myTeam ? "Team forming" : "No JAVLIN entry"}/>
+    <section id="registration" className="entry-form" aria-label="Registration">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="eyebrow">REGISTER ON JAVLIN</p>
+          <p className="eyebrow">JAVLIN registration</p>
           <h2 className="mt-1.5 text-lg font-extrabold text-ink-900">
-            {open ? "Enter this competition" : "Registration closed"}
+            {entered ? "Your entry" : open ? "Enter this competition" : "Registration closed"}
           </h2>
         </div>
         <p className="text-sm font-bold text-ink-500">
-          {registeredTeams === null
+          {!options.createTeam || registeredTeams === null
             ? ""
             : registeredTeams > 0
             ? `${registeredTeams} team${registeredTeams === 1 ? "" : "s"} registered`
@@ -180,18 +192,19 @@ export default function CompetitionRegistration({ opportunity }: Props) {
           onClick={goToSignIn}
           className="btn-primary mt-4 min-h-[52px] w-full justify-center text-base"
         >
-          Register Now <Icon name="arrow" className="h-4 w-4" />
+          {open ? "Sign in to register" : "Sign in to check your entry"} <Icon name="arrow" className="h-4 w-4" />
         </button>
       ) : !registrationLoaded ? (
         <p className="mt-4 flex items-center gap-2 text-sm font-semibold text-ink-500">
           <Icon name="loader" className="h-4 w-4 animate-spin" /> Loading your status…
         </p>
+      ) : registrationError ? (
+        <button className="opp-out" type="button" onClick={() => void refreshRegistration()}>Couldn’t check your entry. Try again</button>
       ) : registration && registration.status === "registered" ? (
         <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
           <div className="flex flex-wrap items-center gap-2">{statusChip}</div>
           <p className="mt-2 text-sm text-emerald-900">
-            You are entered in JAVLIN for this competition. This records your entry with JAVLIN —
-            it is not confirmation from the organiser.
+            JAVLIN saved your entry. The organiser confirms participation separately.
           </p>
           {myTeam && (
             <Link
@@ -373,7 +386,7 @@ export default function CompetitionRegistration({ opportunity }: Props) {
                 value={code}
                 onChange={(event) => setCode(event.target.value.toUpperCase())}
                 className="field-input flex-1 tracking-widest"
-                placeholder="XXXX-XXXX"
+                placeholder="JAVLIN-XXXXX"
                 autoComplete="off"
               />
               <button type="submit" disabled={busy} className="btn-secondary min-h-[44px] px-4 text-sm">
@@ -458,5 +471,6 @@ export default function CompetitionRegistration({ opportunity }: Props) {
         </p>
       )}
     </section>
+    </>
   );
 }

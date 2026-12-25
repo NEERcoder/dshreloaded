@@ -7,6 +7,7 @@ import {
   type OpportunityRecord,
 } from "../../lib/dataAccess";
 import { buildRegistrationWorkbook } from "../../lib/competitionExport";
+import { loadEntries, setRoundEntry, entryKey, entryLabels, type RoundEntries, type EntryStatus } from "../../lib/roundEntries";
 import { downloadBlob } from "../../lib/xlsx";
 
 type Props = {
@@ -49,7 +50,38 @@ export default function CompetitionRegistrationsPanel({ competitions, onSaved }:
   const [typeFilter, setTypeFilter] = useState<(typeof TYPE_FILTERS)[number]>("all");
   const [statusFilter, setStatusFilter] = useState<(typeof STATUS_FILTERS)[number]>("all");
 
+  const [roundId, setRoundId] = useState("");
+  const [entries, setEntries] = useState<RoundEntries | null>(null);
+  const [roundError, setRoundError] = useState("");
+  const [busy, setBusy] = useState(false);
   const competition = competitions.find((item) => item.id === competitionId) ?? null;
+
+  const rounds = competition?.rounds ?? [];
+  const selectedRound = rounds.find(round => round.id === roundId);
+  useEffect(() => {
+    let cancelled = false;
+    setEntries(null);
+    setRoundError("");
+    if (!roundId || !records.length) return;
+    loadEntries(records.map(record => record.registrationId))
+      .then(data => { if (!cancelled) setEntries(data); })
+      .catch(() => { if (!cancelled) setRoundError("Could not load entries. Reselect a round to retry."); });
+    return () => { cancelled = true; };
+  }, [records, roundId]);
+
+  async function updateEntry(registrationId: string, status: EntryStatus) {
+    setBusy(true);
+    setRoundError("");
+    try {
+      await setRoundEntry(registrationId, roundId, status);
+      setEntries(current => ({ ...current, [entryKey(registrationId,roundId)]: status }));
+      onSaved("Round status saved.");
+    } catch {
+      setRoundError("Status was not saved. Please try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
 
   // The dashboard loads competitions after this panel first mounts, so the
   // initial selection is empty and has to be filled in once the list arrives.
@@ -132,7 +164,7 @@ export default function CompetitionRegistrationsPanel({ competitions, onSaved }:
           <label className="field-label">Competition</label>
           <select
             value={competitionId}
-            onChange={(event) => setCompetitionId(event.target.value)}
+            disabled={busy} onChange={(event) => {setRoundId(""); setCompetitionId(event.target.value);}}
             className="field-input"
           >
             {competitions.map((item) => (
@@ -210,6 +242,16 @@ export default function CompetitionRegistrationsPanel({ competitions, onSaved }:
             </select>
           </div>
 
+          {rounds.length > 0 && <div className="mt-3 rounded-xl bg-surface-soft p-3">
+            <label className="field-label">Update round entries
+              <select className="field-input" value={roundId} disabled={busy} onChange={e => setRoundId(e.target.value)}>
+                <option value="">Choose a round</option>
+                {rounds.map((round,i)=><option key={round.id} value={round.id}>{i+1}. {round.title || "Round"}</option>)}
+              </select>
+            </label>
+            {selectedRound && <p className="mt-2 text-xs text-ink-600">Changes save immediately. Students see their own entry or their team’s entry.</p>}
+            {roundError && <p role="alert" className="text-sm text-brand-red-ink">{roundError}</p>}
+          </div>}
           {visible.length === 0 ? (
             <p className="mt-5 rounded-xl border border-dashed border-surface-border p-6 text-center text-sm text-ink-500">
               {records.length === 0
@@ -235,6 +277,14 @@ export default function CompetitionRegistrationsPanel({ competitions, onSaved }:
                     <tr key={record.registrationId} className="border-t border-surface-border align-top">
                       <td className="py-3 pr-3 font-semibold text-ink-900">
                         {record.contestantName || "Unnamed"}
+                        {selectedRound && record.status === "registered" && (
+                          <select className="field-input mt-2 min-w-[180px] text-xs" disabled={busy || !entries}
+                            aria-label={"Round entry for " + (record.teamName || record.contestantName || "contestant")}
+                            value={entries?.[entryKey(record.registrationId,roundId)] ?? "pending"}
+                            onChange={e => void updateEntry(record.registrationId, e.target.value as EntryStatus)}>
+                            {Object.entries(entryLabels).map(([value,label]) => <option key={value} value={value}>{label}</option>)}
+                          </select>
+                        )}
                       </td>
                       <td className="py-3 pr-3 text-ink-600">
                         {record.contestantEmail && <p className="break-all">{record.contestantEmail}</p>}

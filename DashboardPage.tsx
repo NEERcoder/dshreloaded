@@ -207,7 +207,7 @@ export default function DashboardPage() {
   // Auth still resolving, or we're about to redirect a logged-out visitor.
   if (authLoading || !user) {
     return (
-      <PageShell title="Dashboard | DU Science Hub" backgroundPreset="explore">
+      <PageShell title="Dashboard | JAVLIN" backgroundPreset="explore">
         <div className="container-px py-24 text-center text-sm font-semibold text-ink-500 animate-pulse">
           Loading your dashboard…
         </div>
@@ -217,8 +217,8 @@ export default function DashboardPage() {
 
   return (
     <PageShell
-      title="Dashboard | DU Science Hub"
-      description="Manage your DU Science Hub student profile."
+      title="Dashboard | JAVLIN"
+      description="Manage your JAVLIN student profile."
       backgroundPreset="explore"
     >
       <div className="container-px py-10 sm:py-14">

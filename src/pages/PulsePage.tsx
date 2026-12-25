@@ -1,27 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import PageShell from "../components/PageShell";
 import Icon from "../components/Icon";
-import EmptyState from "../components/home/EmptyState";
-import { SkeletonOpportunityGrid } from "../components/Skeleton";
+import "./pulse.css";
+
 import { Link, useLocation } from "../lib/router";
 import { getOpenTeamRoles, getPulsePosts, type PulsePostRecord } from "../lib/dataAccess";
 import { sanitizeExternalUrl } from "../lib/urlSafety";
-
-/**
- * PULSE — campus news, and only campus news.
- *
- * The page used to mix three sources: published `pulse_posts`, featured
- * opportunities and campus videos. The two displaced ones still exist and are
- * still reachable — opportunity discovery is the six section pages under the tab
- * row (and the FIELD launcher on the homepage), campus videos are on
- * /explore and on each college page. What is left here is the editorial
- * hierarchy from the reference sheet: one lead story, a Top stories list beside
- * it, then the rest as a grid.
- *
- * Nothing is invented to make the page look like a newspaper. A `pulse_post` has
- * no author, byline or college column, so no card claims one: the tag on a story
- * is the category an editor picked, and the time is the row's own `published_at`.
- */
 
 const NEWS_DESK_MAILTO = "mailto:hello@javlin.space?subject=Campus%20news%20for%20JAVLIN%20Pulse";
 
@@ -53,399 +37,129 @@ function agoLabel(createdAt: string): string {
   return postedLabel(createdAt);
 }
 
-export default function PulsePage() {
-  const [posts, setPosts] = useState<PulsePostRecord[]>([]);
-  const [openRoleCount, setOpenRoleCount] = useState<number | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [topic, setTopic] = useState("all");
-  const [selectedPostId, setSelectedPostId] = useState<string | null>(null);
-  const { search } = useLocation();
+function StoryImage({post}: {post: PulsePostRecord}) {
+  const [failed,setFailed] = useState(false);
+  const url = sanitizeExternalUrl(post.imageUrl);
+  return <div className="pulse-photo">{url && !failed
+    ? <img src={url} alt="" loading="lazy" onError={()=>setFailed(true)}/>
+    : <Icon name="newspaper"/>}</div>;
+}
 
-  useEffect(() => {
-    let cancelled = false;
+function StoryMeta({post}: {post: PulsePostRecord}) {
+  const date = post.publishedAt ?? post.createdAt;
+  return <div className="pulse-meta">
+    <span>{categoryLabel(post.category)}</span>
+    <time dateTime={date} title={postedLabel(date)}>{agoLabel(date)}</time>
+  </div>;
+}
+
+function Reader({post,close}: {post:PulsePostRecord;close:()=>void}) {
+  const dialog=useRef<HTMLDialogElement>(null);
+  const [copy,setCopy]=useState("");
+  const source=sanitizeExternalUrl(post.externalUrl);
+  useEffect(()=>{
+    const el=dialog.current!;
+    el.showModal();
+    return ()=>el.close();
+  },[]);
+  async function copyStory() {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      setCopy("Link copied");
+    } catch { setCopy(window.location.href); }
+  }
+  return <dialog ref={dialog} aria-labelledby="pulse-title" className="pulse-reader"
+    onCancel={close} onClick={event=>{if(event.target===dialog.current)close();}}>
+    <article>
+      <header>
+        <StoryMeta post={post}/>
+        <button type="button" aria-label="Close story" onClick={close}><Icon name="close"/></button>
+      </header>
+      <h2 id="pulse-title">{post.title}</h2>
+      {post.summary && post.summary.trim()!==post.content.trim() && <p className="pulse-deck">{post.summary}</p>}
+      {post.imageUrl && <StoryImage post={post}/>}
+      <p>{post.content || post.summary}</p>
+      <footer>
+        {source && <a href={source} target="_blank" rel="noreferrer">Open source <Icon name="external"/></a>}
+        <button type="button" onClick={()=>void copyStory()}><Icon name="copy"/> Copy link</button>
+        <span role="status">{copy}</span>
+      </footer>
+    </article>
+  </dialog>;
+}
+
+export default function PulsePage() {
+  const {search,navigate}=useLocation();
+  const [posts,setPosts]=useState<PulsePostRecord[]>([]);
+  const [roles,setRoles]=useState(0);
+  const [topic,setTopic]=useState("all");
+  const [term,setTerm]=useState("");
+  const [loading,setLoading]=useState(true);
+  const [error,setError]=useState(false);
+  const [attempt,setAttempt]=useState(0);
+
+  useEffect(()=>{
+    let active=true;
     setLoading(true);
-    Promise.all([getPulsePosts(48), getOpenTeamRoles()]).then(([postsResult, rolesResult]) => {
-      if (cancelled) return;
-      // Published rows only — RLS never returns a draft to this query.
-      setPosts(postsResult.data);
-      setOpenRoleCount(rolesResult.data.filter((role) => role.isOpen).length);
+    setError(false);
+    void getPulsePosts(48).then(result=>{
+      if (!active) return;
+      setPosts(result.data);
+      setError(Boolean(result.error));
       setLoading(false);
     });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    void getOpenTeamRoles().then(result=>{
+      if(active && !result.error) setRoles(result.data.filter(role=>role.isOpen).length);
+    });
+    return ()=>{active=false;};
+  },[attempt]);
 
-  // Deep link: the homepage Pulse News panel links to `/pulse?post=<id>`, which
-  // opens that article in the existing detail modal once posts have loaded.
-  useEffect(() => {
-    const postId = new URLSearchParams(search).get("post");
-    if (postId && posts.some((post) => post.id === postId)) setSelectedPostId(postId);
-  }, [search, posts]);
+  const selectedId = new URLSearchParams(search).get("post");
+  const selected = posts.find(post=>post.id===selectedId);
+  const categories=[...new Set(posts.map(post=>post.category))].sort();
+  const query=term.trim().toLowerCase();
+  const matches=posts.filter(p=>(topic==="all" || p.category===topic)
+    && [p.title,p.summary,p.content,categoryLabel(p.category)].join(" ").toLowerCase().includes(query));
 
-  // Topics are the stored categories that actually have a published story, so a
-  // chip never offers a section nothing is filed under.
-  const topicOptions = useMemo(() => {
-    const present = new Set(posts.map((post) => post.category));
-    return [...present].sort((a, b) => categoryLabel(a).localeCompare(categoryLabel(b)));
-  }, [posts]);
-
-  const filtered = useMemo(
-    () => (topic === "all" ? posts : posts.filter((post) => post.category === topic)),
-    [posts, topic]
-  );
-
-  const lead = filtered[0] ?? null;
-  const topStories = filtered.slice(1, 5);
-  const rest = filtered.slice(5);
-
-  const selectedPost = useMemo(
-    () => posts.find((post) => post.id === selectedPostId) ?? null,
-    [posts, selectedPostId]
-  );
-
-  return (
-    <PageShell
-      title="PULSE — Campus News | JAVLIN"
-      description="Campus news from colleges across India: announcements, stories, results, interviews and guides."
-      backgroundPreset="explore"
-    >
-      <section className="feed-band container-px pb-8 pt-3 sm:pt-4">
-        <h1 className="sr-only">Pulse — campus news</h1>
-        <div className="mb-4 flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-3 border-b border-surface-border pb-3">
-          <div className="flex min-w-0 flex-wrap items-center gap-2" role="group" aria-label="News topics">
-            {topicOptions.length > 1 && (
-              <>
-                <FilterChip label="All news" active={topic === "all"} onClick={() => setTopic("all")} />
-                {topicOptions.map((category) => (
-                  <FilterChip
-                    key={category}
-                    label={categoryLabel(category)}
-                    active={topic === category}
-                    onClick={() => setTopic(category)}
-                  />
-                ))}
-              </>
-            )}
-          </div>
-          <a href={NEWS_DESK_MAILTO} className="btn-accent min-h-[44px] shrink-0">
-            <Icon name="mail" className="h-4 w-4" />
-            Got campus news? Mail us
-          </a>
+  return <PageShell title="Pulse | JAVLIN" description="Campus news, announcements and student stories.">
+    <div className="pulse-page">
+      <header className="pulse-top">
+        <div className="pulse-word">
+          <svg viewBox="0 0 56 38" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M2 22H14L21 5L29 34L36 13L42 22H54"/>
+          </svg>
+          <h1>Pulse</h1><span>Campus news</span>
         </div>
-
-        {/* Everything below the topic row is the feed, and on a locked section
-            page the feed is the only thing that scrolls. */}
-        <div className="feed-scroll min-w-0">
-        {loading ? (
-          <SkeletonOpportunityGrid count={6} />
-        ) : posts.length === 0 ? (
-          <EmptyState
-            icon="newspaper"
-            title="No stories published yet."
-            description="The desk publishes here as soon as there is something worth reading. Live listings are on the opportunity pages."
-            ctaLabel="Browse internships"
-            ctaHref="/opportunities/internships"
-          />
-        ) : filtered.length === 0 ? (
-          <EmptyState
-            icon="filter"
-            title="Nothing filed under that topic yet."
-            description="Choose All news to see everything the desk has published."
-            ctaLabel="Show all news"
-            ctaHref="/pulse"
-          />
-        ) : (
-          <>
-            <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-              <LeadStory post={lead} onSelect={setSelectedPostId} />
-              {topStories.length > 0 && <TopStories posts={topStories} onSelect={setSelectedPostId} />}
-            </div>
-
-            {rest.length > 0 && (
-              <div className="mt-10">
-                <div className="flex items-end justify-between gap-3">
-                  <h2 className="font-display text-lg font-extrabold tracking-tight text-ink-900 sm:text-xl">
-                    Latest news
-                  </h2>
-                  <p className="text-xs font-bold text-ink-500">
-                    {rest.length} more {rest.length === 1 ? "story" : "stories"}
-                  </p>
-                </div>
-                <div className="mt-3 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {rest.map((post) => (
-                    <PulsePostCard key={post.id} post={post} onSelect={setSelectedPostId} />
-                  ))}
-                </div>
-              </div>
-            )}
-          </>
-        )}
-
-        {/* Where the two displaced feeds went, so nothing on this page is a dead
-            end and nothing here pretends to be news. */}
-        {!loading && posts.length > 0 && (
-          <div className="mt-10 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-surface-border pt-5 text-xs font-semibold text-ink-500">
-            <span>Looking for something else?</span>
-            <Link
-              href="/opportunities/internships"
-              className="inline-flex items-center gap-1 font-extrabold text-brand-blue hover:underline"
-            >
-              Open internships <Icon name="arrow" className="h-3.5 w-3.5" />
-            </Link>
-            <Link
-              href="/opportunities/competitions"
-              className="inline-flex items-center gap-1 font-extrabold text-brand-blue hover:underline"
-            >
-              Competitions <Icon name="arrow" className="h-3.5 w-3.5" />
-            </Link>
-            <Link
-              href="/explore"
-              className="inline-flex items-center gap-1 font-extrabold text-brand-blue hover:underline"
-            >
-              Campus videos <Icon name="arrow" className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-        )}
-
-        {openRoleCount !== null && openRoleCount > 0 && (
-          <Link
-            href="/join"
-            className="card mt-6 flex items-center justify-between gap-4 p-5 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lift"
-          >
-            <div className="flex min-w-0 items-center gap-3">
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-red-soft text-brand-red-ink">
-                <Icon name="flag" className="h-5 w-5" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-sm font-extrabold text-ink-900">JAVLIN is hiring students</p>
-                <p className="text-xs font-semibold text-ink-500">
-                  {openRoleCount} role{openRoleCount === 1 ? "" : "s"} open on the team right now
-                </p>
-              </div>
-            </div>
-            <Icon name="arrow" className="h-5 w-5 shrink-0 text-brand-blue" />
-          </Link>
-        )}
-
-        <div className="mt-6 rounded-2xl border border-surface-border bg-white px-5 py-4 text-center">
-          <p className="text-sm font-semibold text-ink-600">
-            Have news about your campus?{" "}
-            <a href={NEWS_DESK_MAILTO} className="font-extrabold text-brand-blue hover:underline">
-              Mail us
-            </a>
-            .
-          </p>
+        <a href={NEWS_DESK_MAILTO}><Icon name="mail"/> Send a tip</a>
+      </header>
+      <div className="pulse-tools">
+        <label>
+          <Icon name="search"/>
+          <input type="search" aria-label="Search campus news" value={term} onChange={e=>setTerm(e.target.value)} placeholder="Search campus news"/>
+        </label>
+        <div role="group" aria-label="News topics">
+          {["all",...categories].map(c=><button key={c} type="button" aria-pressed={c===topic}
+            onClick={()=>setTopic(c)}>{c==="all"?"All news":categoryLabel(c)}</button>)}
         </div>
-        </div>
-      </section>
-
-      {selectedPost && <PulsePostDetail post={selectedPost} onClose={() => setSelectedPostId(null)} />}
-    </PageShell>
-  );
-}
-
-/** The lead slot: the newest published story, set apart from everything below. */
-function LeadStory({ post, onSelect }: { post: PulsePostRecord | null; onSelect: (id: string) => void }) {
-  if (!post) return null;
-  const externalUrl = sanitizeExternalUrl(post.externalUrl);
-
-  return (
-    <article className="card flex h-full min-w-0 flex-col overflow-hidden">
-      {post.imageUrl ? (
-        <button
-          type="button"
-          onClick={() => onSelect(post.id)}
-          className="block h-48 w-full cursor-pointer bg-surface-soft sm:h-64"
-        >
-          <img
-            src={post.imageUrl}
-            alt={`${post.title} cover`}
-            decoding="async"
-            className="h-full w-full object-cover"
-          />
-        </button>
-      ) : null}
-      <div className="flex flex-1 flex-col p-5 sm:p-6">
-        <div className="flex flex-wrap items-center gap-2 text-[11px] font-black uppercase tracking-widest">
-          <span className="rounded-md bg-brand-blue-soft px-2 py-0.5 text-brand-blue">
-            {categoryLabel(post.category)}
-          </span>
-          {externalUrl && (
-            <span className="inline-flex items-center gap-1 rounded-md bg-brand-red-soft px-2 py-0.5 text-brand-red-ink">
-              <Icon name="external" className="h-3 w-3" /> External source
-            </span>
-          )}
-          <span className="font-bold text-ink-500">{agoLabel(post.publishedAt ?? post.createdAt)}</span>
-        </div>
-        <h2 className="font-display mt-3 text-2xl font-extrabold leading-tight tracking-tight text-ink-900 sm:text-3xl">
-          {post.title}
-        </h2>
-        {post.summary && (
-          <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-ink-600 sm:text-base">{post.summary}</p>
-        )}
-        <button
-          type="button"
-          onClick={() => onSelect(post.id)}
-          className="btn-primary mt-4 min-h-[44px] self-start px-4 text-sm"
-        >
-          Read the story <Icon name="arrow" className="h-4 w-4" />
-        </button>
       </div>
-    </article>
-  );
-}
-
-function TopStories({ posts, onSelect }: { posts: PulsePostRecord[]; onSelect: (id: string) => void }) {
-  return (
-    <div className="min-w-0">
-      <h2 className="font-display text-lg font-extrabold tracking-tight text-ink-900">Top stories</h2>
-      <ul className="mt-3 space-y-2.5">
-        {posts.map((post) => (
-          <li key={post.id}>
-            <button
-              type="button"
-              onClick={() => onSelect(post.id)}
-              className="w-full rounded-xl border border-surface-border bg-white p-3 text-left transition-colors hover:border-brand-blue/40 hover:bg-brand-blue-soft/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue"
-            >
-              <p className="line-clamp-2 text-sm font-extrabold leading-snug text-ink-900">{post.title}</p>
-              <p className="mt-1 text-[11px] font-bold uppercase tracking-wider text-ink-500">
-                {categoryLabel(post.category)} · {agoLabel(post.publishedAt ?? post.createdAt)}
-              </p>
-            </button>
-          </li>
-        ))}
-      </ul>
+      {loading ? <div className="skeleton-shimmer h-56 rounded-2xl" aria-label="Loading stories" aria-busy="true"/> :
+        error ? <div className="pulse-empty" role="alert">News couldn’t load. <button onClick={()=>setAttempt(attempt+1)}>Retry</button></div> :
+        !matches.length ? <div className="pulse-empty" role="status">
+          {posts.length ? <>No matching stories. <button onClick={()=>{setTerm("");setTopic("all");}}>Clear filters</button></> : "No stories published yet."}
+        </div> :
+        <div className="pulse-feed">
+          {matches.map((post,i)=><article key={post.id} className={i===0?"pulse-story is-lead":"pulse-story"}>
+            <StoryImage post={post}/>
+            <div className="pulse-copy">
+              <StoryMeta post={post}/>
+              <h2><button type="button" onClick={()=>navigate("/pulse?post="+encodeURIComponent(post.id))}>{post.title}</button></h2>
+              {(post.summary || post.content) && <p>{post.summary || post.content}</p>}
+              <span className="pulse-read">Read story <Icon name="arrow"/></span>
+            </div>
+          </article>)}
+        </div>}
+      {roles>0 && <Link href="/join" className="pulse-join"><Icon name="users"/>Join JAVLIN <span>{roles} open {roles===1?"role":"roles"}</span><Icon name="arrow"/></Link>}
+      {selected && <Reader key={selected.id} post={selected} close={()=>navigate("/pulse",{replace:true})}/>}
     </div>
-  );
-}
-
-function PulsePostCard({ post, onSelect }: { post: PulsePostRecord; onSelect: (id: string) => void }) {
-  const externalUrl = sanitizeExternalUrl(post.externalUrl);
-
-  return (
-    <article className="card flex h-full min-w-0 flex-col overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lift">
-      {post.imageUrl ? (
-        <button
-          type="button"
-          onClick={() => onSelect(post.id)}
-          className="block h-40 w-full cursor-pointer bg-surface-soft"
-        >
-          <img
-            src={post.imageUrl}
-            alt={`${post.title} cover`}
-            loading="lazy"
-            decoding="async"
-            className="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
-          />
-        </button>
-      ) : null}
-      <div className="flex flex-1 flex-col p-5">
-        <div className="flex flex-wrap items-center gap-2 text-[11px] font-black uppercase tracking-widest">
-          <span className="rounded-md bg-brand-blue-soft px-2 py-0.5 text-brand-blue">
-            {categoryLabel(post.category)}
-          </span>
-          {externalUrl && (
-            <span className="inline-flex items-center gap-1 rounded-md bg-brand-red-soft px-2 py-0.5 text-brand-red-ink">
-              <Icon name="external" className="h-3 w-3" /> External source
-            </span>
-          )}
-          <span className="font-bold text-ink-500">{agoLabel(post.publishedAt ?? post.createdAt)}</span>
-        </div>
-        <h3 className="font-display mt-3 text-lg font-extrabold leading-snug tracking-tight text-ink-900">
-          {post.title}
-        </h3>
-        {post.summary && (
-          <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-ink-500">{post.summary}</p>
-        )}
-        <button
-          type="button"
-          onClick={() => onSelect(post.id)}
-          className="btn-primary mt-4 min-h-[44px] self-start px-4 text-sm"
-        >
-          Read More <Icon name="arrow" className="h-4 w-4" />
-        </button>
-      </div>
-    </article>
-  );
-}
-
-function PulsePostDetail({ post, onClose }: { post: PulsePostRecord; onClose: () => void }) {
-  const externalUrl = sanitizeExternalUrl(post.externalUrl);
-  const posted = postedLabel(post.publishedAt ?? post.createdAt);
-
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label="PULSE post"
-    >
-      <div className="absolute inset-0 bg-ink-900/40 backdrop-blur-sm" onClick={onClose} />
-
-      <div className="relative z-10 max-h-[90vh] w-full overflow-y-auto rounded-t-3xl bg-white shadow-lift sm:max-w-2xl sm:rounded-3xl">
-        {post.imageUrl ? (
-          <div className="h-44 w-full overflow-hidden rounded-t-3xl bg-surface-soft">
-            <img src={post.imageUrl} alt={post.title} className="h-full w-full object-cover" />
-          </div>
-        ) : null}
-
-        <div className="p-6 sm:p-8">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-md bg-brand-blue-soft px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-brand-blue">
-                  {categoryLabel(post.category)}
-                </span>
-                {posted && <span className="text-xs font-bold text-ink-500">{posted}</span>}
-              </div>
-              <h2 className="font-display mt-3 text-2xl font-extrabold tracking-tight text-ink-900">
-                {post.title}
-              </h2>
-              {post.summary && <p className="mt-1 text-base font-semibold text-ink-600">{post.summary}</p>}
-            </div>
-            <button
-              onClick={onClose}
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-surface-border bg-surface-soft text-ink-500 transition-colors hover:bg-brand-red-soft hover:text-brand-red-ink"
-              aria-label="Close"
-            >
-              <Icon name="close" className="h-4 w-4" />
-            </button>
-          </div>
-
-          {post.content && (
-            <p className="mt-5 whitespace-pre-line text-sm leading-relaxed text-ink-600">{post.content}</p>
-          )}
-
-          {externalUrl && (
-            <a
-              href={externalUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="btn-primary mt-6 w-full justify-center"
-            >
-              Open source <Icon name="external" className="h-4 w-4" />
-            </a>
-          )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function FilterChip({ label, active, onClick }: { label: string; active: boolean; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={`min-h-[44px] rounded-full border px-4 text-xs font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue ${
-        active
-          ? "border-brand-navy bg-brand-navy text-white"
-          : "border-surface-border bg-white text-ink-600 hover:border-brand-blue hover:text-brand-blue"
-      }`}
-    >
-      {label}
-    </button>
-  );
+  </PageShell>;
 }

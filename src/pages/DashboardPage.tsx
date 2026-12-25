@@ -58,7 +58,6 @@ import {
   buildDashboardSteps,
   monogramFor,
   monogramTone,
-  registrationStatus,
 } from "../lib/dashboard";
 import {
   buildQuests,
@@ -1207,7 +1206,6 @@ export default function DashboardPage() {
                         {myRegistrations.slice(0, 3).map((reg) => {
                           const instant = deadlineInstant(reg.deadlineAt, reg.deadline);
                           const countdown = formatDeadlineCountdown(instant, now);
-                          const status = registrationStatus(countdown.tone);
                           const daysLeft = instant !== null && instant > now && countdown.tone !== "closed" ? countdown.text : null;
                           return (
                             <li key={reg.registrationId} className="dv-item">
@@ -1222,7 +1220,10 @@ export default function DashboardPage() {
                                     .join(" · ")}
                                 </span>
                               </div>
-                              <span className={`dash-pill dash-pill--${status.pill}`}>{status.label}</span>
+                              <Link className={`dash-pill dash-pill--${reg.liveRound ? "live" : "review"}`}
+                                href={`/opportunities/${reg.competitionId}${reg.roundCount ? "#rounds" : "#registration"}`}>
+                                {reg.liveRound ? "Live · " + reg.liveRound : "Registered"}
+                              </Link>
                             </li>
                           );
                         })}

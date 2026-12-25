@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import PageShell from "../components/PageShell";
 import Icon from "../components/Icon";
 import StudentCard, { StudentCardSkeleton, yearLabel } from "../components/circle/StudentCard";
+import CircleSuggestedProfiles from "../components/circle/CircleSuggestedProfiles";
 import CircleYourProfile from "../components/circle/CircleYourProfile";
 import CircleMarkAdders from "../components/circle/CircleMarkAdders";
 import CircleDirectorySearch from "../components/circle/CircleDirectorySearch";
@@ -14,6 +15,8 @@ import {
   getColleges,
   getCurrentUserProfile,
   getStudentDirectory,
+  getStudentPreviews,
+  type StudentPreview,
   getStudentExperience,
   getStudentLevel,
   getStudentLevels,
@@ -56,6 +59,7 @@ export default function CirclePage() {
     return raw ? raw.trim() : "";
   }, [queryString]);
 
+  const [previews,setPreviews] = useState<Record<string,StudentPreview>>({});
   const [students, setStudents] = useState<StudentProfileRecord[]>([]);
   const [connectionStates, setConnectionStates] = useState<Record<string, ConnectionRef>>({});
   const [levels, setLevels] = useState<Record<string, number>>({});
@@ -64,7 +68,7 @@ export default function CirclePage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const [search, setSearch] = useSectionSearch("Search students by name, course or college…");
+  const [search, setSearch] = useSectionSearch("Search by name, college or skill…");
   const [tab, setTab] = useState<"all" | "suggested" | "connected">("all");
   const [college, setCollege] = useState(collegeFromUrl);
   const [course, setCourse] = useState("");
@@ -94,6 +98,10 @@ export default function CirclePage() {
 
       if (directory.error) setError(directory.error);
       setStudents(directory.data);
+      setPreviews({});
+      void getStudentPreviews(directory.data.map(student => student.userId)).then(data => {
+        if (!cancelled) setPreviews(data);
+      });
 
       if (user) {
         const connections = await getConnectionStates();
@@ -316,6 +324,10 @@ export default function CirclePage() {
       if (query) {
         const haystack = [
           student.fullName,
+          student.headline,
+          previews[student.userId]?.skills.join(" "),
+          previews[student.userId]?.role,
+          previews[student.userId]?.achievement,
           student.course,
           student.collegeName,
           yearLabel(student.yearOfStudy),
@@ -327,7 +339,7 @@ export default function CirclePage() {
       }
       return true;
     });
-  }, [students, search, college, course, year, graduation]);
+  }, [students, previews, search, college, course, year, graduation]);
 
   const visible = useMemo(() => {
     if (tab === "suggested") return filtered.filter((student) => student.userId !== user?.id && !connectionStates[student.userId]);
@@ -357,6 +369,22 @@ export default function CirclePage() {
     setYear("");
     setGraduation("");
   }
+
+  const cards = visible.map((student) => (
+                    <StudentCard
+                      key={student.userId}
+                      student={student}
+                      preview={previews[student.userId]}
+                      isSelf={student.userId === user?.id}
+                      connection={connectionStates[student.userId]}
+                      onChanged={user ? refreshConnections : undefined}
+                      competitions={levels[student.userId] ?? 0}
+                      badges={earnedBadgesForUser(
+                        activeBadges,
+                        earnedBadgesByUser[student.userId] ?? []
+                      )}
+                    />
+                  ));
 
   return (
     <PageShell
@@ -537,22 +565,10 @@ export default function CirclePage() {
                   </button>
                 </div>
               ) : (
-                <div className="circle-grid">
-                  {visible.map((student) => (
-                    <StudentCard
-                      key={student.userId}
-                      student={student}
-                      isSelf={student.userId === user?.id}
-                      connection={connectionStates[student.userId]}
-                      onChanged={user ? refreshConnections : undefined}
-                      competitions={levels[student.userId] ?? 0}
-                      badges={earnedBadgesForUser(
-                        activeBadges,
-                        earnedBadgesByUser[student.userId] ?? []
-                      )}
-                    />
-                  ))}
-                </div>
+                tab === "suggested" ?
+                  <CircleSuggestedProfiles key={visible.map(person => person.userId).join(",")}>{cards}</CircleSuggestedProfiles> :
+                  <div className="circle-grid">{cards}</div>
+
               )}
             </div>
           </>

@@ -100,11 +100,11 @@ export default function Navbar() {
                 triggerEasterEgg();
               }}
               className="flex items-center gap-2 shrink-0 group relative"
-              aria-label="DU Science Hub home"
+              aria-label="JAVLIN home"
             >
               <img
-                src="/DSH_OFFICIAL_LOGO.png"
-                alt="DU Science Hub"
+                src="/brand/javlin-logo.png"
+                alt="JAVLIN"
                 className={`h-10 sm:h-12 w-auto max-w-[11rem] object-contain transition-transform duration-300 ${
                   eggActive ? "scale-110 -rotate-2" : "group-hover:scale-[1.02]"
                 }`}
@@ -117,7 +117,7 @@ export default function Navbar() {
             {eggActive && (
               <div className="absolute left-0 -bottom-10 z-50 animate-fade-up pointer-events-none whitespace-nowrap rounded-full bg-brand-blue text-white px-3 py-1 text-[11px] font-extrabold shadow-lift border border-white/20 flex items-center gap-1.5">
                 <span className="animate-bounce">🐘</span>
-                <span>DU Science Hub · Built for the grind</span>
+                <span>JAVLIN · Built for the grind</span>
               </div>
             )}
           </div>

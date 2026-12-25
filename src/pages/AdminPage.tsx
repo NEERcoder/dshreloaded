@@ -237,7 +237,7 @@ function AdminLogin() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="field-input disabled:opacity-60 disabled:cursor-not-allowed"
-              placeholder="admin@dusciencehub.in"
+              placeholder="admin@javlin.space"
             />
             <label className="field-label mt-4" htmlFor="admin-password">Password</label>
             <input

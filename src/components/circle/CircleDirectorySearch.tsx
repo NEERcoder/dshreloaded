@@ -86,7 +86,7 @@ export default function CircleDirectorySearch({
           id="circle-search"
           value={search}
           onChange={(event) => onSearch(event.target.value)}
-          placeholder="Search students by name, course or college…"
+          placeholder="Search by name, college, course or skill…"
           className="field-input h-full pl-11"
         />
       </div>
