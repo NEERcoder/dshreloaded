@@ -106,26 +106,37 @@ export function listen(
   video.muted = true;
   video.playsInline = true;
   void video.play().catch(() => {});
-  function upload(slot: string, blob: Blob) {
-    if (!blob.size || cancelled) return;
-    sessionStorage.setItem(prefix + slot, "1");
-    void media("upload", a.attempt, slot, blob).catch(() => {
+  const pending = new Set<string>();
+  async function upload(slot: string, blob: Blob) {
+    if (!blob.size || pending.has(slot) || a.files.includes(slot) ||
+        sessionStorage.getItem(prefix + slot)) return;
+    pending.add(slot);
+    try {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          await media("upload", a.attempt, slot, blob);
+          sessionStorage.setItem(prefix + slot, "1");
+          return;
+        } catch {
+          if (attempt < 2)
+            await new Promise(resolve => setTimeout(resolve, 1000 * (attempt + 1)));
+        }
+      }
       if (!cancelled) {
         signal("upload");
-        feedback(
-          "Evidence upload interrupted. The administrator has been notified.",
-        );
+        feedback("Evidence upload interrupted. Check your connection.");
       }
-    });
+    } finally {
+      pending.delete(slot);
+    }
   }
-  function snap(slot: string) {
-    if (
-      sessionStorage.getItem(prefix + slot) ||
-      a.files.includes(slot) ||
-      video.readyState < 2 ||
-      document.hidden
-    )
+  function snap(slot: string, retries = 0) {
+    if (cancelled || sessionStorage.getItem(prefix + slot) ||
+        pending.has(slot) || a.files.includes(slot)) return;
+    if (video.readyState < 2 || !video.videoWidth || document.hidden) {
+      if (retries > 0) later(() => snap(slot, retries - 1), 250);
       return;
+    }
     const c = document.createElement("canvas");
     c.width = 480;
     c.height = Math.round((480 * video.videoHeight) / video.videoWidth);
@@ -157,13 +168,16 @@ export function listen(
     cleanups.push(() => clearTimeout(id));
   }
   const remaining = Date.parse(a.deadline!) - Date.parse(a.now);
-  for (let i = 0; i < a.settings.photos; i++)
+  // A candidate can finish long before the scheduled deadline.
+  if (a.settings.photos > 0) {
+    const first = () => snap("photo-0", 20);
+    handle(video, "loadeddata", first);
+    later(first, 500);
+  }
+  for (let i = 1; i < a.settings.photos; i++)
     later(
-      () => snap("photo-" + i),
-      Math.max(
-        1000,
-        (remaining * (i + 0.1 + Math.random() * 0.7)) / a.settings.photos,
-      ),
+      () => snap("photo-" + i, 12),
+      Math.max(1000, (remaining * (i + 0.1 + Math.random() * 0.7)) / a.settings.photos),
     );
   if (
     a.settings.audio &&
@@ -174,7 +188,7 @@ export function listen(
       () => {
         try {
           const r = recordStream(stream, true);
-          r.ondataavailable = (e) => upload("audio-0", e.data);
+          r.ondataavailable = (e) => { void upload("audio-0", e.data); };
           r.start();
           feedback(
             "Microphone sample recording · " + a.settings.audio + " seconds",
@@ -188,7 +202,7 @@ export function listen(
           report("upload");
         }
       },
-      Math.max(500, remaining * 0.5 - a.settings.audio * 500),
+      500,
     );
   }
   for (const t of stream.getTracks())
@@ -258,6 +272,7 @@ export function listen(
   }
   return {
     report,
+    uploading: () => pending.size > 0,
     dispose: () => {
       cancelled = true;
       cleanups.forEach((f) => f());

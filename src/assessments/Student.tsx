@@ -543,7 +543,7 @@ function Attempt({
       retry();
     };
     const unload = (e: BeforeUnloadEvent) => {
-      if (!ended.current && (dirty.current || isVideo)) {
+      if (capture.uploading() || (!ended.current && (dirty.current || isVideo))) {
         e.preventDefault();
         e.returnValue = true;
       }
@@ -880,7 +880,7 @@ export default function Student({ id }: { id: string }) {
             </p>
             <p>
               {needsStorage(a)
-                ? `Only authorised JAVLIN admins can review media in private Google Drive. This assessment saves ${a.settings.photos} webcam photos, up to ${a.settings.extra} additional incident photos, ${a.settings.audio} seconds of sample audio${video ? " and your recorded interview answers" : ""}. Evidence expires after 15 days.`
+                ? `Only authorised JAVLIN admins can review media in private Google Drive. Capture begins when you start. This assessment saves up to ${a.settings.photos} webcam photos, up to ${a.settings.extra} additional incident photos, up to ${a.settings.audio} seconds of sample audio${video ? " and your recorded interview answers" : ""}. Evidence expires after 15 days.`
                 : "Local checks only. No photographs, audio or video are saved."}{" "}
               Answers, scores and consent are retained separately. You can
               appeal within 48 hours.

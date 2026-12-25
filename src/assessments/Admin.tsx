@@ -851,6 +851,9 @@ function Results({ p, back }: { p: Paper; back: () => void }) {
               </p>
             ))}
           </details>
+          {r.media.length === 0 && (
+            <p className="ax-note">No saved media is available for this attempt.</p>
+          )}
           <div className="ax-actions">
             {r.media
               .filter((x) => !x.startsWith("video"))
