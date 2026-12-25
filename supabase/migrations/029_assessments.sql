@@ -339,7 +339,7 @@ begin
    ((now() between b.opens and b.closes and jv_exam.eligible(b,u) is not null)
     or exists(select from jv_exam.attempt t where t.paper=b.id and t.student=u and t.submitted is null and t.deadline>now())));
  end if;
- if p_op='ready' then update jv_exam.runtime set ready=now(); return 'true'; end if;
+ if p_op='ready' then update jv_exam.runtime set ready=now() where id=true; return 'true'; end if;
  if p_op='expired' then
   if not exists(select from jv_exam.runtime where cron_key::text=d->>'token') then raise exception 'Invalid request'; end if;
   delete from jv_exam.media where expires<=now() and drive_id is null;
