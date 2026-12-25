@@ -1,3 +1,4 @@
+import SoundSwitch from "../components/SoundSwitch";
 import { useEffect, useState } from "react";
 import PageShell from "../components/PageShell";
 import Icon from "../components/Icon";
@@ -138,6 +139,10 @@ export default function SettingsPage() {
                   {message.text}
                 </div>
               )}
+            </div>
+            <div className="card flex flex-wrap items-center justify-between gap-2 p-4">
+              <div><h2 className="font-bold">Interface sounds</h2><p className="text-xs text-ink-500">Clicks and confirmations on this device</p></div>
+              <SoundSwitch />
             </div>
             <PushNotificationSettings />
             </>

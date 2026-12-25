@@ -107,6 +107,10 @@ export function listen(
   video.playsInline = true;
   void video.play().catch(() => {});
   const pending = new Set<string>();
+  const failed = new Set<string>();
+  let encoding = 0;
+  let recording = false;
+  const uploading = () => pending.size > 0 || encoding > 0 || recording;
   async function upload(slot: string, blob: Blob) {
     if (!blob.size || pending.has(slot) || a.files.includes(slot) ||
         sessionStorage.getItem(prefix + slot)) return;
@@ -115,6 +119,7 @@ export function listen(
       for (let attempt = 0; attempt < 3; attempt++) {
         try {
           await media("upload", a.attempt, slot, blob);
+          failed.delete(slot);
           sessionStorage.setItem(prefix + slot, "1");
           return;
         } catch {
@@ -122,6 +127,7 @@ export function listen(
             await new Promise(resolve => setTimeout(resolve, 1000 * (attempt + 1)));
         }
       }
+      failed.add(slot);
       if (!cancelled) {
         signal("upload");
         feedback("Evidence upload interrupted. Check your connection.");
@@ -141,9 +147,12 @@ export function listen(
     c.width = 480;
     c.height = Math.round((480 * video.videoHeight) / video.videoWidth);
     c.getContext("2d")?.drawImage(video, 0, 0, c.width, c.height);
+    encoding++;
     c.toBlob(
       (blob) => {
-        if (blob) upload(slot, blob);
+        encoding--;
+        if (blob) void upload(slot, blob);
+        else failed.add(slot);
       },
       "image/jpeg",
       0.69,
@@ -188,17 +197,20 @@ export function listen(
       () => {
         try {
           const r = recordStream(stream, true);
-          r.ondataavailable = (e) => { void upload("audio-0", e.data); };
+          r.onstop = () => { recording = false; };
+          r.ondataavailable = (e) => {
+            if (e.data.size) void upload("audio-0", e.data);
+            else failed.add("audio-0");
+          };
           r.start();
-          feedback(
-            "Microphone sample recording · " + a.settings.audio + " seconds",
-          );
+          recording = true;
           const end = () => {
             if (r.state !== "inactive") r.stop();
           };
           later(end, a.settings.audio * 1000);
           cleanups.push(end);
         } catch {
+          failed.add("audio-0");
           report("upload");
         }
       },
@@ -272,7 +284,16 @@ export function listen(
   }
   return {
     report,
-    uploading: () => pending.size > 0,
+    uploading,
+    recording: () => recording,
+    async settle() {
+      // Answer submission has already committed. Let the last recorder event
+      // and any in-flight private uploads finish before suggesting navigation.
+      const until = Date.now() + 35000;
+      while (uploading() && Date.now() < until)
+        await new Promise(resolve => setTimeout(resolve, 150));
+      return !uploading() && !failed.size;
+    },
     dispose: () => {
       cancelled = true;
       cleanups.forEach((f) => f());

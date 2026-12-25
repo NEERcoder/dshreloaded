@@ -1,3 +1,4 @@
+import { cue } from "../lib/feedback";
 import { useCallback, useEffect, useRef, useState } from "react";
 import PageShell from "../components/PageShell";
 import Icon from "../components/Icon";
@@ -186,6 +187,7 @@ export default function InternshipApplyPage({ internshipId }: { internshipId: st
     try {
       const res = await submitApplication({ internshipId, resumeId: selected.id, answers: v.answers, sharePhone, requestId: requestId.current });
       if (res.error || !res.data) { setSubmitError(res.error ?? "Could not submit. Please try again."); return; }
+      if (res.data.result !== "already_applied") cue("complete");
       setResult(res.data);
       setStep("done");
     } catch (error) {

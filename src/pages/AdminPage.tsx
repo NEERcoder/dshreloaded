@@ -1,4 +1,5 @@
-﻿import OrganizationPicker from "../components/admin/OrganizationPicker";
+import { deadlineInstant } from "../lib/deadline";
+import OrganizationPicker from "../components/admin/OrganizationPicker";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import PageShell from "../components/PageShell";
 import Icon from "../components/Icon";
@@ -224,7 +225,7 @@ function AdminLogin() {
           <p className="eyebrow">PROTECTED WORKSPACE</p>
           <h1 className="page-title mt-3">Admin sign in</h1>
           <p className="mt-4 text-sm leading-relaxed text-ink-500">
-            Access requires an authenticated Supabase account verified in the admin_users table.
+            Use your authorised JAVLIN account to manage the platform.
           </p>
           <form onSubmit={submit} className="card mt-8 p-6">
             <label className="field-label" htmlFor="admin-email">Email</label>
@@ -288,7 +289,7 @@ function NotAuthorized({ email, onSignOut }: { email?: string; onSignOut: () => 
             Admin permission required.
           </h1>
           <p className="mt-4 text-sm leading-relaxed text-ink-600">
-            You are authenticated{email ? ` as ${email}` : ""}, but this account is not registered with active permissions in the <code className="rounded bg-surface-soft px-1.5 py-0.5 text-xs font-mono">public.admin_users</code> table.
+            You are authenticated{email ? ` as ${email}` : ""}, but this account does not have admin access.
           </p>
           <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
             <Link href="/" className="btn-secondary w-full sm:w-auto">
@@ -311,6 +312,7 @@ function NotAuthorized({ email, onSignOut }: { email?: string; onSignOut: () => 
  * eight parallel ones.
  */
 type TabType =
+  | "overview"
   | "internships"
   | "applications"
   | "certifications"
@@ -332,45 +334,15 @@ type TabType =
   | "push"
   | "badges";
 
-/** One labelled group of section buttons in the admin rail. */
-function AdminNavGroup({
-  active,
-  onPick,
-  items,
-}: {
-  active: TabType;
-  onPick: (next: TabType) => void;
-  items: { key: TabType; label: string; count: number | null; alert?: boolean }[];
-}) {
-  return (
-    <>
-      {items.map(({ key, label, count, alert }) => (
-        <button
-          key={key}
-          onClick={() => onPick(key)}
-          aria-current={active === key ? "true" : undefined}
-          className={`flex w-full items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-left text-sm font-semibold transition-colors ${
-            active === key ? "bg-brand-blue-soft font-bold text-brand-blue" : "text-ink-700 hover:bg-surface-soft"
-          }`}
-        >
-          <span className="min-w-0 truncate">{label}</span>
-          {count !== null && count > 0 && (
-            <span
-              className={`flex-none rounded-full px-2 py-0.5 text-xs ${
-                alert ? "bg-brand-red-soft font-bold text-brand-red-ink" : "bg-surface-border text-ink-600"
-              }`}
-            >
-              {count}
-            </span>
-          )}
-        </button>
-      ))}
-    </>
-  );
-}
+type WorkspaceItem = { key: TabType; label: string; icon: string; count?: number };
+type WorkspaceGroup = { title: string; items: WorkspaceItem[] };
 
 function AdminDashboard({ email, onSignOut }: { email: string; onSignOut: () => void }) {
-  const [tab, setTab] = useState<TabType>("internships");
+  const [tab, setTab] = useState<TabType>("overview");
+  const [menu, showMenu] = useState(false);
+  const [find, search] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [colleges, setColleges] = useState<CollegeRecord[]>([]);
   const [opportunities, setOpportunities] = useState<OpportunityRecord[]>([]);
   const [reviews, setReviews] = useState<ReviewRecord[]>([]);
@@ -391,6 +363,7 @@ function AdminDashboard({ email, onSignOut }: { email: string; onSignOut: () => 
     opportunities.filter((item) => item.category === category).length;
 
   async function refresh() {
+    setLoading(true);
     const [colRes, oppRes, revRes, menRes, vidRes, pulseRes, rolRes, memRes, animRes] = await Promise.all([
       getColleges(),
       getAdminOpportunities(),
@@ -402,6 +375,8 @@ function AdminDashboard({ email, onSignOut }: { email: string; onSignOut: () => 
       getAdminTeamMembers(),
       getAdminHomepageAnimations(),
     ]);
+    setFailed([colRes,oppRes,revRes,menRes,vidRes,pulseRes,rolRes,memRes,animRes].some(r=>!!r.error));
+    setLoading(false);
     setColleges(colRes.data);
     setOpportunities(oppRes.data);
     setReviews(revRes.data);
@@ -417,78 +392,113 @@ function AdminDashboard({ email, onSignOut }: { email: string; onSignOut: () => 
     refresh();
   }, []);
 
+  const pending = reviews.filter(r=>r.status==="pending").length;
+  const groups: WorkspaceGroup[] = [
+    {title:"Workspace",items:[
+      {key:"overview",label:"Overview",icon:"grid"},
+      {key:"registrations",label:"Registrations",icon:"users"},
+      {key:"applications",label:"Applications",icon:"briefcase"},
+      {key:"reviews",label:"Review queue",icon:"star",count:pending},
+    ]},
+    {title:"Publishing",items:[
+      {key:"opportunities",label:"All listings",icon:"book",count:opportunities.length},
+      {key:"competitions",label:"Competitions",icon:"trophy",count:competitions.length-hackathons.length},
+      {key:"hackathons",label:"Hackathons",icon:"code",count:hackathons.length},
+      {key:"internships",label:"Internships",icon:"briefcase",count:countByCategory("internship")},
+      {key:"research",label:"Research",icon:"flask",count:countByCategory("research")},
+      {key:"certifications",label:"Certifications",icon:"award",count:countByCategory("certification")},
+      {key:"events",label:"Events",icon:"calendar"},
+    ]},
+    {title:"Campus & community",items:[
+      {key:"circle",label:"Circle",icon:"users"},
+      {key:"pulse",label:"Pulse",icon:"newspaper",count:pulsePosts.length},
+      {key:"mentors",label:"Mentors",icon:"handshake",count:mentors.length},
+      {key:"videos",label:"College videos",icon:"play",count:videos.length},
+      {key:"colleges",label:"College images",icon:"building",count:colleges.length},
+    ]},
+    {title:"Platform",items:[
+      {key:"push",label:"Announcements",icon:"bell"},
+      {key:"badges",label:"Badges",icon:"award"},
+      {key:"animations",label:"Homepage",icon:"palette"},
+      {key:"team_roles",label:"Team roles",icon:"flag",count:teamRoles.length},
+      {key:"team_members",label:"Team members",icon:"user",count:teamMembers.length},
+    ]},
+  ];
+  const sections = groups.flatMap(group=>group.items);
+  const current = sections.find(item=>item.key===tab)!;
+  const matches = (v:string) => v.toLowerCase().includes(find.toLowerCase().trim());
+  function pick(next: TabType) {
+    setTab(next);
+    showMenu(false);
+    search("");
+    setMessage(null);
+    window.history.replaceState(window.history.state,"","#"+next);
+    window.scrollTo(0,0);
+  }
+  useEffect(()=>{
+    const read = ()=>setTab(sections.find(item=>item.key===location.hash.slice(1))?.key ?? "overview");
+    read();
+    window.addEventListener("hashchange",read);
+    return ()=>window.removeEventListener("hashchange",read);
+  },[]);
+  const openListings = opportunities.filter(item=>isListingOpen(item));
+  const deadlines = openListings.map(item=>({item,time:deadlineInstant(item.deadlineAt,item.deadline)}))
+    .filter(row=>row.time!==null).sort((a,b)=>a.time!-b.time!).slice(0,5);
   return (
     <PageShell title="Admin Dashboard | JAVLIN" backgroundPreset="admin">
-      <div className="container-px py-10 sm:py-14">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between pb-6 border-b border-surface-border">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-              <p className="eyebrow text-emerald-600">VERIFIED ADMIN WORKSPACE</p>
-            </div>
-            <h1 className="page-title mt-2">
-              Keep the hub useful.
-            </h1>
-            <p className="mt-2 text-xs font-semibold text-ink-500 font-mono">
-              Authenticated: {email}
-            </p>
-          </div>
-          <Link href="/admin/assessments" className="btn-primary">Assessments →</Link>
-          <button className="btn-ghost self-start text-xs font-bold text-ink-600 hover:text-brand-red-ink" onClick={onSignOut}>
-            <Icon name="logout" className="h-4 w-4" /> Sign out
+      <div className="container-px jv-admin">
+        <header className="ops-head">
+          <button className="ops-menu" aria-expanded={menu} aria-controls="admin-nav" aria-label="Manage sections" onClick={()=>showMenu(!menu)}>
+            <Icon name={menu?"close":"menu"}/> Sections
           </button>
-        </div>
-
-        <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[240px_minmax(0,1fr)]">
-          <aside className="card h-fit space-y-1 p-3">
-            <p className="px-3 py-2 text-xs font-bold uppercase tracking-wider text-ink-500">
-              Destinations
-            </p>
-            <AdminNavGroup
-              active={tab}
-              onPick={setTab}
-              items={[
-                { key: "internships", label: "Internships", count: countByCategory("internship") },
-                { key: "applications", label: "Applications", count: null },
-                { key: "certifications", label: "Certifications", count: countByCategory("certification") },
-                { key: "research", label: "Research", count: countByCategory("research") },
-                { key: "competitions", label: "Competitions", count: competitions.length },
-                { key: "events", label: "Events", count: null },
-                { key: "hackathons", label: "Hackathons", count: hackathons.length },
-                { key: "circle", label: "Circle", count: null },
-                { key: "pulse", label: "Pulse", count: pulsePosts.length },
-              ]}
-            />
-            <p className="px-3 pb-2 pt-4 text-xs font-bold uppercase tracking-wider text-ink-500">
-              Other content
-            </p>
-            <AdminNavGroup
-              active={tab}
-              onPick={setTab}
-              items={[
-                { key: "opportunities", label: "All listings", count: opportunities.length },
-                { key: "registrations", label: "Competition Registrations", count: competitions.length },
-                {
-                  key: "reviews",
-                  label: "Reviews (Moderation)",
-                  count: reviews.filter((r) => r.status === "pending").length,
-                  alert: true,
-                },
-                { key: "mentors", label: "Mentors", count: mentors.length },
-                { key: "videos", label: "College Videos", count: videos.length },
-                { key: "team_roles", label: "Team Roles", count: teamRoles.length },
-                { key: "team_members", label: "Team Members", count: teamMembers.length },
-                { key: "colleges", label: "College Images", count: colleges.length },
-                { key: "animations", label: "Homepage Animation", count: animations.filter((a) => a.enabled).length },
-                { key: "push", label: "Push Announcements", count: null },
-                { key: "badges", label: "Badges", count: null },
-              ]}
-            />
+          <div><small>JAVLIN / Admin</small><h1>{current.label}</h1></div>
+          <div className="ops-right">
+            <Link href="/admin/assessments"><Icon name="monitor"/>Assessments</Link>
+            <button disabled={loading} onClick={()=>void refresh()} aria-label="Refresh overview"><Icon className={loading?"animate-spin":""} name="refresh"/></button>
+            <button title={email} aria-label="Sign out" onClick={onSignOut}><Icon name="logout"/></button>
+          </div>
+        </header>
+        <div className="ops-layout">
+          <aside id="admin-nav" className={"ops-nav"+(menu?" is-open":"")}>
+            <label><Icon name="search"/><input type="search" placeholder="Find a section" aria-label="Find a section" value={find} onChange={e=>search(e.target.value)}
+              onKeyDown={e=>{if(e.key==="Escape"){search(""); showMenu(false);} if(e.key==="Enter"){const first=sections.find(t=>matches(t.label));if(first)pick(first.key);}}}/></label>
+            {groups.map(group=><nav key={group.title} aria-label={group.title}>
+              {group.items.some(t=>matches(t.label)) && <small>{group.title}</small>}
+              {group.items.filter(t=>matches(t.label)).map(item=><button key={item.key} aria-current={tab===item.key?"page":undefined} onClick={()=>pick(item.key)}>
+                <Icon name={item.icon}/>{item.label}{item.count!==undefined && <b>{loading?"…":item.count}</b>}
+              </button>)}
+            </nav>)}
+            {matches("Assessments quizzes interviews") && <Link href="/admin/assessments"><Icon name="monitor"/>Assessments ↗</Link>}
+            {!sections.some(t=>matches(t.label)) && !matches("Assessments quizzes interviews") && <p>No matching sections</p>}
           </aside>
-
-          <div className="min-w-0">
+          <div className="ops-body" key={tab}>
+            {failed && <p className="ax-note" role="alert">Some sections could not load. Refresh to retry.</p>}
+            {tab==="overview" && <>
+              <section className="ops-hero">
+                <small>Workspace</small>
+                <h2>What’s happening today</h2>
+                <div className="ops-stats">
+                  {([{key:"opportunities",label:"Open listings",n:openListings.length},{key:"registrations",label:"Competitions",n:competitions.length},{key:"reviews",label:"Pending reviews",n:pending}] as const).map(x=>
+                    <button key={x.key} onClick={()=>pick(x.key)}><b>{loading?"…":x.n}</b>{x.label}</button>)}
+                </div>
+              </section>
+              <section className="ops-shortcuts">
+                <button onClick={()=>pick("competitions")}><Icon name="trophy"/>Competitions</button>
+                <button onClick={()=>pick("registrations")}><Icon name="users"/>Registrations</button>
+                <Link href="/admin/assessments"><Icon name="monitor"/>Quiz & results</Link>
+                <button onClick={()=>pick("applications")}><Icon name="briefcase"/>Applications</button>
+              </section>
+              <section className="ops-deadlines">
+                <h2>Closing soon</h2>
+                {deadlines.map(({item,time})=><Link key={item.id} href={"/opportunities/"+item.id}>
+                  <span><b>{item.title}</b><small>{item.organization}</small></span>
+                  <time>{new Date(time!).toLocaleDateString("en-IN",{day:"numeric",month:"short",timeZone:"Asia/Kolkata"})}</time><Icon name="arrow"/>
+                </Link>)}
+                {!deadlines.length && <p>{loading ? "Loading deadlines…" : "No upcoming deadlines."}</p>}
+              </section>
+            </>}
             {message && (
-              <div className="mb-4 flex items-center justify-between rounded-xl bg-brand-blue-soft px-4 py-3 text-sm font-semibold text-brand-blue">
+              <div role="status" className="ops-alert mb-4 flex items-center justify-between rounded-xl bg-brand-blue-soft px-4 py-3 text-sm font-semibold text-brand-blue">
                 <span>{message}</span>
                 <button onClick={() => setMessage(null)} className="text-xs font-bold hover:underline">Dismiss</button>
               </div>
@@ -499,7 +509,7 @@ function AdminDashboard({ email, onSignOut }: { email: string; onSignOut: () => 
                 items={opportunities.filter((item) => item.category === "internship")}
                 lockCategory="internship"
                 sectionTitle="Internships"
-                sectionNote="Every row here is what /opportunities/internships lists. Jobs, fellowships and scholarships are filed under All listings."
+
                 onSaved={(msg) => { setMessage(msg); refresh(); }}
               />
             )}
@@ -509,7 +519,7 @@ function AdminDashboard({ email, onSignOut }: { email: string; onSignOut: () => 
                 items={opportunities.filter((item) => item.category === "certification")}
                 lockCategory="certification"
                 sectionTitle="Certifications"
-                sectionNote="Filed as category “certification”. The role rail on the public page reads the Field column, so fill that in."
+
                 onSaved={(msg) => { setMessage(msg); refresh(); }}
               />
             )}
@@ -518,7 +528,7 @@ function AdminDashboard({ email, onSignOut }: { email: string; onSignOut: () => 
                 items={opportunities.filter((item) => item.category === "research")}
                 lockCategory="research"
                 sectionTitle="Research"
-                sectionNote="The public card shows the organisation, the field and the rewards or stipend text. Supervisor and department have no column yet."
+
                 onSaved={(msg) => { setMessage(msg); refresh(); }}
               />
             )}
@@ -527,7 +537,7 @@ function AdminDashboard({ email, onSignOut }: { email: string; onSignOut: () => 
                 items={competitions.filter((item) => !isHackathonListing(item))}
                 lockCategory="competition"
                 sectionTitle="Competitions"
-                sectionNote="Competitions that do not call themselves a hackathon. Rounds, prize, rewards, contacts and the entry shape are on the form below."
+
                 onSaved={(msg) => { setMessage(msg); refresh(); }}
               />
             )}
@@ -536,7 +546,7 @@ function AdminDashboard({ email, onSignOut }: { email: string; onSignOut: () => 
                 items={hackathons}
                 lockCategory="competition"
                 sectionTitle="Hackathons"
-                sectionNote="A hackathon is stored as a competition and recognised only when its own title or field says “hackathon”. Migration 018 proposes a kind column that would replace that reading."
+
                 onSaved={(msg) => { setMessage(msg); refresh(); }}
               />
             )}
@@ -628,19 +638,22 @@ function OpportunityManager({
   onSaved,
   lockCategory,
   sectionTitle,
-  sectionNote,
 }: {
   items: OpportunityRecord[];
   onSaved: (msg: string) => void;
   lockCategory?: OpportunityRecord["category"];
   sectionTitle?: string;
-  sectionNote?: string;
 }) {
   const blankSection: OpportunityInput = {
     ...blankOpportunity,
     category: lockCategory ?? blankOpportunity.category,
   };
   const [form, setForm] = useState<OpportunityInput>(blankSection);
+  const [editor, showEditor] = useState(false);
+  const [query, search] = useState("");
+  const [filter, filterBy] = useState("all");
+  const visibleItems = items.filter(item=>(filter==="all" || item.status===filter) &&
+    [item.title,item.organization,item.field].some(value=>value?.toLowerCase().includes(query.trim().toLowerCase())));
   const [editingId, setEditingId] = useState<string | undefined>();
   const [coursesText, setCoursesText] = useState("");
   const [logoUploading, setLogoUploading] = useState(false);
@@ -697,6 +710,8 @@ function OpportunityManager({
   }
 
   function startEdit(item: OpportunityRecord) {
+    showEditor(true);
+    window.scrollTo(0,0);
     setEditingId(item.id);
     setForm({
       title: item.title,
@@ -802,6 +817,10 @@ function OpportunityManager({
         return;
       }
     }
+    if (form.category==="competition" && form.teamFormationEnabled && form.maxTeamSize && (form.minTeamSize ?? 1)>form.maxTeamSize) {
+      onSaved("Maximum team size must be at least the minimum.");
+      return;
+    }
     const payload: OpportunityInput = {
       ...form,
       applicationMode: mode,
@@ -816,6 +835,7 @@ function OpportunityManager({
     if (result.error) {
       onSaved(result.error);
     } else {
+      showEditor(false);
       setRevision((n) => n + 1);
       let questionNote = "";
       if (internship && mode === "javlin" && result.data) {
@@ -844,17 +864,18 @@ function OpportunityManager({
 
   return (
     <div>
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <p className="eyebrow">Content management</p>
-          <h2 className="mt-2 text-2xl font-extrabold text-ink-900">{sectionTitle ?? "Opportunities"}</h2>
-          {sectionNote && <p className="mt-1 text-sm text-ink-500">{sectionNote}</p>}
-        </div>
-        <span className="text-sm text-ink-500">{items.length} total</span>
+      <div className="ops-filter">
+        <input type="search" className="field-input" aria-label="Search listings" placeholder="Search title, organiser or field" value={query} onChange={e=>search(e.target.value)}/>
+        <select className="field-input" aria-label="Listing status" value={filter} onChange={e=>filterBy(e.target.value)}>
+          <option value="all">All ({items.length})</option>
+          <option value="published">Published</option><option value="draft">Draft</option><option value="closed">Closed</option><option value="archived">Archived</option>
+        </select>
+        <button type="button" className="btn-primary" aria-expanded={editor} onClick={()=>showEditor(!editor)}>
+          <Icon name={editor?"close":"plus"}/>{editor ? "Hide editor" : editingId ? "Resume edit" : "New listing"}
+        </button>
       </div>
-
-      <form onSubmit={submit} className="card mt-6 p-5 sm:p-6">
-        <h3 className="text-lg font-bold text-ink-900">{editingId ? "Edit Opportunity" : "Create New Opportunity"}</h3>
+      {editor && <form onSubmit={submit} className="card mt-4 p-5">
+        <h3 className="text-lg font-bold text-ink-900">{editingId ? "Edit" : "Create"} · {sectionTitle ?? "Listing"}</h3>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div>
             <label className="field-label">Title</label>
@@ -1136,16 +1157,20 @@ function OpportunityManager({
             Mark as Featured Opportunity
           </label>
 
-          <label className="flex items-center gap-2 text-sm font-semibold text-ink-700">
+          {form.category==="competition" && <label className="flex items-center gap-2 text-sm font-semibold text-ink-700">
             <input
               type="checkbox"
               checked={form.teamFormationEnabled}
               onChange={(e) => setForm({ ...form, teamFormationEnabled: e.target.checked })}
             />
-            Enable Team Formation (competitions only)
-          </label>
-
-          {form.teamFormationEnabled && (
+            Register participants on JAVLIN
+          </label>}
+          {form.category==="competition" && form.teamFormationEnabled && <p className="text-xs text-ink-600">
+            {form.minTeamSize && form.minTeamSize>1 ? "Teams register automatically at "+form.minTeamSize+" members." :
+              form.maxTeamSize && form.maxTeamSize>1 ? "Solo and team entries register automatically." :
+              "Solo registration. Set a maximum above 1 to allow teams."}
+          </p>}
+          {form.category==="competition" && form.teamFormationEnabled && (
             <div className="ml-6 grid gap-4 sm:grid-cols-2">
               <div>
                 <label className="field-label">Min Team Size</label>
@@ -1178,20 +1203,21 @@ function OpportunityManager({
         <div className="mt-5 flex flex-wrap gap-2">
           <button disabled={logoUploading || posterUploading} className="btn-secondary">{editingId ? "Update Opportunity" : "Create Opportunity"}</button>
           {editingId && (
-            <button type="button" className="btn-ghost" disabled={logoUploading || posterUploading} onClick={() => { setEditingId(undefined); setForm(blankSection); setCoursesText(""); setDeadlineIst(""); setStartIst(""); }}>
+            <button type="button" className="btn-ghost" disabled={logoUploading || posterUploading} onClick={() => { showEditor(false); setEditingId(undefined); setForm(blankSection); setCoursesText(""); setDeadlineIst(""); setStartIst(""); }}>
               Cancel Edit
             </button>
           )}
         </div>
-      </form>
+      </form>}
 
-      <div className="mt-8 space-y-3">
-        {items.map((item) => (
+      <div className="ops-list">
+        {!visibleItems.length && <p className="p-4 text-sm">No matching listings.</p>}
+        {visibleItems.map((item) => (
           <div className="card flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between" key={item.id}>
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded-md bg-brand-blue-soft px-2 py-1 text-xs font-bold uppercase text-brand-blue">{item.category}</span>
-                <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${item.status === "published" ? "bg-brand-red-soft text-brand-red-ink" : "bg-surface-border text-ink-500"}`}>
+                <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${item.status === "published" ? "bg-emerald-50 text-emerald-700" : "bg-surface-border text-ink-500"}`}>
                   {item.status}
                 </span>
                 {item.featured && <span className="inline-flex items-center gap-1 text-xs font-bold text-brand-red-ink"><Icon name="star" className="h-3 w-3" fill="currentColor" /> Featured</span>}

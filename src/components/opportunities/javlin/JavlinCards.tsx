@@ -1,3 +1,4 @@
+import { progressLabel, type Progress } from "../../../lib/competitionProgress";
 import JavlinSaveButton from "../SaveButton";
 import OrganizationMark from "../../OrganizationMark";
 import ListingBenefit from "../ListingBenefit";
@@ -335,7 +336,7 @@ export function JavlinCertificationCard({ item, saved, onToggleSave }: SaveProps
 /* Competitions                                                        */
 /* ------------------------------------------------------------------ */
 
-export function JavlinCompetitionCard({ item, saved, onToggleSave }: SaveProps) {
+export function JavlinCompetitionCard({ item, saved, onToggleSave, progress }: SaveProps & {progress?:Progress}) {
   const href = opportunityHref(item.id);
   const facts = factsMap(item);
   const closed = useListingClosed(item);
@@ -381,7 +382,8 @@ export function JavlinCompetitionCard({ item, saved, onToggleSave }: SaveProps) 
         <div className="jv-card__actions">
           <JavlinDeadlinePill item={item} />
           <JavlinSaveButton item={item} saved={saved} onToggleSave={onToggleSave} />
-          <RegisterAction item={item} closed={closed} />
+          {progress ? <Link href={href+"#registration"} className="jv-status" data-progress={progress}>{progressLabel[progress]}</Link> :
+            <RegisterAction item={item} closed={closed} />}
         </div>
       </div>
       <div className="jv-card__strip">

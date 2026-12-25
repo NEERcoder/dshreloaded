@@ -1,3 +1,4 @@
+import {progressLabel} from "../lib/competitionProgress";
 import {lazy as loadAssessment,Suspense as AssessmentBoundary} from "react";
 const AssessmentUpdates=loadAssessment(()=>import("../assessments/Links"));
 import { getPublishedEvents } from "../lib/eventsAccess";
@@ -265,7 +266,7 @@ export default function DashboardPage() {
       setBadgesError(badgesResult.error);
     }
     setColleges(collegesResult.data);
-    setMyTeams(teamsResult.data ?? []);
+    setMyTeams((teamsResult.data ?? []).filter(t=>t.status==="active"));
 
     if (registrationsResult.error) {
       setMyRegistrations([]);
@@ -566,10 +567,10 @@ export default function DashboardPage() {
         profile,
         missingFields: completion.missing,
         hasPhoto: Boolean(profile?.avatarUrl),
-        entryCount: myRegistrations.length,
+        entryCount: myRegistrations.filter(r=>r.progress!=='incomplete').length,
         recordsCount: recordsError ? null : records.length,
       }),
-    [profile, completion.missing, myRegistrations.length, records.length, recordsError]
+    [profile, completion.missing, myRegistrations, records.length, recordsError]
   );
 
   const level = useMemo(() => levelInfo(steps), [steps]);
@@ -1218,14 +1219,14 @@ export default function DashboardPage() {
                               <div className="dv-item__main">
                                 <b><Link href={`/opportunities/${reg.competitionId}`}>{reg.title || "Competition"}</Link></b>
                                 <span>
-                                  {[reg.organization, reg.registrationType === "team" ? "Team" : "Solo", daysLeft]
+                                  {[reg.organization, reg.registrationType === "team" ? "Team" : "Solo", reg.liveRound ? "Live · "+reg.liveRound : daysLeft]
                                     .filter(Boolean)
                                     .join(" · ")}
                                 </span>
                               </div>
-                              <Link className={`dash-pill dash-pill--${reg.liveRound ? "live" : "review"}`}
-                                href={`/opportunities/${reg.competitionId}${reg.roundCount ? "#rounds" : "#registration"}`}>
-                                {reg.liveRound ? "Live · " + reg.liveRound : "Registered"}
+                              <Link className="jv-status" data-progress={reg.progress}
+                                href={reg.progress==="incomplete" && reg.teamId ? "/teams/"+reg.teamId : `/opportunities/${reg.competitionId}${reg.roundCount ? "#rounds" : "#registration"}`}>
+                                {progressLabel[reg.progress]}
                               </Link>
                             </li>
                           );

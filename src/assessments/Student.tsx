@@ -1,3 +1,4 @@
+import { cue } from "../lib/feedback";
 import { useEffect, useState, useRef } from "react";
 import {
   answerText,
@@ -38,7 +39,7 @@ export function List({ opportunity }: { opportunity?: string }) {
   }, [opportunity]);
   if (opportunity === "") {
     const upcoming = rows
-      ?.filter((x) => !x.submitted || x.released)
+      ?.slice()
       .slice(0, 3);
     if (!upcoming?.length) return null;
     return (
@@ -47,7 +48,7 @@ export function List({ opportunity }: { opportunity?: string }) {
           <a key={x.id} href={"/assessment/" + x.id}>
             {x.released
               ? "Results ready"
-              : x.started
+              : x.submitted ? "Submitted" : x.started
                 ? "Resume"
                 : Date.parse(x.opens) > Date.now()
                   ? "Scheduled"
@@ -77,7 +78,7 @@ export function List({ opportunity }: { opportunity?: string }) {
             Tests appear here for eligible internship applicants, solo
             participants and registered team captains.
           </p>
-          <a href="/competitions">Browse competitions →</a>
+          <a href="/opportunities/competitions">Browse competitions →</a>
         </div>
       )}
       {rows?.map((a) => (
@@ -100,7 +101,7 @@ export function List({ opportunity }: { opportunity?: string }) {
               </small>
             )}
           </span>
-          <strong className="ax-tag">
+          <strong className="ax-tag" data-progress={a.submitted ? "submitted" : undefined}>
             {a.released
               ? "Results"
               : a.submitted
@@ -137,14 +138,24 @@ function Video({ stream }: { stream: MediaStream }) {
     />
   );
 }
-function Result({ a, update }: { a: Live; update: (v: Live) => void }) {
+function Result({ a, update, uploads }: { a: Live; update: (v: Live) => void; uploads: string }) {
+  const [opportunity, target] = useState("");
+  useEffect(() => {
+    let active = true;
+    void rpc<Listed[]>("list").then(items => {
+      const item = items.find(row => row.id === a.id);
+      if (active && item) target(item.opportunity);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [a.id]);
   const [text, type] = useState(""),
     [msg, tell] = useState("");
   return (
     <>
-      <section className="ax-banner">
+      <section className="ax-banner ax-receipt">
+        <span className="ax-received"><Icon name="check-circle"/> Submitted</span>
         <small>{a.title}</small>
-        <h1>{a.released ? "Results" : "Assessment closed"}</h1>
+        <h1>{a.released ? "Results" : "Submission receipt"}</h1>
         <p>
           {a.reason === "rule"
             ? "Automatically submitted after two confirmed departures."
@@ -170,6 +181,11 @@ function Result({ a, update }: { a: Live; update: (v: Live) => void }) {
           <p>Results are pending release.</p>
         )}
       </section>
+      {uploads && <div role="status" className="ax-note">{uploads}</div>}
+      {!uploads.startsWith("Finishing") && <nav className="ax-actions ax-return">
+        {opportunity && <a href={"/opportunities/"+opportunity}>Back to listing →</a>}
+        <a href="/assessments">My assessments</a>
+      </nav>}
       {a.ranking && (
         <section className="ax-card">
           <h2>Participant leaderboard</h2>
@@ -191,8 +207,8 @@ function Result({ a, update }: { a: Live; update: (v: Live) => void }) {
           <p>{q.explanation}</p>
         </details>
       ))}
-      <section className="ax-card">
-        <h2>Request a review</h2>
+      <details className="ax-card" open={!!a.appeal}>
+        <summary>Request a review</summary>
         {a.appeal ? (
           <>
             <p>{a.appeal}</p>
@@ -221,8 +237,7 @@ function Result({ a, update }: { a: Live; update: (v: Live) => void }) {
             <p>{msg}</p>
           </>
         )}
-      </section>
-      <a href="/assessments">Back to my assessments →</a>
+      </details>
     </>
   );
 }
@@ -362,7 +377,7 @@ function Attempt({
   initial: Live;
   stream: MediaStream;
   face: string;
-  done: (v: Live) => void;
+  done: (v: Live, pending?: Promise<boolean>) => void;
 }) {
   const [a, set] = useState(initial),
     current = useRef(initial),
@@ -437,7 +452,7 @@ function Attempt({
             if (document.fullscreenElement)
               void document.exitFullscreen().catch(() => {});
             sessionStorage.removeItem(storage);
-            done(update);
+            done(update, monitor.current?.settle());
             return;
           }
           if (op === "event" && extra.event === "away" && update.strikes === 1)
@@ -465,6 +480,11 @@ function Attempt({
             window.scrollTo(0, 0);
           }
         } catch (e) {
+          if (op === "submit") {
+            ask(false);
+            expand(false);
+            window.scrollTo(0, 0);
+          }
           if (op === "save" || op === "move") save("Unsaved · retrying");
           tell(
             navigator.onLine
@@ -602,10 +622,15 @@ function Attempt({
           {clock(remain)}
         </b>
       </div>
-      <progress max={a.count} value={i + 1} />
+      <progress aria-label="Questions answered" max={a.count} value={isVideo ? i : count} />
+      {!isVideo && <div className="ax-completion">
+        <b>{count} of {a.count} answered</b>
+        <span>{a.count-count} left · {marked.length} flagged</span>
+        <button className="ax-link" disabled={busy || !remain} onClick={()=>ask(true)}>Finish →</button>
+      </div>}
       <div className="ax-row">
         <small>
-          {hardware ? "● Camera & mic on" : "Device interrupted"} · {a.strikes}
+          {hardware ? monitor.current?.recording() ? "● Sampling audio" : monitor.current?.uploading() ? "● Saving media" : "● Camera & mic on" : "Device interrupted"} · {a.strikes}
           /2 strikes
         </small>
         <small role="status">{!isVideo && status}</small>
@@ -646,7 +671,7 @@ function Attempt({
       ) : (
         <div className="ax-layout">
           <section className="ax-card ax-paper">
-            <div className="ax-row">
+            <div className="ax-row ax-question-meta">
               <small>
                 Question {i + 1} / {a.count} · +{q.points}{" "}
                 {q.penalty ? "−" + q.penalty : ""}
@@ -719,7 +744,7 @@ function Attempt({
               <button disabled={!i || busy} onClick={() => void go(i - 1)}>
                 ← Prev
               </button>
-              <button onClick={() => expand(!grid)}>Grid</button>
+              <button aria-expanded={grid} onClick={() => expand(!grid)}>Jump to</button>
               <button
                 className="ax-primary"
                 disabled={busy}
@@ -729,7 +754,8 @@ function Attempt({
               </button>
             </div>
           </section>
-          <aside className={"ax-card ax-nav " + (grid ? "open" : "")}>
+          <aside className={"ax-card ax-nav " + (grid ? "open" : "")} aria-label="Jump to question">
+            <button className="ax-close-grid" onClick={()=>expand(false)}>Close questions ×</button>
             <div className="ax-row">
               <b>{count} answered</b>
               <small>{marked.length} flagged</small>
@@ -738,13 +764,14 @@ function Attempt({
               {a.sequence.map((id, j) => (
                 <button
                   key={id}
+                  aria-label={`Question ${j+1}, ${(q.id===id ? value : a.answers[id])?.trim() ? "answered" : "unanswered"}${marked.includes(id) ? ", flagged" : ""}`}
                   aria-pressed={q.id === id}
                   className={
-                    (a.answers[id] ? "filled " : "") +
+                    ((q.id===id ? value : a.answers[id])?.trim() ? "filled " : "") +
                     (marked.includes(id) ? "marked" : "")
                   }
                   disabled={busy}
-                  onClick={() => void go(j)}
+                  onClick={() => q.id === id ? expand(false) : void go(j)}
                 >
                   {j + 1}
                 </button>
@@ -754,21 +781,22 @@ function Attempt({
           </aside>
         </div>
       )}
-      {confirm && (
-        <section className="ax-card ax-confirm">
+      {confirm && remain > 0 && (
+        <section className="ax-card ax-confirm" role="dialog" aria-modal="true" aria-label="Confirm submission">
+          <small>Time remaining · {clock(remain)}</small>
           <h2>Submit your answers?</h2>
           <p>
             {count} of {a.count} answered · {marked.length} flagged. This ends
             your attempt.
           </p>
           <div className="ax-actions">
-            <button onClick={() => ask(false)}>Review</button>
+            <button disabled={busy} autoFocus onClick={() => { ask(false); expand(true); }}>Review answers</button>
             <button
               className="ax-primary"
               disabled={busy}
               onClick={() => void requestChange("submit")}
             >
-              Submit now
+              {busy ? "Submitting…" : "Submit now"}
             </button>
           </div>
         </section>
@@ -785,6 +813,13 @@ export default function Student({ id }: { id: string }) {
     [active, start] = useState(false);
   const { stream, enable, face, stop } = useCamera();
   const [sample, preview] = useState("");
+  const [uploads, notify] = useState("");
+  useEffect(() => {
+    if (!uploads.startsWith("Finishing")) return;
+    function warn(e: BeforeUnloadEvent) { e.preventDefault(); e.returnValue = true; }
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [uploads]);
   const [delta, advance] = useState(0);
   useEffect(() => {
     if (!a || active || a.submitted) return;
@@ -806,15 +841,21 @@ export default function Student({ id }: { id: string }) {
     return (
       <section className="ax-card">{msg || "Checking your entry…"}</section>
     );
-  if (a.submitted) return <Result a={a} update={set} />;
+  if (a.submitted) return <Result a={a} update={set} uploads={uploads}/>;
   if (active && stream)
     return (
       <Attempt
         initial={a}
         stream={stream}
         face={face}
-        done={(v) => {
+        done={(v, pending) => {
           stop();
+          if (v.reason === "student") cue("complete");
+          window.scrollTo(0,0);
+          if (pending && needsStorage(a)) {
+            notify("Finishing private uploads. Keep this tab open.");
+            void pending.then(ok=>notify(ok ? "" : "Your answers are saved. Some media could not be confirmed. Request a review if needed."));
+          }
           set(v);
         }}
       />
@@ -861,7 +902,14 @@ export default function Student({ id }: { id: string }) {
         </p>
       ) : (
         <>
-          <section className="ax-card">
+          <ol className="ax-steps">
+            {["Consent","Device check","Start"].map((label,i)=>{
+              const phase=!checks.every(Boolean) ? 0 : stream && ["ok","movement","gaze"].includes(face) ? 2 : 1;
+              return <li key={label} aria-current={phase===i ? "step" : undefined} data-done={phase>i}><b>{phase>i?"✓":i+1}</b>{label}</li>;
+            })}
+          </ol>
+          <div className="ax-preflight">
+          <section className="ax-card ax-consent">
             <h2>Before you begin</h2>
             <p>{a.settings.instructions}</p>
             <p>
@@ -908,8 +956,12 @@ export default function Student({ id }: { id: string }) {
               </label>
             ))}
           </section>
-          <section className="ax-card">
-            <h2>Equipment check</h2>
+          <section className="ax-card ax-equipment">
+            <h2>Device check</h2>
+            {!stream && <div className="ax-device">
+              <Icon name="mic"/><b>{checks.every(Boolean) ? "Ready to check" : checks.filter(Boolean).length+" of 3 confirmations"}</b>
+              <p>{a.started ? "Your timer is running." : "Your timer starts when you press Start assessment."}</p>
+            </div>}
             {stream && (
               <>
                 <Video stream={stream} />
@@ -1013,6 +1065,7 @@ export default function Student({ id }: { id: string }) {
               </div>
             )}
           </section>
+          </div>
         </>
       )}
     </>

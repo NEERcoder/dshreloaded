@@ -840,7 +840,7 @@ function Results({ p, back }: { p: Paper; back: () => void }) {
         <section className="ax-card">
           <h2>{name}</h2>
           <small>
-            {r.reason || "Active"} · {r.strikes} strikes · {stamp(r.started)}
+            {r.submitted ? "Submitted" : "Active"} · {r.strikes} strikes · {stamp(r.started)}
           </small>
           {r.appeal && <p className="ax-note">Appeal · {r.appeal}</p>}
           <details>
@@ -1005,7 +1005,7 @@ function Results({ p, back }: { p: Paper; back: () => void }) {
               <span>
                 {x.name}
                 <small>
-                  {stamp(x.started)} · {x.reason || "Active"}
+                  {stamp(x.started)} · {x.submitted ? "Submitted" : "Active"}{x.reason==="time" ? " · Time expired" : x.reason==="rule" ? " · Auto-submit" : ""}
                 </small>
               </span>
               <span>
@@ -1032,6 +1032,8 @@ function Results({ p, back }: { p: Paper; back: () => void }) {
   );
 }
 export default function Admin() {
+  const [query, search] = useState("");
+  const [filter, filterBy] = useState("all");
   const [data, set] = useState<{ papers: Listed[]; targets: Target[] }>(),
     [edit, open] = useState<Paper>(),
     [result, show] = useState<Paper>(),
@@ -1063,6 +1065,8 @@ export default function Admin() {
       tell(explain(e));
     }
   }
+  const papers = data?.papers.filter(p=>p.title.toLowerCase().includes(query.trim().toLowerCase()) &&
+    (filter==="all" || filter===(p.released?"released":p.published?"published":"draft")));
   if (result) return <Results p={result} back={refresh} />;
   if (data && edit)
     return (
@@ -1130,8 +1134,16 @@ export default function Admin() {
           </a>
         </div>
       )}
-      {data?.papers.map((p) => (
-        <section className="ax-card" key={p.id}>
+      {!!data?.papers.length && <div className="ax-search">
+        <input aria-label="Find assessment" type="search" placeholder="Find assessment" value={query} onChange={e=>search(e.target.value)}/>
+        <select value={filter} aria-label="Filter assessments" onChange={e=>filterBy(e.target.value)}>
+          <option value="all">All ({data.papers.length})</option><option value="draft">Draft</option>
+          <option value="published">Published</option><option value="released">Results released</option>
+        </select>
+      </div>}
+      {data?.papers.length && !papers?.length ? <p>No matching assessments</p> : null}
+      {papers?.map((p) => (
+        <section className="ax-card ax-paper-row" key={p.id}>
           <small>
             {p.kind} · {p.count} questions ·{" "}
             {p.released

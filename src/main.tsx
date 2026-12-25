@@ -7,6 +7,9 @@ import "./javlin-sections.css";
 import "./dashboard.css";
 import "./discovery.css";
 
+import "./experience.css";
+import { installFeedback } from "./lib/feedback";
+installFeedback();
 initFirebaseAnalytics();
 
 createRoot(document.getElementById("root")!).render(

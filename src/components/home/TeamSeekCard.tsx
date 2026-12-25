@@ -39,7 +39,7 @@ export default function TeamSeekCard({ team, action, note }: TeamSeekCardProps) 
           <span className="rounded-full bg-surface-soft px-2 py-0.5 text-[11px] font-bold text-ink-500">Full</span>
         ) : openSpots !== null ? (
           <span className="rounded-full bg-brand-red-soft px-2 py-0.5 text-[11px] font-bold text-brand-red-ink">
-            Needs {openSpots} member{openSpots === 1 ? "" : "s"}
+            {openSpots} open spot{openSpots === 1 ? "" : "s"}
           </span>
         ) : (
           <span className="rounded-full bg-brand-red-soft px-2 py-0.5 text-[11px] font-bold text-brand-red-ink">

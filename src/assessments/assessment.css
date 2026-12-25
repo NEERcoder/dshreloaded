@@ -482,3 +482,84 @@
     gap: 6px;
   }
 }
+
+/* Shared assessment workflow */
+.ax-root .ax {max-width:1020px}
+.ax-root .ax:has(.ax-timer) {gap:8px}
+.ax-root .ax-card {padding:17px;gap:11px;border-radius:16px}
+.ax-steps,.ax-steps li,.ax-steps b,.ax-completion,.ax-received,.ax-return a {display:flex;align-items:center}
+.ax-steps {list-style:none;gap:8px;padding:8px;background:#fff;border:1px solid var(--line);border-radius:14px}
+.ax-steps li {flex:1;gap:8px;font-weight:720;font-size:13px;color:#607492;padding:8px 10px;border-radius:9px}
+.ax-steps b {width:23px;height:23px;justify-content:center;background:#e7edf6;border-radius:50%;font-size:11px;flex:none}
+.ax-steps li[aria-current]{color:#134db8;background:#eaf2ff}
+.ax-steps li[aria-current] b {background:#1254d0;color:white}
+.ax-steps li[data-done=true] b {background:#dcf7eb;color:#02664b}
+.ax-preflight,.ax-search {display:grid;gap:12px;align-items:start;grid-template-columns:minmax(0,1.32fr) minmax(0,1fr)}
+.ax-search {grid-template-columns:1fr minmax(125px,26%);gap:8px}
+.ax .ax-consent {font-size:13px;line-height:1.5}
+.ax .ax-consent h2:not(:first-child) {padding-top:13px;border-top:1px solid var(--line)}
+.ax .ax-consent label {padding:10px;border:1px solid #dae6f7;border-radius:11px;cursor:pointer}
+.ax .ax-consent label:has(:checked) {background:#edfcf6;color:#076047;border-color:#9edac4}
+.ax .ax-consent label input {accent-color:#0b8264}
+.ax .ax-equipment {position:sticky;top:14px}
+.ax-device {display:grid;gap:8px;justify-items:center;text-align:center;border-radius:14px;background:#f1f6ff;padding:30px 16px;font-size:13px}
+.ax-device svg {width:44px;height:44px;color:#1654c5;padding:10px;background:#dceaff;border-radius:14px}
+.ax-equipment .ax-actions button {flex:auto}
+.ax-equipment video {max-height:32vh}
+.ax .ax-timer {background:linear-gradient(115deg,#081e40,#103b81);padding:11px 16px}
+.ax-timer b {flex:none;color:#b2fbe3}
+.ax .ax-completion {font-size:12px;gap:10px;flex-wrap:wrap}
+.ax-completion span {color:#546985}
+.ax .ax-completion button {margin-left:auto;min-height:32px;font-size:13px}
+.ax-root .ax .ax-paper {gap:10px}
+.ax .ax-choice {transition:background .15s,border-color .15s,box-shadow .15s;padding:10px 12px}
+.ax .ax-choice[aria-pressed=true] {box-shadow:inset 3px 0 #175cde}
+.ax .ax-choice[aria-pressed=true]:after {content:"✓";font-weight:800;margin-left:auto}
+.ax .ax-choice[disabled] {opacity:.83}
+.ax .ax-question-meta b {background:#edf3ff;border-radius:8px;padding:5px 9px;font-size:13px;font-variant-numeric:tabular-nums}
+.ax .ax-nav {position:sticky;top:75px;max-height:calc(100dvh - 90px);overflow:auto}
+.ax .ax-nums {max-height:48vh;overflow:auto;padding:2px}
+.ax .ax-nums button {min-height:39px}
+.ax .ax-close-grid {display:none}
+.ax .ax-confirm {padding:20px;bottom: max(24px,env(safe-area-inset-bottom))}
+.ax .ax-confirm button {flex:auto}
+.ax .ax-receipt {background:linear-gradient(124deg,#063b3c,#0a6557 80%,#167c6a)}
+.ax .ax-receipt :is(p,small) {color:#d5fff3}
+.ax-received {color:#00563e;background:#bcffe7;gap:7px;border-radius:20px;padding:6px 12px;width:fit-content;font-weight:800;font-size:13px;margin-bottom:6px}
+.ax-received svg {width:17px;height:17px}
+.ax .ax-return a {min-height:42px;padding:8px 15px;font-size:13px;border:1px solid #c8d9ee;border-radius:11px;background:white}
+.ax-inline .ax-row.ax-card {padding:13px 16px;gap:10px;border-left:4px solid var(--blue)}
+.ax-inline .ax-row.ax-card span {flex:1 1 185px}
+.ax .ax-paper-row {grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 12px}
+.ax-paper-row :is(small,p,h2) {grid-column:1}
+.ax-paper-row .ax-actions {grid-column:2;grid-row:1/4}
+.ax-root .ax .ax-tabs {position:sticky;top:0;z-index:4;background:#f3f7fe;padding:6px 0}
+@media(max-width:750px){
+ .ax-preflight,.ax .ax-paper-row {grid-template-columns:minmax(0,1fr);gap:9px}
+ .ax .ax-paper-row .ax-actions {grid-column:1;grid-row:auto}
+ .ax-root .ax .ax-card {padding:13px;gap:9px}
+ .ax-root .ax .ax-banner {padding:16px;gap:6px}
+ .ax-root .ax .ax-banner h1 {font-size:23px}
+ .ax-root .ax .ax-banner p {font-size:13px}
+ .ax .ax-equipment {position:static}
+ .ax-device {padding:14px}
+ .ax-steps {gap:2px;padding:4px}
+ .ax-steps li {padding:6px 3px;justify-content:center;gap:4px;font-size:11px}
+ .ax-steps b {width:19px;height:19px}
+ .ax .ax-completion {gap:5px;font-size:11px}
+ .ax .ax-timer {padding:9px 12px;font-size:13px}
+ .ax .ax-timer b {font-size:18px}
+ .ax .ax-choice {font-size:14px;padding:9px}
+ .ax .ax-paper h2 {font-size:18px}
+ .ax .ax-controls {z-index:2;gap:5px}
+ .ax .ax-controls button {min-height:44px}
+ .ax .ax-nav.open {display:grid;position:fixed;inset:auto 9px max(10px,env(safe-area-inset-bottom));z-index:6;max-height:75dvh;box-shadow:0 0 0 150vmax #071c3999}
+ .ax .ax-close-grid {display:flex;justify-self:end;min-height:34px}
+ .ax .ax-nums button {padding:4px}
+ .ax .ax-nums {max-height:42dvh}
+}
+@media(prefers-reduced-motion:no-preference){
+ .ax .ax-choice:active:not(:disabled) {transform:scale(.994)}
+ .ax-received,.ax-nav.open,.ax-receipt {animation:ax-appear .22s ease-out}
+ @keyframes ax-appear {from {opacity:.4;transform:translateY(5px)} to {opacity:1;transform:none}}
+}

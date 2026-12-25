@@ -1,3 +1,4 @@
+import { useCompetitionProgress } from "../../hooks/useCompetitionProgress";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Icon from "../Icon";
 import { SkeletonOpportunityGrid } from "../Skeleton";
@@ -147,6 +148,7 @@ export default function OpportunityBrowser({
   const countsRequested = useRef(new Set<string>());
 
   const categoriesKey = categories.join("|");
+  const progress = useCompetitionProgress(categoriesKey);
 
   useEffect(() => {
     let cancelled = false;
@@ -276,16 +278,16 @@ export default function OpportunityBrowser({
         return <ResearchListingCard key={item.id} item={item} />;
       case "competition":
         return (
-          <CompetitionListingCard key={item.id} item={item} registeredTeams={counts[item.id] ?? null} />
+          <CompetitionListingCard key={item.id} item={item} registeredTeams={counts[item.id] ?? null} progress={progress[item.id]} />
         );
       case "hackathon":
         return (
-          <HackathonListingCard key={item.id} item={item} registeredTeams={counts[item.id] ?? null} />
+          <HackathonListingCard key={item.id} item={item} registeredTeams={counts[item.id] ?? null} progress={progress[item.id]} />
         );
       case "certification":
         return <CertificationListingCard key={item.id} item={item} />;
       default:
-        return <OpportunityCard key={item.id} item={item} />;
+        return <OpportunityCard key={item.id} item={item} progress={progress[item.id]}/>;
     }
   }
 

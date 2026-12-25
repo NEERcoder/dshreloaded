@@ -1,3 +1,4 @@
+import { progressLabel, type Progress } from "../../lib/competitionProgress";
 import type { ReactNode } from "react";
 import Icon from "../Icon";
 import DeadlinePill from "./DeadlinePill";
@@ -249,9 +250,11 @@ export function ResearchListingCard({ item }: { item: OpportunityRecord }) {
 export function CompetitionListingCard({
   item,
   registeredTeams,
+  progress,
 }: {
   item: OpportunityRecord;
   registeredTeams: number | null;
+  progress?: Progress;
 }) {
   const href = opportunityHref(item.id);
   const entry = competitionRegistrationOptions(item);
@@ -293,7 +296,7 @@ export function CompetitionListingCard({
           )}
         </ul>
         <div className="mt-auto flex flex-wrap items-center gap-2 pt-3">
-          {entry.solo || entry.createTeam ? (
+          {progress ? <Link className="jv-status" data-progress={progress} href={href+"#registration"}>{progressLabel[progress]}</Link> : entry.solo || entry.createTeam ? (
             <Link href={href} className="btn-primary justify-center text-[13px] font-bold uppercase tracking-wider">
               Register
             </Link>
@@ -391,9 +394,11 @@ export function CertificationListingCard({ item }: { item: OpportunityRecord }) 
 export function HackathonListingCard({
   item,
   registeredTeams,
+  progress,
 }: {
   item: OpportunityRecord;
   registeredTeams: number | null;
+  progress?: Progress;
 }) {
   const href = opportunityHref(item.id);
   const entry = competitionRegistrationOptions(item);
@@ -438,7 +443,7 @@ export function HackathonListingCard({
           {rounds > 0 && <FactToken icon="flag">{`${rounds} round${rounds === 1 ? "" : "s"}`}</FactToken>}
         </ul>
         <div className="mt-auto flex flex-wrap items-center gap-2 pt-3">
-          {entry.solo || entry.createTeam ? (
+          {progress ? <Link className="jv-status" data-progress={progress} href={href+"#registration"}>{progressLabel[progress]}</Link> : entry.solo || entry.createTeam ? (
             <Link href={href} className="hackathon-card__cta">
               Register
             </Link>

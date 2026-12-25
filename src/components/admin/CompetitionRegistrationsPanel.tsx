@@ -1,8 +1,8 @@
+import {progressLabel} from "../../lib/competitionProgress";
 import { useEffect, useMemo, useState } from "react";
 import Icon from "../Icon";
 import {
   getCompetitionRegistrationRecords,
-  getCompetitionTeamsForCompetition,
   type CompetitionRegistrationRecord,
   type OpportunityRecord,
 } from "../../lib/dataAccess";
@@ -16,7 +16,7 @@ type Props = {
 };
 
 const TYPE_FILTERS = ["all", "solo", "team"] as const;
-const STATUS_FILTERS = ["all", "registered", "withdrawn"] as const;
+const STATUS_FILTERS = ["all", "registered", "incomplete", "submitted", "withdrawn"] as const;
 
 function Badge({ tone, children }: { tone: "ok" | "muted" | "info"; children: React.ReactNode }) {
   const classes =
@@ -43,7 +43,8 @@ function Badge({ tone, children }: { tone: "ok" | "muted" | "info"; children: Re
 export default function CompetitionRegistrationsPanel({ competitions, onSaved }: Props) {
   const [competitionId, setCompetitionId] = useState(competitions[0]?.id ?? "");
   const [records, setRecords] = useState<CompetitionRegistrationRecord[]>([]);
-  const [formingCount, setFormingCount] = useState(0);
+  const [version, refresh] = useState(0);
+  const formingCount = records.filter(r=>r.status==="incomplete").length;
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -58,6 +59,13 @@ export default function CompetitionRegistrationsPanel({ competitions, onSaved }:
 
   const rounds = competition?.rounds ?? [];
   const selectedRound = rounds.find(round => round.id === roundId);
+  useEffect(()=>{
+    setRoundId((rounds.find(r=>r.phase==="live") ?? rounds[0])?.id ?? "");
+    setStatusFilter("all");
+    setQuery("");
+    setTypeFilter("all");
+  },[competitionId]);
+  const submittedCount = records.filter(r=>entries?.[entryKey(r.registrationId,roundId)]==="submitted").length;
   useEffect(() => {
     let cancelled = false;
     setEntries(null);
@@ -98,10 +106,7 @@ export default function CompetitionRegistrationsPanel({ competitions, onSaved }:
     }
     setLoading(true);
     setError(null);
-    Promise.all([
-      getCompetitionRegistrationRecords(competitionId),
-      getCompetitionTeamsForCompetition(competitionId),
-    ]).then(([registrationResult, teamResult]) => {
+    getCompetitionRegistrationRecords(competitionId).then(registrationResult => {
       if (cancelled) return;
       if (registrationResult.error) {
         setRecords([]);
@@ -109,38 +114,35 @@ export default function CompetitionRegistrationsPanel({ competitions, onSaved }:
       } else {
         setRecords(registrationResult.data);
       }
-      // A team with no registration row is still forming. Counting it here is
-      // what keeps "teams looking for members" out of the registered total.
-      const registeredTeamIds = new Set(
-        (registrationResult.data || [])
-          .filter((record) => record.status === "registered" && record.teamId)
-          .map((record) => record.teamId as string)
-      );
-      setFormingCount((teamResult.data || []).filter((team) => !registeredTeamIds.has(team.id)).length);
       setLoading(false);
     });
     return () => {
       cancelled = true;
     };
-  }, [competitionId]);
+  }, [competitionId,version]);
 
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return records.filter((record) => {
       if (typeFilter !== "all" && record.registrationType !== typeFilter) return false;
-      if (statusFilter !== "all" && record.status !== statusFilter) return false;
+      if (statusFilter==="submitted") {
+        if (entries?.[entryKey(record.registrationId,roundId)]!=="submitted") return false;
+      } else if (statusFilter !== "all" && record.status !== statusFilter) return false;
       if (!needle) return true;
       return [record.contestantName, record.contestantEmail, record.contestantPhone, record.teamName]
         .filter(Boolean)
         .some((value) => String(value).toLowerCase().includes(needle));
     });
-  }, [records, query, typeFilter, statusFilter]);
+  }, [records, query, typeFilter, statusFilter, entries, roundId]);
 
   const registeredCount = records.filter((record) => record.status === "registered").length;
 
   function exportWorkbook() {
     if (!competition || records.length === 0) return;
-    const result = buildRegistrationWorkbook(competition, records);
+    const result = buildRegistrationWorkbook(competition, records, [], selectedRound && entries ? {
+      title:selectedRound.title,
+      labels:records.map(r=>r.status==="registered" ? entryLabels[entries[entryKey(r.registrationId,roundId)] ?? "registered"] : "")
+    } : undefined);
     downloadBlob(result.blob, result.fileName);
     onSaved(
       `Exported ${result.counts.registered} registration${result.counts.registered === 1 ? "" : "s"}${
@@ -174,13 +176,14 @@ export default function CompetitionRegistrationsPanel({ competitions, onSaved }:
             ))}
           </select>
         </div>
+        <button type="button" className="btn-ghost" disabled={busy || loading} onClick={()=>refresh(n=>n+1)}>Refresh</button>
         <button
           type="button"
           onClick={exportWorkbook}
-          disabled={loading || records.length === 0}
+          disabled={loading || records.length === 0 || !!selectedRound && !entries}
           className="btn-secondary min-h-[44px] px-4 text-sm disabled:cursor-not-allowed disabled:opacity-50"
         >
-          <Icon name="download" className="h-4 w-4" /> Download Registration Excel
+          <Icon name="download" className="h-4 w-4" /> Export Excel
         </button>
       </div>
 
@@ -195,19 +198,18 @@ export default function CompetitionRegistrationsPanel({ competitions, onSaved }:
           </p>
           <p className="mt-1">{error}</p>
           <p className="mt-2 text-xs text-ink-500">
-            Registration records are read by a database function that only authorises admins. If
-            migration 013 has not been applied to this project yet, that function does not exist and
-            no records can be read — the frontend cannot substitute for it.
+            Refresh to try loading these entries again.
           </p>
         </div>
       ) : (
         <>
           <div className="mt-5 flex flex-wrap items-center gap-2 text-xs font-semibold text-ink-600">
             <Badge tone="ok">{registeredCount} registered</Badge>
+            {selectedRound && entries && <Badge tone="info">{submittedCount} submitted this round</Badge>}
             {records.some((record) => record.status === "withdrawn") && (
               <Badge tone="muted">{records.filter((r) => r.status === "withdrawn").length} withdrawn</Badge>
             )}
-            {formingCount > 0 && <Badge tone="info">{formingCount} still forming</Badge>}
+            {formingCount > 0 && <Badge tone="info">{formingCount} incomplete</Badge>}
           </div>
 
           <div className="filter-bar mt-4">
@@ -238,18 +240,20 @@ export default function CompetitionRegistrationsPanel({ competitions, onSaved }:
             >
               <option value="all">All statuses</option>
               <option value="registered">Registered</option>
+              <option value="incomplete">Registration incomplete</option>
+              {selectedRound && <option value="submitted">Submitted this round</option>}
               <option value="withdrawn">Withdrawn</option>
             </select>
           </div>
 
           {rounds.length > 0 && <div className="mt-3 rounded-xl bg-surface-soft p-3">
-            <label className="field-label">Update round entries
-              <select className="field-input" value={roundId} disabled={busy} onChange={e => setRoundId(e.target.value)}>
+            <label className="field-label">Round progress
+              <select className="field-input" value={roundId} disabled={busy} onChange={e => {setRoundId(e.target.value);setStatusFilter("all");}}>
                 <option value="">Choose a round</option>
                 {rounds.map((round,i)=><option key={round.id} value={round.id}>{i+1}. {round.title || "Round"}</option>)}
               </select>
             </label>
-            {selectedRound && <p className="mt-2 text-xs text-ink-600">Changes save immediately. Students see their own entry or their team’s entry.</p>}
+            {selectedRound && <p className="mt-2 text-xs text-ink-600">Registration and quiz submissions update automatically. Invitation and result changes save immediately.</p>}
             {roundError && <p role="alert" className="text-sm text-brand-red-ink">{roundError}</p>}
           </div>}
           {visible.length === 0 ? (
@@ -259,7 +263,7 @@ export default function CompetitionRegistrationsPanel({ competitions, onSaved }:
                 : "No registrations match these filters."}
             </p>
           ) : (
-            <div className="mt-5 -mx-5 overflow-x-auto px-5 sm:mx-0 sm:px-0">
+            <div className="ops-records">
               <table className="w-full min-w-[720px] border-collapse text-left text-sm">
                 <thead>
                   <tr className="text-[11px] font-extrabold uppercase tracking-wider text-ink-500">
@@ -280,9 +284,9 @@ export default function CompetitionRegistrationsPanel({ competitions, onSaved }:
                         {selectedRound && record.status === "registered" && (
                           <select className="field-input mt-2 min-w-[180px] text-xs" disabled={busy || !entries}
                             aria-label={"Round entry for " + (record.teamName || record.contestantName || "contestant")}
-                            value={entries?.[entryKey(record.registrationId,roundId)] ?? "pending"}
+                            value={entries?.[entryKey(record.registrationId,roundId)] ?? "registered"}
                             onChange={e => void updateEntry(record.registrationId, e.target.value as EntryStatus)}>
-                            {Object.entries(entryLabels).map(([value,label]) => <option key={value} value={value}>{label}</option>)}
+                            {Object.entries(entryLabels).map(([value,label]) => <option disabled={value==="submitted"} key={value} value={value}>{label}</option>)}
                           </select>
                         )}
                       </td>
@@ -308,11 +312,13 @@ export default function CompetitionRegistrationsPanel({ competitions, onSaved }:
                         )}
                       </td>
                       <td className="py-3 pr-3">
-                        <span className={record.status === "registered" ? "font-bold text-emerald-700" : "font-bold text-ink-500"}>
-                          {record.status}
-                        </span>
+                        {record.status === "registered" && entries?.[entryKey(record.registrationId, roundId)] === "submitted" ? (
+                          <span className="jv-status" data-progress="submitted">Submitted</span>
+                        ) : (
+                          <span className="jv-status" data-progress={record.status}>{progressLabel[record.status]}</span>
+                        )}
                       </td>
-                      <td className="py-3 text-xs text-ink-500">{record.registeredAt || "—"}</td>
+                      <td className="py-3 text-xs text-ink-500">{record.status === "incomplete" ? "—" : new Date(record.registeredAt).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -321,9 +327,7 @@ export default function CompetitionRegistrationsPanel({ competitions, onSaved }:
           )}
 
           <p className="mt-4 text-[11px] leading-relaxed text-ink-500">
-            Forming teams are listed separately in the export and are never counted as registered
-            entries. Workbooks are generated on demand from the live records — no copy is stored in
-            Storage, so nothing is left behind for another visitor to find.
+            Incomplete teams appear on their own sheet. The workbook includes all entries and the selected round.
           </p>
         </>
       )}

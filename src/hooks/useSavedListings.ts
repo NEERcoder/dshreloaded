@@ -1,3 +1,4 @@
+import { cue } from "../lib/feedback";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import {
@@ -70,6 +71,7 @@ export function useSavedListings() {
     (id: string) => {
       changed.current.add(id);
       const saving = !ids.includes(id);
+      cue(saving ? "save" : "undo");
       const next = toggleSavedId(ids, id);
       writeStorage(next);
       setIds(next);

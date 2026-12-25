@@ -1,7 +1,8 @@
 import { supabase } from "./supabase";
 
 export const entryLabels = {
-  pending: "Pending confirmation",
+  pending: "Awaiting invitation",
+  submitted: "Submitted",
   registered: "Registered",
   completed: "Completed",
   qualified: "Qualified",
@@ -15,8 +16,7 @@ export async function loadEntries(ids: string[]): Promise<RoundEntries> {
   if (!supabase) throw new Error("Status unavailable");
   const result: RoundEntries = {};
   for (let start = 0; start < ids.length; start += 60) {
-    const {data, error} = await supabase.from("competition_round_entries")
-      .select("registration_id,round_id,status").in("registration_id", ids.slice(start,start + 60));
+    const {data, error} = await supabase.rpc("competition_round_progress", {p_ids:ids.slice(start,start+60)});
     if (error) throw error;
     for (const row of data ?? []) {
       result[entryKey(row.registration_id, row.round_id)] = row.status;

@@ -1,3 +1,4 @@
+import { progressLabel, type Progress } from "../../lib/competitionProgress";
 import {lazy,Suspense} from "react";
 const AssessmentLinks=lazy(()=>import("../../assessments/Links"));
 import OrganizationMark from "../OrganizationMark";
@@ -35,7 +36,7 @@ export default function OpportunityDetail({ opportunityId }: { opportunityId: st
   const saves = useSavedListings();
   const {user} = useAuth();
   const [application, setApplication] = useState("");
-  const [registered, setRegistered] = useState(false);
+  const [registered, setRegistered] = useState<Progress | null>(null);
   const [roundJump, setRoundJump] = useState(0);
   const [imageFailed, setImageFailed] = useState(false);
   const nativeApplication = opp?.category === "internship" && modeOf(opp.applicationMode) === "javlin";
@@ -140,7 +141,7 @@ export default function OpportunityDetail({ opportunityId }: { opportunityId: st
   const action = application ? (
     <Link className="opp-action" href="/applications">{application} · My applications <Icon name="arrow"/></Link>
   ) : registrationAction ? (
-    <a href="#registration" className="opp-action">{registered ? "View entry" : "Register"} <Icon name="arrow"/></a>
+    <Link href="#registration" data-progress={registered || undefined} className="opp-action">{registered ? progressLabel[registered] : "Register"} <Icon name="arrow"/></Link>
   ) : !open ? (
     <button className="opp-action" disabled>{competition ? "Registration closed" : "Applications closed"}</button>
   ) : nativeApplication ? (
@@ -182,9 +183,9 @@ export default function OpportunityDetail({ opportunityId }: { opportunityId: st
           </div>
           <div className="opp-main-action">
             {action}
-            {competition && rounds.length>0 && <a href="#rounds" className="opp-stage-link" onClick={() => setRoundJump(n => n+1)}>
+            {competition && rounds.length>0 && <Link href="#rounds" className="opp-stage-link" onClick={() => setRoundJump(n => n+1)}>
               <Icon name="flag"/>{rounds.some(r=>r.phase==="live") ? "Live round" : "Rounds ("+rounds.length+")"}
-            </a>}
+            </Link>}
           </div>
         </header>
         {!!(info.length || teamSize || opp.rewards) && <div className="opp-facts">
@@ -193,10 +194,10 @@ export default function OpportunityDetail({ opportunityId }: { opportunityId: st
           {opp.rewards && <div><span><Icon name="award"/> Rewards</span><strong>{opp.rewards}</strong></div>}
         </div>}
       </div>
-      {user && (competition || nativeApplication) && <Suspense fallback={null}><AssessmentLinks id={opp.id}/></Suspense>}
+      {user && (competition || nativeApplication) && <Suspense fallback={null}><AssessmentLinks key={opp.id + (registered || "")} id={opp.id}/></Suspense>}
       <div className={"opp-body" + (internalEntry || (competition && rounds.length) ? " has-track" : "")}>
         {competition && (internalEntry || !!rounds.length) && <div className="opp-entry">
-          {internalEntry ? <CompetitionRegistration key={user?.id || "guest"} opportunity={opp} onRegistered={setRegistered} roundJump={roundJump} /> :
+          {internalEntry ? <CompetitionRegistration key={opp.id + (user?.id || "guest")} opportunity={opp} onRegistered={setRegistered} roundJump={roundJump} /> :
             <RoundTracker roundJump={roundJump} rounds={rounds} entryMessage="Check with the organiser"/>}
           {internalEntry && safeUrl && open && <a href={safeUrl} target="_blank" rel="noreferrer" className="opp-out">
             Organiser’s registration page <Icon name="external"/>

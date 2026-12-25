@@ -27,7 +27,7 @@ export default function RoundTracker({ rounds, registrationId, entryMessage, rou
     }
     const update = () => void refresh(registrationId);
     update();
-    const timer = window.setInterval(update, 60000);
+    const timer = window.setInterval(update, 20000);
     document.addEventListener("visibilitychange", update);
     return () => {
       cancelled = true;
@@ -52,7 +52,7 @@ export default function RoundTracker({ rounds, registrationId, entryMessage, rou
       <ol>{rounds.map((round,i) => {
         const phase = round.phase;
         const status = !registrationId ? entryMessage : error ? "Status unavailable" : !entries ? "Checking entry…" :
-          entryLabels[entries[entryKey(registrationId,round.id)] ?? "pending"];
+          entryLabels[entries[entryKey(registrationId,round.id)] ?? "registered"];
         const expanded = round.id === active?.id;
         return <li key={round.id} className={phase}>
           <button type="button" aria-expanded={expanded} onClick={()=>setSelection(expanded ? "" : round.id)}>
@@ -63,7 +63,7 @@ export default function RoundTracker({ rounds, registrationId, entryMessage, rou
           </button>
           {expanded && <div className="round-info">
             {round.details && <p>{round.details}</p>}
-            <div role="status">Your round entry <strong>{status}</strong></div>
+            <div role="status">Your entry <strong className="jv-status" data-progress={status === "Registration incomplete" ? "incomplete" : status.toLowerCase()}>{status}</strong></div>
           </div>}
         </li>;
       })}</ol>

@@ -51,12 +51,16 @@ function rosterText(record: CompetitionRegistrationRecord): string {
 export function buildRegistrationWorkbook(
   competition: ExportCompetition,
   records: CompetitionRegistrationRecord[],
-  formingTeams: FormingTeam[] = []
+  formingTeams: FormingTeam[] = [],
+  round?: {title:string; labels:string[]}
 ): { blob: Blob; fileName: string; counts: { registered: number; withdrawn: number; forming: number } } {
   const registered = records.filter((r) => r.status === "registered");
   const withdrawn = records.filter((r) => r.status === "withdrawn");
 
-  const registrationRows: SheetRow[] = records.map((record) => [
+  formingTeams = [...formingTeams, ...records.filter(r=>r.status==="incomplete").map(r=>({
+    name:r.teamName || "Team",memberCount:r.roster.length,status:r.status,createdAt:r.registeredAt
+  }))];
+  const registrationRows: SheetRow[] = records.flatMap((record,index) => record.status==="incomplete" ? [] : [[
     record.registrationId,
     competition.title,
     record.contestantName || "",
@@ -67,7 +71,8 @@ export function buildRegistrationWorkbook(
     record.status,
     istStamp(record.registeredAt),
     record.roster.length > 0 ? rosterText(record) : "",
-  ]);
+    ...(round ? [round.labels[index] || ""] : []),
+  ]]);
 
   const teams = registered.filter((r) => r.registrationType === "team" && r.teamId);
   const teamRows: SheetRow[] = teams.map((record) => [
@@ -107,6 +112,7 @@ export function buildRegistrationWorkbook(
         "Status",
         "Registered at (IST)",
         "Roster",
+        ...(round ? [round.title || "Round status"] : []),
       ],
       rows: registrationRows,
     },

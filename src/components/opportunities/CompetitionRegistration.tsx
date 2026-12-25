@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { progressLabel, progressOf, rosterHint, type Progress } from "../../lib/competitionProgress";
+import { cue } from "../../lib/feedback";
+import { useEffect, useRef, useState } from "react";
 import Icon from "../Icon";
 import RoundTracker from "./RoundTracker";
 import { Link, useLocation } from "../../lib/router";
@@ -9,14 +11,12 @@ import {
   getCompetitionRegisteredTeamCount,
   getDiscoverableCompetitionTeams,
   getMyCompetitionRegistration,
-  getMyCompetitionTeams,
   isListingOpen,
   joinCompetitionTeamByCode,
   registerForCompetitionSolo,
   requestToJoinCompetitionTeam,
   submitCompetitionTeamRegistration,
   withdrawCompetitionRegistration,
-  type CompetitionTeamRecord,
   type DiscoverableCompetitionTeam,
   type MyCompetitionRegistration,
   type OpportunityRecord,
@@ -24,7 +24,7 @@ import {
 import { deadlineInstant, formatDeadlineCountdown } from "../../lib/deadline";
 import { useDeadlineNow } from "../../hooks/useDeadlineNow";
 
-type Props = { opportunity: OpportunityRecord; roundJump: number; onRegistered: (value: boolean) => void };
+type Props = { opportunity: OpportunityRecord; roundJump: number; onRegistered: (value: Progress | null) => void };
 
 type Mode = "menu" | "solo" | "create" | "join";
 
@@ -44,7 +44,7 @@ export default function CompetitionRegistration({ opportunity, roundJump, onRegi
   const [registration, setRegistration] = useState<MyCompetitionRegistration | null>(null);
   const [registrationError, setRegistrationError] = useState(false);
   const [registrationLoaded, setRegistrationLoaded] = useState(false);
-  const [myTeams, setMyTeams] = useState<CompetitionTeamRecord[]>([]);
+  const revision = useRef(0);
   const [mode, setMode] = useState<Mode>("menu");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -62,47 +62,36 @@ export default function CompetitionRegistration({ opportunity, roundJump, onRegi
 
   const isCompetition = opportunity.category === "competition";
 
+  async function refreshRegistration() {
+    const version = ++revision.current;
+    const [result,count] = await Promise.all([
+      user ? getMyCompetitionRegistration(opportunity.id) : Promise.resolve({data:null,error:null}),
+      getCompetitionRegisteredTeamCount(opportunity.id)
+    ]);
+    if (version !== revision.current) return;
+    setRegistrationError(Boolean(result.error));
+    if (!result.error) setRegistration(result.data);
+    setRegisteredTeams(count.error ? null : count.data);
+    setRegistrationLoaded(true);
+  }
   useEffect(() => {
-    let cancelled = false;
-    setRegistrationLoaded(false);
-    setRegistrationError(false);
-    setRegistration(null);
-    setMyTeams([]);
-    if (!user) {
-      setRegistrationLoaded(true);
-      return;
-    }
-    getMyCompetitionRegistration(opportunity.id).then((result) => {
-      if (cancelled) return;
-      setRegistrationError(Boolean(result.error));
-      setRegistration(result.data);
-      setRegistrationLoaded(true);
-    });
-    getMyCompetitionTeams().then((result) => {
-      if (cancelled) return;
-      setMyTeams((result.data || []).filter((team) => team.competitionId === opportunity.id));
-    });
+    const refresh = () => { if (!document.hidden) void refreshRegistration(); };
+    refresh();
+    const timer = user ? window.setInterval(refresh, 20000) : undefined;
+    document.addEventListener("visibilitychange", refresh);
     return () => {
-      cancelled = true;
+      revision.current++;
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", refresh);
     };
-  }, [user, opportunity.id]);
-
-  useEffect(() => {
-    let cancelled = false;
-    getCompetitionRegisteredTeamCount(opportunity.id).then((result) => {
-      if (!cancelled) setRegisteredTeams(result.error ? null : result.data);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [opportunity.id]);
+  }, [user?.id, opportunity.id]);
 
   useEffect(() => {
     if (mode !== "join") return;
     let cancelled = false;
     getDiscoverableCompetitionTeams(opportunity.id).then((result) => {
       // `recruiting` is false once the deadline passes, the team is full or it
-      // has registered — a closed crew must not look like it is still hiring.
+      // has withdrawn.
       if (!cancelled) setDiscoverable((result.data ?? []).filter((team) => team.recruiting));
     });
     return () => {
@@ -111,20 +100,12 @@ export default function CompetitionRegistration({ opportunity, roundJump, onRegi
   }, [mode, opportunity.id]);
 
   const entered = registration?.status === "registered";
-  useEffect(() => { onRegistered(entered); }, [entered, onRegistered]);
-  const myTeam = myTeams[0] ?? null;
+  const progress = registration ? progressOf(registration) : null;
+  useEffect(() => { onRegistered(progress); }, [progress, onRegistered]);
   const minSize = opportunity.minTeamSize ?? 1;
-  const teamEligible = myTeam ? myTeam.memberCount >= minSize : false;
-
-  const statusChip = useMemo(() => {
-    if (!registration) return null;
-    return (
-      <span className="inline-flex items-center gap-1.5 rounded-md bg-emerald-50 px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-emerald-700">
-        <Icon name="check" className="h-3.5 w-3.5" />
-        Registered {registration.registrationType === "team" ? "as a team" : "solo"}
-      </span>
-    );
-  }, [registration]);
+  const maxSize = opportunity.maxTeamSize;
+  const rosterSize = registration?.memberCount ?? 0;
+  const enough = rosterSize >= minSize && (!maxSize || rosterSize <= maxSize);
 
   function goToSignIn() {
     navigate(`/login?next=${encodeURIComponent(`/opportunities/${opportunity.id}`)}`);
@@ -134,23 +115,16 @@ export default function CompetitionRegistration({ opportunity, roundJump, onRegi
     setBusy(true);
     setNotice(null);
     const result = await action();
-    setBusy(false);
     if (result.error) {
+      setBusy(false);
       setNotice(result.error);
       return false;
     }
-    setNotice(success);
+    await refreshRegistration();
+    setBusy(false);
+    cue(success.includes("withdrawn") ? "undo" : "complete");
+    setNotice(success==="Team created." || success==="Registration withdrawn." ? success : null);
     return true;
-  }
-
-  async function refreshRegistration() {
-    const result = await getMyCompetitionRegistration(opportunity.id);
-    setRegistrationError(Boolean(result.error));
-    setRegistration(result.data);
-    const teams = await getMyCompetitionTeams();
-    setMyTeams((teams.data || []).filter((team) => team.competitionId === opportunity.id));
-    const count = await getCompetitionRegisteredTeamCount(opportunity.id);
-    setRegisteredTeams(count.error ? null : count.data);
   }
 
   if (!isCompetition || !options.solo && !options.createTeam && !options.joinTeam) {
@@ -161,16 +135,12 @@ export default function CompetitionRegistration({ opportunity, roundJump, onRegi
 
   return (
     <>
-    <RoundTracker roundJump={roundJump} key={registration?.registrationId ?? "none"} rounds={opportunity.rounds ?? []}
-      registrationId={entered ? registration.registrationId : undefined}
-      entryMessage={authLoading || !registrationLoaded ? "Checking…" : registrationError ? "Status unavailable" :
-        !user ? "Sign in to check" : myTeam ? "Team forming" : "No JAVLIN entry"}/>
     <section id="registration" className="entry-form" aria-label="Registration">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="eyebrow">JAVLIN registration</p>
+          <p className="eyebrow">Registration</p>
           <h2 className="mt-1.5 text-lg font-extrabold text-ink-900">
-            {entered ? "Your entry" : open ? "Enter this competition" : "Registration closed"}
+            {registration ? registration.teamName || "Individual entry" : open ? "Choose how to enter" : "Registration closed"}
           </h2>
         </div>
         <p className="text-sm font-bold text-ink-500">
@@ -200,82 +170,33 @@ export default function CompetitionRegistration({ opportunity, roundJump, onRegi
         </p>
       ) : registrationError ? (
         <button className="opp-out" type="button" onClick={() => void refreshRegistration()}>Couldn’t check your entry. Try again</button>
-      ) : registration && registration.status === "registered" ? (
-        <div className="mt-4 rounded-xl border border-emerald-200 bg-emerald-50 p-4">
-          <div className="flex flex-wrap items-center gap-2">{statusChip}</div>
-          <p className="mt-2 text-sm text-emerald-900">
-            JAVLIN saved your entry. The organiser confirms participation separately.
-          </p>
-          {myTeam && (
-            <Link
-              href={`/teams/${myTeam.id}`}
-              className="btn-outline-blue mt-3 inline-flex min-h-[44px] items-center px-4 text-sm"
-            >
-              Manage {myTeam.name} <Icon name="arrow" className="h-4 w-4" />
+      ) : registration && progress ? (
+        <div className="entry-summary">
+          <div className="entry-meta">
+            <strong className="jv-status" data-progress={progress} role="status">{progressLabel[progress]}</strong>
+            {registration.teamId && <span>{rosterSize} joined · {minSize} required</span>}
+          </div>
+          {registration.teamId ? <>
+            <progress aria-label="Minimum team size" max={minSize} value={Math.min(minSize,rosterSize)} />
+            <p>{!open ? "Roster locked" : rosterHint(rosterSize,minSize,maxSize)}
+              {entered && !registration.captain && " · Your captain takes team quizzes."}</p>
+            <Link className="entry-team" href={`/teams/${registration.teamId}`}>
+              <Icon name="users" />{open && progress==="incomplete" ? "Complete team" : "View team"} <Icon name="arrow"/>
             </Link>
-          )}
-          {open && (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={async () => {
-                await run(
-                  () => withdrawCompetitionRegistration(registration.registrationId),
-                  "Your registration has been withdrawn."
-                );
-                await refreshRegistration();
-              }}
-              className="mt-3 block text-xs font-bold text-ink-500 underline-offset-2 hover:text-brand-red-ink hover:underline disabled:opacity-50"
-            >
-              Withdraw my registration
-            </button>
-          )}
+            {progress==="withdrawn" && registration.captain && enough && open &&
+              <button type="button" disabled={busy} className="btn-primary" onClick={async()=>{
+                await run(()=>submitCompetitionTeamRegistration(registration.teamId!), "Team registered.");
+              }}>Register again</button>}
+          </> : <p>{registration.submitted ? "Your answers have been received." : "Your place is confirmed."}</p>}
+          {open && entered && !registration.submitted && (!registration.teamId || registration.captain) &&
+            <button type="button" className="entry-withdraw" disabled={busy} onClick={async()=>{
+              if (!window.confirm(registration.teamId ? "Withdraw the entire team from this competition?" : "Withdraw your registration?")) return;
+              await run(()=>withdrawCompetitionRegistration(registration.registrationId), "Registration withdrawn.");
+              setMode("menu");
+            }}>Withdraw {registration.teamId ? "team" : "registration"}</button>}
         </div>
       ) : !open ? (
-        <div className="mt-4 rounded-xl border border-surface-border bg-surface-soft p-4">
-          <p className="flex items-center gap-2 text-sm font-extrabold uppercase tracking-wider text-ink-600">
-            <Icon name="lock" className="h-4 w-4" /> Registration Closed
-          </p>
-          <p className="mt-1.5 text-sm text-ink-500">
-            The deadline for this competition has passed. Rosters are locked and no new entries can
-            be accepted.
-          </p>
-        </div>
-      ) : myTeam ? (
-        <div className="mt-4 rounded-xl border border-surface-border p-4">
-          <p className="text-sm font-bold text-ink-800">Your team: {myTeam.name}</p>
-          <p className="mt-1 text-sm text-ink-500">
-            {myTeam.memberCount} of {minSize}
-            {opportunity.maxTeamSize ? `–${opportunity.maxTeamSize}` : ""} members
-            {teamEligible ? " — ready to register." : " — needs more members before it can register."}
-          </p>
-          {teamEligible ? (
-            <button
-              type="button"
-              disabled={busy}
-              onClick={async () => {
-                await run(
-                  () => submitCompetitionTeamRegistration(myTeam.id),
-                  "Team registration submitted."
-                );
-                await refreshRegistration();
-              }}
-              className="btn-primary mt-3 min-h-[48px] w-full justify-center"
-            >
-              {busy ? "Submitting…" : "Submit Team Registration"}
-            </button>
-          ) : (
-            <p className="mt-3 rounded-lg bg-brand-red-soft px-3 py-2 text-xs font-bold text-brand-red-ink">
-              Registration Pending — looking for members
-            </p>
-          )}
-          <Link
-            href={`/teams/${myTeam.id}`}
-            className="btn-outline-blue mt-3 inline-flex min-h-[44px] items-center px-4 text-sm"
-          >
-            Open team page <Icon name="arrow" className="h-4 w-4" />
-          </Link>
-        </div>
+        <p className="mt-2 text-sm text-ink-500">The entry window has ended.</p>
       ) : mode === "menu" ? (
         <>
           <button
@@ -284,7 +205,7 @@ export default function CompetitionRegistration({ opportunity, roundJump, onRegi
             disabled={!options.solo}
             className="btn-primary mt-4 min-h-[52px] w-full justify-center text-base disabled:hidden"
           >
-            Register Now <Icon name="arrow" className="h-4 w-4" />
+            Register solo <Icon name="arrow" className="h-4 w-4" />
           </button>
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             {options.createTeam && (
@@ -311,7 +232,6 @@ export default function CompetitionRegistration({ opportunity, roundJump, onRegi
             disabled={busy}
             onClick={async () => {
               await run(() => registerForCompetitionSolo(opportunity.id), "You're registered.");
-              await refreshRegistration();
             }}
             className="btn-primary mt-3 min-h-[48px] w-full justify-center"
           >
@@ -332,11 +252,10 @@ export default function CompetitionRegistration({ opportunity, roundJump, onRegi
             }
             const ok = await run(
               () => createCompetitionTeam(opportunity.id, teamName.trim()),
-              "Team created. Invite people to fill the roster."
+              "Team created."
             );
             if (ok) {
               setTeamName("");
-              await refreshRegistration();
               setMode("menu");
             }
           }}
@@ -354,6 +273,7 @@ export default function CompetitionRegistration({ opportunity, roundJump, onRegi
             {opportunity.title} · you become the captain.
             {opportunity.maxTeamSize ? ` Up to ${opportunity.maxTeamSize} members.` : ""}
           </p>
+          <p className="mt-1 text-xs text-ink-600">Registration is automatic at {minSize} {minSize === 1 ? "member" : "members"}, including you.</p>
           <button type="submit" disabled={busy} className="btn-primary mt-3 min-h-[48px] w-full justify-center">
             {busy ? "Creating…" : "Create Team"}
           </button>
@@ -371,10 +291,9 @@ export default function CompetitionRegistration({ opportunity, roundJump, onRegi
                 setNotice("Enter the team code you were given.");
                 return;
               }
-              const ok = await run(() => joinCompetitionTeamByCode(code.trim()), "You joined the team.");
+              const ok = await run(() => joinCompetitionTeamByCode(code.trim(), opportunity.id), "You joined the team.");
               if (ok) {
                 setCode("");
-                await refreshRegistration();
                 setMode("menu");
               }
             }}
@@ -394,8 +313,7 @@ export default function CompetitionRegistration({ opportunity, roundJump, onRegi
               </button>
             </div>
             <p className="mt-1.5 text-xs text-ink-500">
-              A code is a private invitation from that team’s captain and adds you straight to the
-              roster, subject to the deadline and the size limit.
+              A private code adds you immediately. Requests below need captain approval.
             </p>
           </form>
 
@@ -416,7 +334,7 @@ export default function CompetitionRegistration({ opportunity, roundJump, onRegi
                           <p className="truncate text-sm font-bold text-ink-900">{team.name}</p>
                           <p className="text-xs text-ink-500">
                             {team.memberCount} member{team.memberCount === 1 ? "" : "s"}
-                            {team.placesAvailable !== null ? ` · ${team.placesAvailable} place left` : ""}
+                            {team.placesAvailable !== null ? ` · ${team.placesAvailable} place${team.placesAvailable === 1 ? "" : "s"} left` : ""}
                           </p>
                         </div>
                         <button
@@ -425,9 +343,9 @@ export default function CompetitionRegistration({ opportunity, roundJump, onRegi
                           onClick={async () => {
                             setBusy(true);
                             const result = await requestToJoinCompetitionTeam(team.id);
-                            setBusy(false);
                             if (result.error) setNotice(result.error);
                             else {
+                              cue("team");
                               setRequestedTeamIds((ids) => [...ids, team.id]);
                               setNotice(
                                 result.data?.status === "already_member"
@@ -436,6 +354,7 @@ export default function CompetitionRegistration({ opportunity, roundJump, onRegi
                               );
                               await refreshRegistration();
                             }
+                            setBusy(false);
                           }}
                           className="btn-outline-blue min-h-[40px] px-3 text-xs disabled:opacity-60"
                         >
@@ -458,7 +377,7 @@ export default function CompetitionRegistration({ opportunity, roundJump, onRegi
         </div>
       )}
 
-      {countdown.tone !== "none" && (
+      {!entered && open && countdown.tone !== "none" && (
         <p className="mt-3 flex items-center gap-1.5 text-xs font-semibold text-ink-500">
           <Icon name="clock" className="h-3.5 w-3.5" />
           {countdown.text}
@@ -471,6 +390,10 @@ export default function CompetitionRegistration({ opportunity, roundJump, onRegi
         </p>
       )}
     </section>
+    <RoundTracker roundJump={roundJump} key={registration?.registrationId ?? "none"} rounds={opportunity.rounds ?? []}
+      registrationId={entered ? registration?.registrationId : undefined}
+      entryMessage={authLoading || !registrationLoaded ? "Checking…" : registrationError ? "Status unavailable" :
+        !user ? "Sign in to check" : progress ? progressLabel[progress] : "Not registered"}/>
     </>
   );
 }

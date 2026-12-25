@@ -1,3 +1,4 @@
+import { progressLabel, type Progress } from "../../lib/competitionProgress";
 import TiltCard from "../TiltCard";
 import Icon from "../Icon";
 import OrganizationMark from "../OrganizationMark";
@@ -29,7 +30,7 @@ export const CATEGORY_BADGE: Record<string, string> = {
  * `OpportunityDetail`. Which five, and what each is called, comes from
  * `lib/opportunityFacts`, so a card and its detail page cannot disagree.
  */
-export default function OpportunityCard({ item }: { item: OpportunityRecord }) {
+export default function OpportunityCard({ item, progress }: { item: OpportunityRecord; progress?: Progress }) {
   const safeUrl = sanitizeExternalUrl(item.applicationUrl);
   const isTeamCompetition = item.category === "competition" && item.teamFormationEnabled;
   const isJavlinApplication = item.category === "internship" && modeOf(item.applicationMode) === "javlin";
@@ -121,9 +122,9 @@ export default function OpportunityCard({ item }: { item: OpportunityRecord }) {
             <div className="mt-3 flex gap-2 sm:mt-4">
               <Link
                 href={href}
-                className="btn-ghost flex-1 justify-center text-[13px] font-bold"
+                data-progress={progress} className={progress ? "jv-status flex-1" : "btn-ghost flex-1 justify-center text-[13px] font-bold"}
               >
-                Details {isTeamCompetition ? "& Teams" : ""}
+                {progress ? progressLabel[progress] : isTeamCompetition ? "Register & view details" : "Details"}
               </Link>
               {isJavlinApplication && (
                 <Link
@@ -133,7 +134,7 @@ export default function OpportunityCard({ item }: { item: OpportunityRecord }) {
                   Apply
                 </Link>
               )}
-              {safeUrl && !isJavlinApplication && (
+              {safeUrl && !isJavlinApplication && !isTeamCompetition && (
                 <a
                   href={safeUrl}
                   target="_blank"

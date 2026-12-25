@@ -1,4 +1,5 @@
-﻿import { displayTeamCode, teamCodeForLookup } from "./teamCode";
+import { cue } from "./feedback";
+import { displayTeamCode, teamCodeForLookup } from "./teamCode";
 import { validateCompanyUrl } from "./applications/mode";
 import { supabase, isSupabaseConfigured } from "./supabase";
 import { sanitizeExternalUrl } from "./urlSafety";
@@ -1348,9 +1349,10 @@ export async function createCompetitionTeam(
     // Check student isn't already in a team for this competition
     const { data: existingMembership } = await supabase
       .from("competition_team_members")
-      .select("team_id, competition_teams!inner(competition_id)")
+      .select("team_id, competition_teams!inner(competition_id,status)")
       .eq("user_id", userId)
       .eq("competition_teams.competition_id", competitionId)
+      .eq("competition_teams.status", "active")
       .maybeSingle();
     if (existingMembership) return failure(null, new Error("You are already in a team for this competition."));
 
@@ -1552,7 +1554,8 @@ export async function getMyCompetitionTeams(): Promise<DataResult<CompetitionTea
 }
 
 export async function joinCompetitionTeamByCode(
-  inviteCode: string
+  inviteCode: string,
+  competitionId?: string
 ): Promise<DataResult<CompetitionTeamRecord | null>> {
   if (!supabase || !isSupabaseConfigured) {
     return failure(null, new Error("Authentication required to join a team."));
@@ -1573,6 +1576,9 @@ export async function joinCompetitionTeamByCode(
     if (lookupErr) return failure(null, lookupErr);
     const lookedUp = Array.isArray(lookupRows) ? lookupRows[0] : null;
     if (!lookedUp) return failure(null, new Error("Team code not found. Check the code and try again."));
+    if (competitionId && lookedUp.competition_id !== competitionId) {
+      return failure(null, new Error("That team code belongs to another competition. Check the invitation and try again."));
+    }
     if ((lookedUp as Record<string, unknown>).status !== "active") {
       return failure(null, new Error("This team is no longer accepting members."));
     }
@@ -1677,25 +1683,10 @@ export async function transferCompetitionTeamCaptain(
       return failure(false, new Error("Only the current captain can transfer captaincy."));
     }
 
-    // Update team captain
-    const { error: updateErr } = await supabase
-      .from("competition_teams")
-      .update({ captain_user_id: newCaptainUserId })
-      .eq("id", teamId);
-    if (updateErr) return failure(false, updateErr);
-
-    // Update roles in members table
-    await supabase
-      .from("competition_team_members")
-      .update({ role: "member" })
-      .eq("team_id", teamId)
-      .eq("user_id", userRes.user.id);
-    await supabase
-      .from("competition_team_members")
-      .update({ role: "captain" })
-      .eq("team_id", teamId)
-      .eq("user_id", newCaptainUserId);
-
+    const { error } = await supabase.rpc("transfer_competition_captain", {
+      p_team: teamId, p_member: newCaptainUserId,
+    });
+    if (error) return failure(false, error);
     return remoteSuccess(true);
   } catch (err) {
     return failure(false, err);
@@ -1804,7 +1795,7 @@ export async function requestToJoinCompetitionTeam(
     // Check competition-level: not already in another team for this competition
     const { data: competitionMembership } = await supabase
       .from("competition_team_members")
-      .select("team_id, competition_teams!inner(competition_id)")
+      .select("team_id, competition_teams!inner(competition_id,status)")
       .eq("user_id", userId)
       .eq("competition_teams.competition_id", team.competition_id)
       .maybeSingle();
@@ -1832,6 +1823,7 @@ export async function requestToJoinCompetitionTeam(
     if (insertedRequest?.id) {
       void requestPushDelivery({ kind: "team", requestId: String(insertedRequest.id), event: "join_requested" });
     }
+    cue("team");
     return remoteSuccess({ status: "sent" });
   } catch (err) {
     return failure(null, err);
@@ -2609,6 +2601,7 @@ export async function sendConnectionRequest(
     if (inserted?.id) {
       void requestPushDelivery({ kind: "connection", connectionId: String(inserted.id), event: "connection_request" });
     }
+    cue("team");
     return remoteSuccess({ status: "sent" });
   } catch (err) {
     return failure(null, err);
@@ -3580,9 +3573,13 @@ export async function deleteHomepageAnimation(id: string): Promise<DataResult<bo
 // FIELD 2.0 — DEADLINES, REGISTRATION, ROSTERS (migration 013)
 // ==========================================
 
-export type CompetitionRegistrationStatus = "registered" | "withdrawn";
+export type CompetitionRegistrationStatus = "registered" | "incomplete" | "withdrawn";
 
 export type MyCompetitionRegistration = {
+  submitted: boolean;
+  teamName: string;
+  memberCount: number;
+  captain: boolean;
   registrationId: string;
   registrationType: "solo" | "team";
   status: CompetitionRegistrationStatus;
@@ -3804,7 +3801,11 @@ export async function getMyCompetitionRegistration(
     return remoteSuccess({
       registrationId: String(row.registrationId),
       registrationType: row.registrationType === "team" ? "team" : "solo",
-      status: row.status === "withdrawn" ? "withdrawn" : "registered",
+      status: row.status === "withdrawn" ? "withdrawn" : row.status === "incomplete" ? "incomplete" : "registered",
+      submitted: row.submitted === true,
+      teamName: String(row.teamName ?? ""),
+      memberCount: Number(row.memberCount ?? 0),
+      captain: row.captain === true,
       teamId: row.teamId ? String(row.teamId) : null,
       registeredAt: String(row.registeredAt ?? ""),
     });
@@ -3814,6 +3815,7 @@ export async function getMyCompetitionRegistration(
 }
 
 export type MyCompetitionRegistrationSummary = {
+  progress: "incomplete" | "registered" | "submitted";
   liveRound?: string;
   roundCount?: number;
   registrationId: string;
@@ -3846,14 +3848,13 @@ export async function getMyCompetitionRegistrations(): Promise<
     const { data, error } = await supabase
       .from("competition_registrations")
       .select(
-        "id, competition_id, registration_type, team_id, registered_at, opportunities(id, title, organization, deadline, deadline_at, rounds)"
+        "id, competition_id, status, registration_type, team_id, registered_at, competition_round_entries(submitted_at), opportunities(id, title, organization, deadline, deadline_at, rounds)"
       )
-      .eq("status", "registered")
+      .in("status", ["registered","incomplete"])
       .order("registered_at", { ascending: false });
     if (error) return failure([], error);
 
-    // One card per competition: a student could hold both a solo and a team
-    // entry for the same listing, and the newest (already first) wins.
+    // Show the newest entry once, including for legacy competitions with multiple records.
     const byCompetition = new Map<string, MyCompetitionRegistrationSummary>();
     for (const raw of data ?? []) {
       const row = raw as Record<string, unknown>;
@@ -3863,6 +3864,8 @@ export async function getMyCompetitionRegistrations(): Promise<
       const stages = Array.isArray(opp?.rounds) ? opp.rounds : [];
       const live = stages.findIndex(round => round?.phase === "live");
       byCompetition.set(competitionId, {
+        progress: row.status === "incomplete" ? "incomplete" :
+          Array.isArray(row.competition_round_entries) && row.competition_round_entries.some(e => e.submitted_at) ? "submitted" : "registered",
         roundCount: stages.length,
         liveRound: live < 0 ? undefined : String(stages[live]?.title || "Round " + (live+1)),
         registrationId: String(row.id ?? ""),
@@ -3939,7 +3942,7 @@ export async function getCompetitionRegistrationRecords(
       ((data ?? []) as Record<string, unknown>[]).map((row) => ({
         registrationId: String(row.registration_id),
         registrationType: row.registration_type === "team" ? "team" : "solo",
-        status: row.registration_status === "withdrawn" ? "withdrawn" : "registered",
+        status: row.registration_status === "withdrawn" ? "withdrawn" : row.registration_status === "incomplete" ? "incomplete" : "registered",
         registeredAt: String(row.registered_at ?? ""),
         contestantName: row.contestant_name ? String(row.contestant_name) : null,
         contestantEmail: row.contestant_email ? String(row.contestant_email) : null,

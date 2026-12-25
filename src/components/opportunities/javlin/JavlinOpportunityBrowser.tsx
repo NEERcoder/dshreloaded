@@ -1,3 +1,4 @@
+import { useCompetitionProgress } from "../../../hooks/useCompetitionProgress";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Icon from "../../Icon";
 import {
@@ -97,6 +98,7 @@ export default function JavlinOpportunityBrowser({
   const { isSaved, toggle: toggleSaved } = useSavedListings();
 
   const categoriesKey = categories.join("|");
+  const progress = useCompetitionProgress(categoriesKey);
 
   useEffect(() => {
     let cancelled = false;
@@ -221,7 +223,7 @@ export default function JavlinOpportunityBrowser({
       case "research":
         return <JavlinResearchCard key={item.id} {...shared} />;
       case "competition":
-        return <JavlinCompetitionCard key={item.id} {...shared} />;
+        return <JavlinCompetitionCard key={item.id} progress={progress[item.id]} {...shared} />;
       case "certification":
         return <JavlinCertificationCard key={item.id} {...shared} />;
     }

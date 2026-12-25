@@ -1,3 +1,6 @@
+import { useCompetitionProgress } from "../hooks/useCompetitionProgress";
+import { progressLabel } from "../lib/competitionProgress";
+import {cue} from "../lib/feedback";
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import PageShell from "../components/PageShell";
@@ -10,7 +13,10 @@ import { Link, useLocation } from "../lib/router";
 import { useAuth } from "../context/AuthContext";
 import {
   getOpportunities,
-  getCompetitionTeamsForCompetition,
+  getDiscoverableCompetitionTeams,
+  competitionRegistrationOptions,
+  isListingOpen,
+  type CompetitionTeamRecord,
   getMyCompetitionTeams,
   createCompetitionTeam,
   joinCompetitionTeamByCode,
@@ -20,7 +26,7 @@ import {
 
 type CrewTeam = TeamSeekItem & { competitionId: string };
 
-type SortKey = "newest" | "openings" | "deadline";
+type SortKey = "smallest" | "openings" | "deadline";
 
 type RequestState = "idle" | "sending" | "sent" | "error";
 
@@ -34,7 +40,10 @@ export default function CrewPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
 
   // Which competitions the signed-in student already has a team in.
-  const [myTeamByCompetition, setMyTeamByCompetition] = useState<Record<string, string>>({});
+  const [myTeams, setMyTeams] = useState<CompetitionTeamRecord[]>([]);
+  const progress = useCompetitionProgress("competition");
+  const myTeamByCompetition = Object.fromEntries(myTeams.map(team => [team.competitionId, team.id]));
+  const available = competitions.filter(comp => !myTeamByCompetition[comp.id] && !progress[comp.id]);
 
   const [search, setSearch] = useState("");
   const [competitionFilter, setCompetitionFilter] = useState("");
@@ -59,15 +68,16 @@ export default function CrewPage() {
     getOpportunities("competition").then(async (result) => {
       if (cancelled) return;
       if (result.error) setLoadError(result.error);
-      const teamComps = result.data.filter((item) => item.teamFormationEnabled);
+      const teamComps = result.data.filter(item => isListingOpen(item) && competitionRegistrationOptions(item).createTeam);
       setCompetitions(teamComps);
 
       const collected: CrewTeam[] = [];
       await Promise.all(
         teamComps.map(async (comp) => {
-          const teamResult = await getCompetitionTeamsForCompetition(comp.id);
+          const teamResult = await getDiscoverableCompetitionTeams(comp.id);
+          if (!cancelled && teamResult.error) setLoadError(teamResult.error);
           for (const team of teamResult.data) {
-            if (team.status !== "active") continue;
+            if (!team.recruiting) continue;
             collected.push({
               teamId: team.id,
               teamName: team.name,
@@ -75,8 +85,7 @@ export default function CrewPage() {
               competitionTitle: comp.title,
               memberCount: team.memberCount,
               maxTeamSize: comp.maxTeamSize,
-              createdAt: team.createdAt,
-              deadline: comp.deadline,
+              deadline: comp.deadlineAt || comp.deadline,
             });
           }
         })
@@ -92,15 +101,11 @@ export default function CrewPage() {
 
   async function refreshMyTeams() {
     if (!user) {
-      setMyTeamByCompetition({});
+      setMyTeams([]);
       return;
     }
     const result = await getMyCompetitionTeams();
-    const map: Record<string, string> = {};
-    for (const team of result.data) {
-      if (team.status === "active") map[team.competitionId] = team.id;
-    }
-    setMyTeamByCompetition(map);
+    setMyTeams(result.data.filter(team => team.status === "active"));
   }
 
   useEffect(() => {
@@ -122,11 +127,11 @@ export default function CrewPage() {
           // Public team facts only: name and competition title.
           if (!`${team.teamName} ${team.competitionTitle}`.toLowerCase().includes(query)) return false;
         }
-        if (openOnly && (openSpotsFor(team) ?? 0) <= 0) return false;
+        if (openOnly && (openSpotsFor(team) ?? Infinity) < 2) return false;
         return true;
       })
       .sort((a, b) => {
-        if (sort === "newest") return (b.createdAt ?? "").localeCompare(a.createdAt ?? "");
+        if (sort === "smallest") return a.memberCount - b.memberCount;
         if (sort === "deadline") {
           const aTime = a.deadline ? new Date(a.deadline).getTime() : Number.MAX_SAFE_INTEGER;
           const bTime = b.deadline ? new Date(b.deadline).getTime() : Number.MAX_SAFE_INTEGER;
@@ -164,6 +169,7 @@ export default function CrewPage() {
       navigate(`/teams/${team.teamId}`);
       return;
     }
+    cue("team");
     setRequests((prev) => ({ ...prev, [team.teamId]: "sent" }));
   }
 
@@ -185,6 +191,7 @@ export default function CrewPage() {
       setCreateError(result.error ?? "Could not create the team. Try again.");
       return;
     }
+    cue("team");
     navigate(`/teams/${result.data.id}`);
   }
 
@@ -206,6 +213,7 @@ export default function CrewPage() {
       setJoinError(result.error ?? "Could not join that team. Check the code and try again.");
       return;
     }
+    cue("team");
     navigate(`/teams/${result.data.id}`);
   }
 
@@ -236,7 +244,24 @@ export default function CrewPage() {
         </div>
       </section>
 
-      <section className="container-px py-6 sm:py-8 space-y-10">
+      <section className="container-px py-4 sm:py-6 space-y-6">
+        {myTeams.length > 0 && (
+          <nav aria-label="Manage my teams" className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            {myTeams.map(team => {
+              const state = progress[team.competitionId];
+              return (
+                <Link key={team.id} href={"/teams/"+team.id} className="flex min-w-0 items-center gap-3 rounded-2xl border border-surface-border bg-white p-3 hover:border-brand-blue">
+                  <span className="min-w-0 flex-1">
+                    <small className="block text-xs text-ink-500">My team · {team.memberCount} joined</small>
+                    <strong className="block truncate text-sm">{team.name}</strong>
+                  </span>
+                  {state && <span className="jv-status max-w-[46%]" data-progress={state}>{progressLabel[state]}</span>}
+                  <Icon name="arrow" className="h-4 w-4 shrink-0"/>
+                </Link>
+              );
+            })}
+          </nav>
+        )}
         {loadError && (
           <div className="flex items-center justify-between gap-3 rounded-2xl border border-brand-red/20 bg-brand-red-soft px-4 py-3 text-sm font-bold text-brand-red-ink">
             <span className="inline-flex items-center gap-2">
@@ -313,7 +338,7 @@ export default function CrewPage() {
                 className="filter-select w-full text-xs"
               >
                 <option value="openings">Sort: Most open spots</option>
-                <option value="newest">Sort: Newest teams</option>
+                <option value="smallest">Sort: Smallest teams</option>
                 <option value="deadline">Sort: Deadline soonest</option>
               </select>
             </label>
@@ -326,7 +351,7 @@ export default function CrewPage() {
                 onChange={(event) => setOpenOnly(event.target.checked)}
                 className="h-5 w-5 rounded border-surface-border text-brand-blue focus-visible:ring-brand-blue"
               />
-              <span className="text-xs font-bold text-ink-500">Teams needing members</span>
+              <span className="text-xs font-bold text-ink-500">At least 2 open spots</span>
             </label>
             <div className="flex items-center gap-3">
               <p className="text-xs font-bold uppercase tracking-wider text-ink-500" aria-live="polite">
@@ -416,9 +441,7 @@ export default function CrewPage() {
                 let action: ReactNode = null;
                 if (isMine) {
                   action = (
-                    <span className="inline-flex items-center gap-1.5 rounded-xl bg-brand-blue-soft px-3 py-2 text-xs font-bold text-brand-blue">
-                      Your team
-                    </span>
+                    <Link href={"/teams/"+myTeamId} className="btn-outline-blue min-h-[42px] text-xs">Manage team</Link>
                   );
                 } else if (alreadyIn) {
                   action = (
@@ -429,6 +452,8 @@ export default function CrewPage() {
                       View My Team
                     </Link>
                   );
+                } else if (progress[team.competitionId]) {
+                  action = <Link href={"/opportunities/"+team.competitionId+"#registration"} className="jv-status" data-progress={progress[team.competitionId]}>{progressLabel[progress[team.competitionId]]}</Link>;
                 } else if (isFull) {
                   action = null;
                 } else if (requestState === "sent") {
@@ -468,7 +493,7 @@ export default function CrewPage() {
             <p className="eyebrow text-brand-blue">Build your crew</p>
             <h2 className="mt-2 text-lg font-extrabold text-ink-900">Create a Team</h2>
             <p className="mt-1 text-sm text-ink-500">
-              Name your crew, pick the competition, and you'll get a private team code to invite others with.
+              Invite friends with a private code. Registration is automatic when your team meets the minimum size.
             </p>
             <form onSubmit={handleCreateTeam} className="mt-5 space-y-3">
               <select
@@ -478,10 +503,10 @@ export default function CrewPage() {
                 aria-label="Competition"
               >
                 <option value="">Select a competition…</option>
-                {competitions.map((comp) => (
+                {available.map((comp) => (
                   <option key={comp.id} value={comp.id}>
                     {comp.title}
-                    {comp.maxTeamSize ? ` · up to ${comp.maxTeamSize}` : ""}
+                    {" · " + (comp.minTeamSize ?? 1) + " required"}{comp.maxTeamSize ? " · " + comp.maxTeamSize + " max" : ""}
                   </option>
                 ))}
               </select>
@@ -501,7 +526,7 @@ export default function CrewPage() {
               )}
               <button
                 type="submit"
-                disabled={creating || competitions.length === 0}
+                disabled={creating || !available.some(comp => comp.id === createComp)}
                 className="btn-primary w-full justify-center disabled:opacity-60"
               >
                 {creating ? (
@@ -516,9 +541,9 @@ export default function CrewPage() {
                   "Sign in to create a team"
                 )}
               </button>
-              {competitions.length === 0 && !loading && (
+              {available.length === 0 && !loading && (
                 <p className="text-xs text-ink-500">
-                  No competition has team formation open right now.
+                  {competitions.length ? "You already have an entry in each open competition." : "Team formation is currently closed."}
                 </p>
               )}
             </form>

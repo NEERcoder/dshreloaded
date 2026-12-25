@@ -1,10 +1,12 @@
+import { cue } from "../lib/feedback";
+import { progressLabel, progressOf, rosterHint } from "../lib/competitionProgress";
 import { useEffect, useState } from "react";
 import PageShell from "../components/PageShell";
 import { Link, useLocation } from "../lib/router";
 import { useAuth } from "../context/AuthContext";
 import Icon from "../components/Icon";
 import {
-  getCompetitionTeam,
+  getCompetitionTeam, getMyCompetitionRegistration, type MyCompetitionRegistration, type OpportunityRecord,
   getOpportunityById,
   isListingOpen,
   leaveCompetitionTeam,
@@ -30,7 +32,12 @@ export default function TeamPage({ teamId }: { teamId: string }) {
   // The competition's own deadline locks every roster under it. The database
   // enforces that; this is what stops the page offering a button that would
   // simply come back as an error.
-  const [rosterLocked, setRosterLocked] = useState(false);
+  const [listing, setListing] = useState<OpportunityRecord | null>(null);
+  const [entry, setEntry] = useState<MyCompetitionRegistration | null>(null);
+  const rosterLocked = !listing || !isListingOpen(listing) || team?.status !== "active";
+  const minSize = listing?.minTeamSize ?? 1;
+  const maxSize = listing?.maxTeamSize;
+  const full = !!maxSize && (team?.memberCount ?? 0) >= maxSize;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -62,7 +69,7 @@ export default function TeamPage({ teamId }: { teamId: string }) {
   }, [authLoading, user, navigate]);
 
   async function load() {
-    setLoading(true);
+    if (!team) setLoading(true);
     setError(null);
     const result = await getCompetitionTeam(teamId, user?.id);
     if (result.error) setError(result.error);
@@ -77,7 +84,7 @@ export default function TeamPage({ teamId }: { teamId: string }) {
       return;
     }
 
-    setRequestsLoading(true);
+    if (!requests.length) setRequestsLoading(true);
     setRequestsError(null);
 
     const res = await getPendingTeamJoinRequests(teamId);
@@ -110,6 +117,8 @@ export default function TeamPage({ teamId }: { teamId: string }) {
 
   useEffect(() => {
     setTeam(null);
+    setEntry(null);
+    setListing(null);
     setRequests([]);
     setRequestsError(null);
     setMyRequestStatus("none");
@@ -121,21 +130,24 @@ export default function TeamPage({ teamId }: { teamId: string }) {
   }, [teamId, user]);
 
   useEffect(() => {
-    if (!team) {
-      setRosterLocked(false);
-      return;
-    }
+    if (!team) return;
+    const id = team.competitionId;
     let cancelled = false;
-    // The roster freeze comes from the competition's deadline, not from the
-    // team's own status — a registered team is still editable until the cut-off,
-    // and a forming one stops at exactly the same moment.
-    getOpportunityById(team.competitionId).then((result) => {
-      if (!cancelled && result.data) setRosterLocked(!isListingOpen(result.data));
+    void Promise.all([getOpportunityById(id), getMyCompetitionRegistration(id)]).then(([opp,reg])=>{
+      if (cancelled) return;
+      setListing(opp.data);
+      setEntry(reg.data?.teamId===team.id ? reg.data : null);
     });
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled=true; };
   }, [team]);
+
+  useEffect(() => {
+    if (!user || !team) return;
+    const refresh = () => { if (!document.hidden) void load(); };
+    const timer = window.setInterval(refresh, 30000);
+    document.addEventListener("visibilitychange",refresh);
+    return () => { window.clearInterval(timer); document.removeEventListener("visibilitychange",refresh); };
+  }, [teamId, user?.id, !!team]);
 
   useEffect(() => {
     if (!team || !user) return;
@@ -149,18 +161,19 @@ export default function TeamPage({ teamId }: { teamId: string }) {
     if (!team?.inviteCode) return;
     try {
       await navigator.clipboard.writeText(team.inviteCode);
+      cue("copy");
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
-    } catch { /* ignore */ }
+    } catch { setActionError("Select the team code and copy it manually."); }
   }
 
   async function shareTeam() {
     if (!team) return;
-    const text = `Join my team "${team.name}" for ${team.competitionTitle}!\nTeam code: ${team.inviteCode}\nFind more crews on JAVLIN CREW: ${window.location.origin}/crew`;
+    const text = `Join my team "${team.name}" for ${team.competitionTitle}!\nTeam code: ${team.inviteCode}\nJoin here: ${window.location.origin}/opportunities/${team.competitionId}#registration`;
     if (navigator.share) {
-      try { await navigator.share({ title: team.name, text }); return; } catch { /* fallthrough */ }
+      try { await navigator.share({ title: team.name, text }); return; } catch (e) { if (e instanceof Error && e.name==="AbortError") return; }
     }
-    await navigator.clipboard.writeText(text).catch(() => {});
+    try { await navigator.clipboard.writeText(text); cue("copy"); } catch { setActionError("Select the code to share it manually."); return; }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   }
@@ -190,9 +203,9 @@ export default function TeamPage({ teamId }: { teamId: string }) {
     if (result.error) {
       setActionError(result.error);
     } else {
-      setActionSuccess("Member approved and added to the team.");
+      cue("team");
+      setActionSuccess("Member added.");
       await load();
-      await loadRequests(true);
     }
   }
 
@@ -229,7 +242,7 @@ export default function TeamPage({ teamId }: { teamId: string }) {
     setActionError(null);
     const result = await transferCompetitionTeamCaptain(teamId, newCaptainUserId);
     if (result.error) setActionError(result.error);
-    else { setActionSuccess("Captaincy transferred."); await load(); }
+    else { cue("team"); setActionSuccess("Captaincy transferred."); await load(); }
   }
 
   async function handleDisband() {
@@ -282,33 +295,26 @@ export default function TeamPage({ teamId }: { teamId: string }) {
       description={`Team ${team.name} for ${team.competitionTitle}`}
       backgroundPreset="explore"
     >
-      <div className="container-px py-10 sm:py-14 max-w-3xl mx-auto">
-        <Link href="/crew" className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand-blue hover:text-brand-blue-dark">
-          <Icon name="arrow-left" className="h-4 w-4" /> Back to CREW
-        </Link>
-
-        {/* Header */}
-        <div className="mt-6 animate-fade-up">
-          <p className="eyebrow">COMPETITION TEAM</p>
-          <h1 className="page-title font-display mt-2">{team.name}</h1>
-          <p className="mt-2 text-base font-semibold text-ink-500">{team.competitionTitle}</p>
-          <div className="mt-2 flex items-center gap-2 flex-wrap">
-            <span className={`rounded-full px-2.5 py-0.5 text-xs font-bold ${team.status === "active" ? "bg-emerald-50 text-emerald-700" : "bg-surface-border text-ink-500"}`}>
-              {team.status}
-            </span>
-            <span className="text-xs text-ink-500">
-              {team.memberCount} member{team.memberCount !== 1 ? "s" : ""}
-            </span>
-            {rosterLocked && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-surface-border px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-ink-600">
-                <Icon name="lock" className="h-3 w-3" /> Roster locked
-              </span>
-            )}
-            <Link href="/field" className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-blue hover:text-brand-blue-dark">
-              Competition details on FIELD <Icon name="arrow" className="h-3.5 w-3.5" />
-            </Link>
+      <div className="container-px jv-team">
+        <nav><Link href="/crew"><Icon name="arrow-left"/> Crew</Link>
+        <Link href={`/opportunities/${team.competitionId}`}>Competition <Icon name="arrow"/></Link></nav>
+        <header className="team-hero">
+          <div>
+            <small>{team.competitionTitle}</small>
+            <h1>{team.name}</h1>
+            {isMember && entry && <Link className="jv-status" data-progress={progressOf(entry)}
+              href={`/opportunities/${team.competitionId}#${entry.status==="registered" && listing?.rounds?.length ? "rounds" : "registration"}`}>
+              {progressLabel[progressOf(entry)]} <Icon name="arrow"/>
+            </Link>}
           </div>
-        </div>
+          <div className="team-meter">
+            <b>{team.memberCount} joined</b><span>{minSize} required{maxSize ? " · "+maxSize+" max" : ""}</span>
+            <progress aria-label="Roster size" max={maxSize || Math.max(team.memberCount,minSize)} value={team.memberCount}/>
+            <p>{!listing ? "Checking roster…" : rosterLocked ? "Roster locked" :
+              entry?.status==="withdrawn" ? "Captain can re-enter on the competition page." :
+              rosterHint(team.memberCount,minSize,maxSize)}</p>
+          </div>
+        </header>
 
         {/* Notifications */}
         {actionSuccess && (
@@ -335,9 +341,9 @@ export default function TeamPage({ teamId }: { teamId: string }) {
         )}
 
         {/* Main layout */}
-        <div className="mt-8 grid gap-6 sm:grid-cols-[1fr_220px]">
+        <div className="team-layout">
           {/* Members */}
-          <div className="space-y-5">
+          <div className="team-main">
             <div className="card p-6">
               <h2 className="text-base font-extrabold text-ink-900">
                 Members ({team.memberCount})
@@ -362,19 +368,6 @@ export default function TeamPage({ teamId }: { teamId: string }) {
               </div>
             </div>
 
-            {/* Guidance only — JAVLIN never creates the group or asks for a
-                WhatsApp integration. */}
-            {team.members.length > 1 && (
-              <div className="flex items-start gap-3 rounded-2xl border border-brand-blue/15 bg-brand-blue-pale/70 p-4">
-                <span className="icon-well h-8 w-8 shrink-0">
-                  <Icon name="users" className="h-4 w-4" />
-                </span>
-                <p className="text-xs font-semibold leading-relaxed text-ink-700">
-                  Tip: Make a WhatsApp group with your team members to prepare for the competition
-                  in advance.
-                </p>
-              </div>
-            )}
             {/* Pending join requests — captain only */}
             {isCaptain && (
               <div className="card p-6">
@@ -412,6 +405,7 @@ export default function TeamPage({ teamId }: { teamId: string }) {
                         key={req.id}
                         request={req}
                         locked={rosterLocked}
+                        full={full}
                         onApprove={() => handleApprove(req.id)}
                         onReject={() => handleReject(req.id)}
                       />
@@ -422,7 +416,7 @@ export default function TeamPage({ teamId }: { teamId: string }) {
             )}
 
             {/* Non-member join actions */}
-            {!isMember && team.status === "active" && !rosterLocked && (
+            {!isMember && !full && team.status === "active" && !rosterLocked && (
               <div className="card p-6">
                 <h2 className="text-base font-extrabold text-ink-900">Join this team</h2>
                 {myRequestStatus === "pending" ? (
@@ -460,33 +454,32 @@ export default function TeamPage({ teamId }: { teamId: string }) {
           </div>
 
           {/* Sidebar: invite code + actions */}
-          <div className="flex flex-col gap-4">
+          <div className="team-tools">
             {/* Show invite code only to captain + members */}
-            {isMember && team.inviteCode && (
-              <div className="card p-5">
+            {isMember && !full && !rosterLocked && team.inviteCode && (
+              <div className="card team-share">
                 <p className="text-[11px] font-black uppercase tracking-widest text-ink-500">Team Code</p>
                 <p className="mt-2 text-2xl font-black tracking-widest text-ink-900 font-mono">
                   {team.inviteCode}
                 </p>
-                <div className="mt-3 flex flex-col gap-2">
+                <div className="mt-3 flex gap-2">
                   <button onClick={copyCode} className="btn-outline-blue w-full justify-center text-xs">
                     <Icon name="flag" className="h-4 w-4" />
                     {copied ? "Copied!" : "Copy Code"}
                   </button>
                   <button onClick={shareTeam} className="btn-ghost w-full justify-center text-xs">
-                    Share Team
+                    Share
                   </button>
                 </div>
                 <p className="mt-3 text-[11px] text-ink-500 leading-relaxed">
-                  Share this code privately. Anyone with it can join instantly without approval.
+                  Private code · Anyone with it can join instantly.
                 </p>
               </div>
             )}
 
             {/* Actions */}
             {isMember && !rosterLocked && (
-              <div className="card p-5 flex flex-col gap-2">
-                <p className="text-[11px] font-black uppercase tracking-widest text-ink-500">Actions</p>
+              <div className="team-danger">
                 {!isCaptain && (
                   <button
                     onClick={() => setConfirmLeave(true)}
@@ -510,13 +503,13 @@ export default function TeamPage({ teamId }: { teamId: string }) {
 
         {/* Confirmations */}
         {confirmLeave && (
-          <ConfirmDialog title="Leave this team?" description="You will no longer be part of this competition team." confirmLabel="Leave" onConfirm={handleLeave} onCancel={() => setConfirmLeave(false)} />
+          <ConfirmDialog title="Leave this team?" description={team.memberCount <= minSize ? "Leaving will make team registration incomplete." : "You will lose your team place."} confirmLabel="Leave" onConfirm={handleLeave} onCancel={() => setConfirmLeave(false)} />
         )}
         {confirmDisband && (
           <ConfirmDialog title="Disband this team?" description="This will permanently close the team. All members will lose access." confirmLabel="Disband" onConfirm={handleDisband} onCancel={() => setConfirmDisband(false)} />
         )}
         {confirmRemove && (
-          <ConfirmDialog title="Remove this member?" description="They will be removed from the team." confirmLabel="Remove" onConfirm={() => handleRemove(confirmRemove)} onCancel={() => setConfirmRemove(null)} />
+          <ConfirmDialog title="Remove this member?" description={team.memberCount <= minSize ? "Removing this member will make registration incomplete." : "They will lose their team place."} confirmLabel="Remove" onConfirm={() => handleRemove(confirmRemove)} onCancel={() => setConfirmRemove(null)} />
         )}
         {confirmTransfer && (
           <ConfirmDialog title="Transfer captaincy?" description="This member will become the new captain. You will become a regular member." confirmLabel="Transfer" onConfirm={() => handleTransfer(confirmTransfer)} onCancel={() => setConfirmTransfer(null)} />
@@ -539,7 +532,7 @@ function MemberRow({
 }) {
   const isThisCaptain = member.userId === teamCaptainId;
   return (
-    <div className="flex items-center justify-between gap-3 py-2 border-b border-surface-border last:border-0">
+    <div className="team-member flex items-center justify-between gap-3 py-2 border-b border-surface-border last:border-0">
       <div className="flex items-center gap-3 min-w-0">
         <div className="h-9 w-9 rounded-full bg-brand-blue-soft flex items-center justify-center text-brand-blue font-bold text-sm shrink-0">
           {member.fullName.charAt(0).toUpperCase()}
@@ -596,15 +589,16 @@ function MemberRow({
 }
 
 function JoinRequestRow({
-  request, onApprove, onReject, locked = false,
+  request, onApprove, onReject, locked = false, full = false,
 }: {
   request: CompetitionTeamJoinRequestRecord;
   onApprove: () => void;
   onReject: () => void;
   locked?: boolean;
+  full?: boolean;
 }) {
   return (
-    <div className="flex items-center justify-between gap-3 rounded-xl border border-surface-border p-3">
+    <div className="team-member flex items-center justify-between gap-3 rounded-xl border border-surface-border p-3">
       <div className="flex items-center gap-3 min-w-0">
         <div className="h-8 w-8 rounded-full bg-surface-soft flex items-center justify-center text-ink-500 font-bold text-sm shrink-0">
           {request.fullName.charAt(0).toUpperCase()}
@@ -621,8 +615,8 @@ function JoinRequestRow({
           </span>
         ) : (
           <>
-            <button onClick={onApprove} className="px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition-colors">
-              Approve
+            <button disabled={full} onClick={onApprove} className="disabled:bg-slate-100 disabled:text-slate-600 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition-colors">
+              {full ? "Team full" : "Approve"}
             </button>
             <button onClick={onReject} className="px-3 py-1.5 rounded-lg text-xs font-bold bg-surface-soft text-brand-red-ink hover:bg-brand-red-soft transition-colors">
               Reject
