@@ -189,10 +189,10 @@ for (const name of ["x-frame-options", "x-content-type-options", "referrer-polic
 }
 check("Candidate CSP allows only self + approved Google/Firebase hosts, denies script inline/eval and framing", () => {
   const csp = headers.get("content-security-policy");
-  assert.match(csp, /(?:^|;)\s*script-src 'self' https:\/\/www\.googletagmanager\.com https:\/\/www\.gstatic\.com 'sha256-SADd6CkTx5zK\+SH3J\+XEB5MHv9cpDyKQRn0\/OMLvuMw=';/);
+  assert.match(csp, /(?:^|;)\s*script-src 'self' 'wasm-unsafe-eval' https:\/\/www\.googletagmanager\.com https:\/\/www\.gstatic\.com 'sha256-SADd6CkTx5zK\+SH3J\+XEB5MHv9cpDyKQRn0\/OMLvuMw=';/);
   const scriptSrc = csp.match(/(?:^|;)\s*script-src ([^;]*);/)[1];
-  assert.doesNotMatch(scriptSrc, /unsafe-inline|unsafe-eval/);
-  assert.doesNotMatch(csp, /unsafe-eval/);
+  assert.doesNotMatch(scriptSrc, /'unsafe-inline'|'unsafe-eval'/);
+  assert.doesNotMatch(csp, /'unsafe-eval'/);
   assert.match(csp, /frame-ancestors 'none'/);
   assert.match(csp, /frame-src https:\/\/www\.youtube\.com/);
 });

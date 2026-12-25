@@ -1,3 +1,5 @@
+import {lazy as loadAssessment,Suspense as AssessmentBoundary} from "react";
+const AssessmentUpdates=loadAssessment(()=>import("../assessments/Links"));
 import { useCallback, useEffect, useState } from "react";
 import PageShell from "../components/PageShell";
 import Icon from "../components/Icon";
@@ -89,6 +91,7 @@ export default function NotificationsPage() {
             {markingAll ? "Marking…" : "Mark all as read"}
           </button>}
         </header>
+              {user && <AssessmentBoundary fallback={null}><AssessmentUpdates/></AssessmentBoundary>}
         {authLoading || loading ? <p className="inbox-empty" role="status">Loading notifications…</p> : !user ? (
           <div className="inbox-empty">
             <p>Sign in to see your connection requests and updates.</p>

@@ -433,6 +433,7 @@ function AdminDashboard({ email, onSignOut }: { email: string; onSignOut: () => 
               Authenticated: {email}
             </p>
           </div>
+          <Link href="/admin/assessments" className="btn-primary">Assessments →</Link>
           <button className="btn-ghost self-start text-xs font-bold text-ink-600 hover:text-brand-red-ink" onClick={onSignOut}>
             <Icon name="logout" className="h-4 w-4" /> Sign out
           </button>

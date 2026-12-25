@@ -57,6 +57,7 @@ export default function MyApplicationsPage() {
           <Icon name="arrow-left" className="h-4 w-4" /> Internships
         </Link>
         <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-ink-900">Applications</h1>
+        <Link href="/assessments" className="btn-outline-blue my-3">My assessments →</Link>
         {children}
       </div>
     </PageShell>

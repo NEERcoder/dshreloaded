@@ -13,20 +13,29 @@
     "test:ux": "node --experimental-strip-types --test scripts/ux-logic.test.ts",
     "resume:check": "node scripts/resume-check.mjs",
     "application:check": "node scripts/application-check.mjs",
-    "sql:check": "node scripts/sql-local-check.mjs"
+    "sql:check": "node scripts/sql-local-check.mjs",
+    "prebuild": "node scripts/vision-assets.mjs",
+    "predev": "node scripts/vision-assets.mjs",
+    "test:assessments": "node --test scripts/assessment.test.mjs"
   },
   "dependencies": {
+    "@mediapipe/tasks-vision": "0.10.22-rc.20250304",
     "@supabase/supabase-js": "^2.109.0",
+    "fflate": "^0.8.2",
     "firebase": "13.4.0",
+    "papaparse": "^5.5.3",
+    "pdfjs-dist": "^5.4.624",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.1",
+    "@types/papaparse": "^5.5.3",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "@vitejs/plugin-react": "^4.3.4",
     "autoprefixer": "^10.4.20",
+    "esbuild": "^0.25.12",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.7.2",

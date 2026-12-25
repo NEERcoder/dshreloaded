@@ -41,6 +41,8 @@ export function listCtaLabel(path: string): string {
 }
 
 const MOBILE_BAR_HIDDEN_ROOTS = [
+  "/assessment",
+  "/assessments",
   "/login",
   "/signin",
   "/signup",

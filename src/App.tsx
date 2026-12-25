@@ -26,6 +26,7 @@ import { isJavlinPage } from "./lib/javlinRoute";
 const ExplorePage = lazy(() => import("./pages/ExplorePage"));
 const CollegePage = lazy(() => import("./pages/CollegePage"));
 const JoinPage = lazy(() => import("./pages/JoinPage"));
+const AssessmentPage = lazy(() => import("./assessments/Page"));
 const OpportunityDetailPage = lazy(() => import("./pages/OpportunityDetailPage"));
 const FieldPage = lazy(() => import("./pages/FieldPage"));
 const CrewPage = lazy(() => import("./pages/CrewPage"));
@@ -90,7 +91,8 @@ function HomeFeed() {
 function RouteContent({ path }: { path: string }) {
   let page: React.ReactNode;
 
-  if (path === "/field") page = <FieldPage />;
+  if (path === "/assessments" || path === "/admin/assessments" || path.startsWith("/assessment/")) page = <AssessmentPage key={path} path={path} />;
+  else if (path === "/field") page = <FieldPage />;
   else if (path === "/crew") page = <CrewPage />;
   else if (path === "/circle") page = <CirclePage />;
   // Before the /circle/:id match, or "connections" is read as a user id.

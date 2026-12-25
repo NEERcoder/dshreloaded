@@ -1,3 +1,5 @@
+import {lazy,Suspense} from "react";
+const AssessmentLinks=lazy(()=>import("../../assessments/Links"));
 import OrganizationMark from "../OrganizationMark";
 import ListingBenefit from "./ListingBenefit";
 import { deadlineInstant } from "../../lib/deadline";
@@ -191,6 +193,7 @@ export default function OpportunityDetail({ opportunityId }: { opportunityId: st
           {opp.rewards && <div><span><Icon name="award"/> Rewards</span><strong>{opp.rewards}</strong></div>}
         </div>}
       </div>
+      {user && (competition || nativeApplication) && <Suspense fallback={null}><AssessmentLinks id={opp.id}/></Suspense>}
       <div className={"opp-body" + (internalEntry || (competition && rounds.length) ? " has-track" : "")}>
         {competition && (internalEntry || !!rounds.length) && <div className="opp-entry">
           {internalEntry ? <CompetitionRegistration key={user?.id || "guest"} opportunity={opp} onRegistered={setRegistered} roundJump={roundJump} /> :
