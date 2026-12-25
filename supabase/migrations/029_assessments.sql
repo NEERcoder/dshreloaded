@@ -335,9 +335,9 @@ language plpgsql security definer set search_path='' as $$
 declare d jsonb:=p_data; a jv_exam.attempt; p jv_exam.paper; m jv_exam.media; s text:=d->>'slot'; i int; u uuid:=(d->>'user')::uuid;
 begin
  if p_op='allowed' then
-  return exists(select from jv_exam.paper b where b.published and
+  return to_jsonb(exists(select from jv_exam.paper b where b.published and
    ((now() between b.opens and b.closes and jv_exam.eligible(b,u) is not null)
-    or exists(select from jv_exam.attempt t where t.paper=b.id and t.student=u and t.submitted is null and t.deadline>now())));
+    or exists(select from jv_exam.attempt t where t.paper=b.id and t.student=u and t.submitted is null and t.deadline>now()))));
  end if;
  if p_op='ready' then update jv_exam.runtime set ready=now() where id=true; return 'true'; end if;
  if p_op='expired' then
