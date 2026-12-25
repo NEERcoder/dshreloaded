@@ -198,8 +198,23 @@ export async function media(
     "assessment-media",
     { body },
   );
-  if (error || data?.error)
-    throw Error(data?.error || "Media service unavailable. Please retry.");
+  if (error || data?.error) {
+    let message = data?.error;
+    // FunctionsHttpError carries the response body in `context`; use the
+    // server's safe, actionable message instead of masking every 4xx/5xx.
+    if (!message && error && typeof error === "object" && "context" in error) {
+      const context = error.context;
+      if (context instanceof Response) {
+        try {
+          const payload = await context.clone().json();
+          if (typeof payload?.error === "string") message = payload.error;
+        } catch {
+          // Keep the generic fallback for non-JSON network/proxy failures.
+        }
+      }
+    }
+    throw Error(message || "Media service unavailable. Please retry.");
+  }
   if (action === "view" && data instanceof Blob)
     return data.slice(
       0,

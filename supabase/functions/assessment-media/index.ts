@@ -18,9 +18,17 @@ const json = (value: unknown, status = 200) =>
     status,
     headers: { ...cors, "Content-Type": "application/json" },
   });
+class MediaError extends Error {
+  constructor(message: string, readonly status = 400) {
+    super(message);
+  }
+}
 async function sql(op: string, data: object) {
   const r = await db.rpc("assessment_media", { p_op: op, p_data: data });
-  if (r.error) throw Error("Denied");
+  if (r.error) {
+    console.error("assessment_media_rpc_failed", { op, code: r.error.code });
+    throw new MediaError("Assessment media service could not complete the request.", 503);
+  }
   return r.data;
 }
 async function connect() {
@@ -28,7 +36,7 @@ async function connect() {
     client_secret = env("DRIVE_CLIENT_SECRET"),
     refresh_token = env("DRIVE_REFRESH_TOKEN");
   if (!client_id || !client_secret || !refresh_token)
-    throw Error("unconfigured");
+    throw new MediaError("Drive setup is incomplete. Ask the JAVLIN admin to add the Google Drive OAuth secrets.", 503);
   const res = await fetch("https://oauth2.googleapis.com/token", {
     method: "POST",
     body: new URLSearchParams({
@@ -38,15 +46,27 @@ async function connect() {
       grant_type: "refresh_token",
     }),
   });
-  const token = (await res.json()).access_token;
-  if (!res.ok || !token) throw Error("unconfigured");
+  const tokenResult = await res.json();
+  const token = tokenResult.access_token;
+  if (!res.ok || !token) {
+    console.error("drive_oauth_refresh_failed", { status: res.status, reason: tokenResult.error });
+    if (tokenResult.error === "invalid_grant")
+      throw new MediaError("Google Drive authorization expired or was revoked. Reconnect the JAVLIN Drive account.", 503);
+    throw new MediaError("Google Drive could not authorize JAVLIN. Check the OAuth client and refresh token in Edge Function secrets.", 503);
+  }
   return async (url: string, options: RequestInit = {}) => {
     const r = await fetch(url, {
       ...options,
       headers: { Authorization: "Bearer " + token, ...options.headers },
     });
-    if (!r.ok && !(r.status === 404 && options.method === "DELETE"))
-      throw Error("Drive failed");
+    if (!r.ok && !(r.status === 404 && options.method === "DELETE")) {
+      console.error("drive_api_failed", { status: r.status, method: options.method || "GET" });
+      if (r.status === 401)
+        throw new MediaError("Google Drive authorization expired. Reconnect the JAVLIN Drive account.", 503);
+      if (r.status === 403)
+        throw new MediaError("Google Drive denied access. Check that the OAuth account, consent, and Drive scope are correct.", 503);
+      throw new MediaError("Google Drive is temporarily unavailable. Please retry.", 503);
+    }
     return r;
   };
 }
@@ -229,17 +249,13 @@ Deno.serve(async (req) => {
       throw e;
     }
   } catch (e) {
-    if (e instanceof Error && e.message === "unconfigured")
-      return json({
-        error:
-          "Google Drive is not configured for JAVLIN. Contact the administrator before starting.",
-      });
+    if (e instanceof MediaError) return json({ error: e.message }, e.status);
+    console.error("assessment_media_request_failed", { name: e instanceof Error ? e.name : "unknown" });
     return json(
       {
-        error:
-          "Media access unavailable. Check your permissions and try again.",
+        error: "Media access failed. Please retry; if it continues, ask the JAVLIN admin to check the media service logs.",
       },
-      400,
+      503,
     );
   }
 });
