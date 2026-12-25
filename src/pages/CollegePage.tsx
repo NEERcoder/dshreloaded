@@ -160,7 +160,7 @@ export default function CollegePage({ slug }: { slug: string }) {
       backgroundPreset="college"
     >
       <div className="campus">
-        <Link href="/explore#college-directory" className="campus__back">
+        <Link href="/explore" className="campus__back">
           <Icon name="arrow-left" className="h-4 w-4" /> College directory
         </Link>
         <header className="campus__hero">
@@ -273,7 +273,7 @@ export default function CollegePage({ slug }: { slug: string }) {
                 </a>;
               })}
             </div> : <p>No videos for this college yet.</p>}
-            <Link href="/explore#du-unfiltered" className="campus__link">All campus videos →</Link>
+            <Link href="/college-videos" className="campus__link">All College Videos →</Link>
           </div>}
           {activeTab === "mentors-section" && (mentors.length ? (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -284,12 +284,14 @@ export default function CollegePage({ slug }: { slug: string }) {
                     <div><h2>{mentor.name}</h2><p>{[mentor.role, mentor.course].filter(Boolean).join(" · ")}</p></div>
                   </div>
                   <p>{mentor.bio}</p>
+                  <Link className="campus__link" href={"/mentors?q=" + encodeURIComponent(mentor.name)}>View mentor →</Link>
                   {mentor.expertise && <p>{mentor.expertise}</p>}
                 </article>
               ))}
             </div>
           ) : <div className="campus__empty">
             <p>There are no mentors listed for this college yet.</p>
+            <Link className="campus__link" href="/mentors">Meet Mentors →</Link>
             <Link className="campus__link" href={`/circle?college=${encodeURIComponent(college.name)}`}>Find students on Circle →</Link>
           </div>)}
         </section>

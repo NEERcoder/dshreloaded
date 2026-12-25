@@ -8,6 +8,8 @@ import { showMobileSectionBar } from "../lib/listCta";
 const destinations: SidebarNavItem[] = [
   ...SECTION_TABS.filter((item) => item.id !== "all"),
   { href: "/explore", label: "Colleges", icon: "building" },
+  { href: "/college-videos", label: "College Videos", icon: "play" },
+  { href: "/mentors", label: "Meet Mentors", icon: "users" },
   { href: "/college-reviews", label: "College reviews", icon: "star" },
   { href: "/hackathons", label: "Hackathons", icon: "trophy" },
   { href: "/crew", label: "Find a team", icon: "users" },
@@ -44,6 +46,19 @@ export default function MobileSectionBar() {
 
   const sheet = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
+  const holdTimer = useRef<number>();
+  function cancelHold() {
+    window.clearTimeout(holdTimer.current);
+  }
+  function reveal() {
+    cancelHold();
+    const dialog = sheet.current;
+    if (!dialog || dialog.open) return;
+    dialog.showModal();
+    dialog.scrollTop = 0;
+    setOpen(true);
+  }
+  useEffect(() => cancelHold, [path]);
   useEffect(() => {
     const media = matchMedia("(min-width: 768px)");
     const close = () => { sheet.current?.close(); setOpen(false); };
@@ -64,7 +79,13 @@ export default function MobileSectionBar() {
         </Link>
         <button type="button" className={exploring ? "is-active" : ""} aria-haspopup="dialog"
           aria-expanded={open} aria-controls="explore-sheet"
-          onClick={() => { sheet.current?.showModal(); setOpen(true); }}>
+          onPointerDown={(event) => {
+            if (!event.isPrimary || event.button !== 0) return;
+            cancelHold();
+            holdTimer.current = window.setTimeout(reveal, 360);
+          }}
+          onPointerUp={cancelHold} onPointerCancel={cancelHold} onPointerLeave={cancelHold}
+          onContextMenu={(event) => event.preventDefault()} onClick={reveal}>
           <Icon name="compass" /> Explore
         </button>
         <Link href="/dashboard" aria-current={path === "/dashboard" ? "page" : undefined}>
@@ -83,8 +104,8 @@ export default function MobileSectionBar() {
             </button>
           </div>
           <nav aria-label="Explore sections">
-            {destinations.map((item) => (
-              <Link key={item.href} href={item.href!} aria-current={path === item.href ? "page" : undefined}
+            {destinations.map((item, index) => (
+              <Link key={item.href} href={item.href!} style={{ animationDelay: `${45+Math.floor(index/2)*23}ms` }} aria-current={path === item.href ? "page" : undefined}
                 onClick={() => sheet.current?.close()}>
                 {item.pack ? <PackIcon name={item.pack} size={20} /> : <Icon name={item.icon} />}
                 {item.label}

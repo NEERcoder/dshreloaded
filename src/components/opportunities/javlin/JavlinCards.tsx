@@ -1,3 +1,4 @@
+import JavlinSaveButton from "../SaveButton";
 import OrganizationMark from "../../OrganizationMark";
 import ListingBenefit from "../ListingBenefit";
 import type { CSSProperties, ReactNode } from "react";
@@ -53,21 +54,6 @@ export function JavlinDeadlinePill({
       {withClock && state.tone !== "closed" && <Icon name="clock" className="h-3.5 w-3.5" aria-hidden="true" />}
       {state.label}
     </span>
-  );
-}
-
-export function JavlinSaveButton({ item, saved, onToggleSave }: SaveProps) {
-  return (
-    <button
-      type="button"
-      className="jv-save"
-      aria-pressed={saved}
-      aria-label={saved ? `Remove ${item.title} from saved listings` : `Save ${item.title}`}
-      title={saved ? "Saved" : "Save"}
-      onClick={() => onToggleSave(item.id)}
-    >
-      <Icon name="bookmark" className="h-[18px] w-[18px]" aria-hidden="true" />
-    </button>
   );
 }
 

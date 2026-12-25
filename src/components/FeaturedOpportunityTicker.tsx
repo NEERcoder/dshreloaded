@@ -3,12 +3,52 @@ import { Link } from "../lib/router";
 import { opportunityHref } from "../lib/opportunityRoute";
 import { getFeaturedOpportunities, getOpportunities } from "../lib/dataAccess";
 import { getPublishedEvents } from "../lib/eventsAccess";
-import { eventRegistrationClosed } from "../lib/deadline";
+import { deadlineInstant, deadlinePillState, eventRegistrationClosed, formatDeadlineInIst } from "../lib/deadline";
 import Icon from "./Icon";
 
-type Listing = { title: string; organization: string; href: string; image: string | null; keywords: string };
+import SaveButton from "./opportunities/SaveButton";
+import { useSavedListings } from "../hooks/useSavedListings";
+import { listingFacts } from "../lib/opportunityFacts";
+import { useDeadlineNow } from "../hooks/useDeadlineNow";
 
-function PosterStrip({ items, loading, expanded, overflow, onOverflow, onBroken }: {
+type Listing = {
+  id: string; title: string; organization: string; href: string; image: string | null;
+  keywords: string; kind: string; benefit?: string | null; tone?: string; deadline: number | null;
+};
+
+function ListingCard({ item, saved, toggle, compact = false, onBroken }: {
+  item: Listing; saved: boolean; toggle: (id: string) => void; compact?: boolean;
+  onBroken?: (href: string) => void;
+}) {
+  const now = useDeadlineNow(item.deadline);
+  const remaining = deadlinePillState(item.deadline, now);
+  return (
+    <article className={compact ? "trend-card is-result" : "trend-card"}>
+      <Link className="trend-card__link" href={item.href} aria-label={`${item.title} by ${item.organization}`}>
+        {!compact && item.image && (
+          <div className="trend__poster">
+            <img className="trend__bleed" src={item.image} alt="" aria-hidden="true" loading="lazy" />
+            <img src={item.image} alt={`${item.title} poster`} decoding="async" loading="lazy"
+              onError={() => onBroken?.(item.href)} />
+          </div>
+        )}
+        <div className="trend-card__copy">
+          <small>{item.kind}</small>
+          <h3>{item.title}</h3>
+          <p>{item.organization}</p>
+          <div className="trend-card__bottom">
+            {item.benefit && <b className={`trend-value is-${item.tone}`}>{item.benefit}</b>}
+            {remaining && <span><Icon name="clock" />{remaining.label}</span>}
+          </div>
+        </div>
+      </Link>
+      <SaveButton item={item} saved={saved} onToggleSave={toggle} />
+    </article>
+  );
+}
+
+function PosterStrip({ items, loading, expanded, overflow, onOverflow, onBroken, saves }: {
+  saves: ReturnType<typeof useSavedListings>;
   items: Listing[];
   loading: boolean;
   expanded: boolean;
@@ -51,12 +91,8 @@ function PosterStrip({ items, loading, expanded, overflow, onOverflow, onBroken 
         {loading ? Array.from({ length: 5 }, (_, i) =>
           <div key={i} className="trend__poster skeleton-shimmer" aria-hidden="true" />
         ) : items.map((item) => (
-          <Link key={item.href} className="trend__poster" href={item.href}
-            aria-label={`${item.title} by ${item.organization}`}>
-            <img className="trend__bleed" src={item.image!} alt="" aria-hidden="true" loading="lazy" />
-            <img src={item.image!} alt={`${item.title} poster`} decoding="async" loading="lazy"
-              onError={() => onBroken(item.href)} />
-          </Link>
+          <ListingCard key={item.href} item={item} saved={saves.isSaved(item.id)}
+            toggle={saves.toggle} onBroken={onBroken} />
         ))}
       </div>
       {!expanded && !loading && overflow && ([-1, 1] as const).map((direction) => (
@@ -71,6 +107,7 @@ function PosterStrip({ items, loading, expanded, overflow, onOverflow, onBroken 
 }
 
 export default function FeaturedOpportunityTicker({ searchTerm = "" }: { searchTerm?: string }) {
+  const saves = useSavedListings();
   const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -93,7 +130,9 @@ export default function FeaturedOpportunityTicker({ searchTerm = "" }: { searchT
           for (const event of events.events) {
             if (!searching && !event.featured) continue;
             if (eventRegistrationClosed(event)) continue;
-            items.push({ title: event.title, organization: event.organizer, image: event.imageUrl,
+            const start = deadlineInstant(event.startsAt, null);
+            items.push({ id: "event:" + event.id, kind: "Event", benefit: event.ticketPrice || (start ? formatDeadlineInIst(start) : undefined),
+              tone: "event", deadline: deadlineInstant(null, event.registrationDeadline), title: event.title, organization: event.organizer, image: event.imageUrl,
               href: `/events?event=${encodeURIComponent(event.id)}`, keywords: ["event", event.city, event.category, event.mode].join(" ") });
           }
         }
@@ -101,8 +140,12 @@ export default function FeaturedOpportunityTicker({ searchTerm = "" }: { searchT
         const offers = [...opportunities.data];
         if (!searching) offers.sort((a, b) => Number(b.category === "competition") - Number(a.category === "competition"));
         for (const item of offers) {
+          const facts = listingFacts(item);
+          const value = facts.find(f => f.key === "prize") ?? facts.find(f => f.key === "stipend");
           items.push({
-            href: opportunityHref(item.id), title: item.title, organization: item.organization,
+            id: item.id, kind: item.category, deadline: deadlineInstant(item.deadlineAt, item.deadline),
+            benefit: value?.key === "prize" ? value.value + " prize" : value?.value,
+            tone: value?.tone, href: opportunityHref(item.id), title: item.title, organization: item.organization,
             image: item.imageUrl, keywords: [item.category, item.location, item.mode].join(" "),
           });
         }
@@ -135,13 +178,11 @@ export default function FeaturedOpportunityTicker({ searchTerm = "" }: { searchT
       {searching ? (
         <div className="grid gap-2 sm:grid-cols-2" aria-live="polite">
           {loading ? "Searching…" : !items.length && !failed ? "No matches. Try a different search." : items.map((item) => (
-            <Link key={item.href} href={item.href} className="rounded-xl bg-white/10 px-3 py-2 text-sm hover:bg-white/20">
-              <strong>{item.title}</strong><span className="block text-xs">{item.organization}</span>
-            </Link>
+            <ListingCard key={item.href} compact item={item} saved={saves.isSaved(item.id)} toggle={saves.toggle} />
           ))}
         </div>
       ) : (
-        <PosterStrip items={items} loading={loading} expanded={expanded} overflow={overflow} onOverflow={setOverflow}
+        <PosterStrip saves={saves} items={items} loading={loading} expanded={expanded} overflow={overflow} onOverflow={setOverflow}
           onBroken={(href) => setBroken((old) => [...old, href])} />
       )}
     </section>

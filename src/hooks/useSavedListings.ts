@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useAuth } from "../context/AuthContext";
 import {
   SAVED_LISTINGS_STORAGE,
@@ -31,6 +31,7 @@ const SYNC_EVENT = "javlin:saved-listings";
 export function useSavedListings() {
   const { user } = useAuth();
   const userId = user?.id ?? null;
+  const changed = useRef(new Set<string>());
   const [ids, setIds] = useState<string[]>(() => readStorage());
 
   useEffect(() => {
@@ -49,14 +50,15 @@ export function useSavedListings() {
   useEffect(() => {
     if (!userId) return;
     let alive = true;
+    changed.current.clear();
     void (async () => {
       const remote = await getSavedListingIds();
       if (!alive || remote.status !== "ok") return;
-      const merged = mergeSavedIds(readStorage(), remote.ids);
+      const merged = mergeSavedIds(readStorage(), remote.ids.filter(id => !changed.current.has(id)));
       writeStorage(merged);
       setIds(merged);
       window.dispatchEvent(new Event(SYNC_EVENT));
-      const missing = unsyncedSavedIds(remote.ids, merged);
+      const missing = unsyncedSavedIds(remote.ids, merged).filter(id => !changed.current.has(id));
       if (missing.length > 0) await addSavedListingIds(missing);
     })();
     return () => {
@@ -66,12 +68,13 @@ export function useSavedListings() {
 
   const toggle = useCallback(
     (id: string) => {
+      changed.current.add(id);
       const saving = !ids.includes(id);
       const next = toggleSavedId(ids, id);
       writeStorage(next);
       setIds(next);
       window.dispatchEvent(new Event(SYNC_EVENT));
-      if (userId) {
+      if (userId && !id.startsWith("event:")) {
         if (saving) void addSavedListingIds([id]);
         else void removeSavedListing(id);
       }

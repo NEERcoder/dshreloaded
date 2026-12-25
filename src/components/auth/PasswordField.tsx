@@ -40,29 +40,33 @@ export default function PasswordField({
         </label>
         {action}
       </div>
-      <input
-        id={id}
-        type={visible ? "text" : "password"}
-        autoComplete={autoComplete}
-        required={required}
-        disabled={disabled}
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        placeholder={placeholder}
-        className="field-input disabled:cursor-not-allowed disabled:opacity-60"
-      />
-      <div className="mt-1 flex items-center justify-between gap-2">
-        <p className="meta">{helperText ?? ""}</p>
+      <div className="password-entry relative mt-1.5">
+        <input
+          id={id}
+          type={visible ? "text" : "password"}
+          autoComplete={autoComplete}
+          autoCapitalize="none"
+          spellCheck={false}
+          required={required}
+          disabled={disabled}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          placeholder={placeholder}
+          aria-describedby={helperText ? id + "-hint" : undefined}
+          className="field-input !mt-0 !pr-16 disabled:cursor-not-allowed disabled:opacity-60"
+        />
         <button
           type="button"
           onClick={() => setVisible((current) => !current)}
           disabled={disabled}
           aria-label={visible ? "Hide password" : "Show password"}
-          className="text-xs font-bold text-ink-500 hover:text-brand-blue disabled:opacity-60"
+          aria-controls={id}
+          className="absolute inset-y-0 right-0 w-14 text-xs font-bold text-brand-blue disabled:opacity-60"
         >
           {visible ? "Hide" : "Show"}
         </button>
       </div>
+      {helperText && <p className="meta mt-1" id={id + "-hint"}>{helperText}</p>}
     </div>
   );
 }

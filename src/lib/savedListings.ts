@@ -32,13 +32,13 @@ export function mergeSavedIds(local: readonly string[], remote: readonly string[
   return merged;
 }
 
-/** Ids saved on this device that the account does not have yet. */
+/** Only opportunities have remote rows. Event bookmarks stay on this device. */
 export function unsyncedSavedIds(remote: readonly string[], local: readonly string[]): string[] {
   const onServer = new Set(remote);
   const seen = new Set<string>();
   const missing: string[] = [];
   for (const id of local) {
-    if (typeof id !== "string" || id.length === 0 || onServer.has(id) || seen.has(id)) continue;
+    if (typeof id !== "string" || id.length === 0 || id.startsWith("event:") || onServer.has(id) || seen.has(id)) continue;
     seen.add(id);
     missing.push(id);
   }

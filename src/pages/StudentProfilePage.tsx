@@ -3,7 +3,7 @@ import PageShell from "../components/PageShell";
 import Icon from "../components/Icon";
 import ConnectControl from "../components/circle/ConnectControl";
 import ProfileRecordManager from "../components/profile/ProfileRecordManager";
-import CollapsibleList from "../components/circle/CollapsibleList";
+import "./student.css";
 import { EarnedBadgesSection } from "../components/circle/EarnedBadges";
 import { getActiveBadges, getPublicStudentBadges } from "../lib/badgesAccess";
 import { earnedBadgesForUser, type BadgeRecord } from "../lib/badges";
@@ -62,6 +62,7 @@ function ProfileNotice({
 
 export default function StudentProfilePage({ userId }: StudentProfilePageProps) {
   const { user, loading: authLoading } = useAuth();
+  const [manage, setManage] = useState(false);
   const [student, setStudent] = useState<StudentProfileRecord | null>(null);
   const [records, setRecords] = useState<StudentRecord[]>([]);
   const [skills, setSkills] = useState<StudentSkill[]>([]);
@@ -80,7 +81,7 @@ export default function StudentProfilePage({ userId }: StudentProfilePageProps) 
 
   // Reads run for signed-out visitors too. RLS decides what they get: a null
   // profile means the owner has not made it public, and records come back
-  // public-only. Nothing here filters private data on the client.
+  // public-only. The owner also sees a public preview until they open Manage records.
   useEffect(() => {
     if (authLoading) return;
     let cancelled = false;
@@ -138,10 +139,10 @@ export default function StudentProfilePage({ userId }: StudentProfilePageProps) 
         getStudentExperience(profileId),
       ]);
       if (cancelled) return;
-      setRecords(recordsResult.data ?? []);
+      setRecords((recordsResult.data ?? []).filter((r) => r.isPublic));
       if (recordsResult.error) setRecordsError(recordsResult.error);
-      setSkills(skillsResult.data ?? []);
-      setExperience(experienceResult.data ?? []);
+      setSkills((skillsResult.data ?? []).filter((r) => r.isPublic));
+      setExperience((experienceResult.data ?? []).filter((r) => r.isPublic));
       setCompetitions(levelResult.data ?? 0);
 
       const badgeResult = await getActiveBadges();
@@ -171,7 +172,7 @@ export default function StudentProfilePage({ userId }: StudentProfilePageProps) 
       setConnection(null);
       return;
     }
-    getConnectionStatus(profileId).then((result) => {
+    return getConnectionStatus(profileId).then((result) => {
       setConnection(result.data);
     });
   }, [user, profileId]);
@@ -268,180 +269,87 @@ export default function StudentProfilePage({ userId }: StudentProfilePageProps) 
       description={`${student.fullName}, ${student.course} at ${student.collegeName || "JAVLIN"}`}
       backgroundPreset="directory"
     >
-      <div className="container-px py-10 sm:py-14 max-w-2xl mx-auto">
-        <Link
-          href="/circle"
-          className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-brand-blue hover:text-brand-blue-dark"
-        >
-          <Icon name="arrow-left" className="h-4 w-4" /> Back to CIRCLE
-        </Link>
-
-        <div className="mt-6 animate-fade-up">
-          <p className="eyebrow">CIRCLE PROFILE</p>
-          <div className="mt-4 flex items-start gap-4">
-            <StudentAvatar
-              src={student.avatarUrl}
-              name={student.fullName}
-              className="h-16 w-16 text-xl ring-2 ring-white"
-            />
-            <div className="min-w-0">
-              <h1 className="page-title font-display">
-                {student.fullName}
-              </h1>
-              {student.headline && (
-                <p className="mt-1 text-sm font-medium text-ink-700">{student.headline}</p>
-              )}
-              <p className="mt-1 text-sm font-semibold text-ink-500">
-                {student.course}
-                {student.yearOfStudy ? ` · ${yearLabel(student.yearOfStudy)}` : ""}
-              </p>
-              <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-                <LevelBadge competitions={competitions} />
-                {student.isPublic && <PublicProfileMark />}
-                {isSelf && (
-                  <span className="rounded-full bg-brand-red-soft px-2 py-0.5 text-[11px] font-bold text-brand-red-ink">
-                    This is you
-                  </span>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-8 card p-6 bg-white shadow-card border border-surface-border">
-          <h2 className="text-base font-extrabold text-ink-900">Education</h2>
-          <dl className="mt-4 grid gap-4 sm:grid-cols-3">
-            <div>
-              <dt className="field-label">College</dt>
-              <dd className="mt-1 text-sm font-semibold text-ink-900">
-                {student.collegeName || "Not listed"}
-              </dd>
-            </div>
-            <div>
-              <dt className="field-label">Course</dt>
-              <dd className="mt-1 text-sm font-semibold text-ink-900">{student.course || "Not listed"}</dd>
-            </div>
-            <div>
-              <dt className="field-label">Graduation</dt>
-              <dd className="mt-1 text-sm font-semibold text-ink-900">
-                {student.graduationYear || "Not listed"}
-              </dd>
-            </div>
-          </dl>
-
-          {student.instagramHandle && (
-            <div className="mt-5 flex items-center gap-2 border-t border-surface-border pt-4">
-              <span className="icon-well h-8 w-8">
-                <Icon name="instagram" className="h-4 w-4" />
-              </span>
-              <div className="min-w-0">
-                <p className="field-label">Instagram</p>
-                <a
-                  href={instagramProfileUrl(student.instagramHandle) ?? "#"}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-sm font-semibold text-brand-blue hover:text-brand-blue-dark"
-                >
-                  @{student.instagramHandle}
-                </a>
-              </div>
-            </div>
+      <div className="folio">
+        <div className="folio-nav">
+          <Link href="/circle"><Icon name="arrow-left" /> Circle</Link>
+          {isSelf && (
+            <button type="button" aria-pressed={manage} onClick={() => {
+              setManage(!manage);
+              if (manage) void getStudentRecords(profileId).then((result) => {
+                setRecords(result.data.filter((r) => r.isPublic));
+                setRecordsError(result.error);
+              });
+            }}>
+              <Icon name={manage ? "user" : "briefcase"} /> {manage ? "View profile" : "Manage records"}
+            </button>
           )}
         </div>
-
-        {/* Skills and work history, folded exactly as they are on the owner's own
-            CIRCLE card. A visitor gets no × control — `onRemove` is what makes a
-            row editable, and it is deliberately not passed here. The section
-            only appears when there is something to show, so a profile with
-            neither grows no empty card. */}
-        {(skills.length > 0 || experience.length > 0) && (
-          <section className="mt-6 card p-6 bg-white shadow-card border border-surface-border">
-            <h2 className="text-base font-extrabold text-ink-900">Skills &amp; experience</h2>
-            {skills.length > 0 && (
-              <CollapsibleList
-                label="Skills"
-                icon="star"
-                variant="view"
-                items={skills.map((skill) => ({ id: skill.id, primary: skill.name }))}
-              />
-            )}
-            {experience.length > 0 && (
-              <CollapsibleList
-                label="Experience"
-                icon="briefcase"
-                variant="view"
-                items={experience.map((entry) => ({
-                  id: entry.id,
-                  primary: entry.role,
-                  secondary: entry.organization || entry.period || undefined,
-                }))}
-              />
-            )}
-          </section>
-        )}
-
-        <EarnedBadgesSection badges={badges} />
-
-        {/* RECORDS — RLS already limits this to public records of a public profile. */}
-        <section className="mt-6 card p-6 bg-white shadow-card border border-surface-border">
-          <div className="flex items-baseline justify-between gap-3">
-            <h2 className="text-base font-extrabold text-ink-900">Achievements &amp; record</h2>
-            <p className="text-xs font-bold text-ink-500">{records.length} listed</p>
+        <header className="folio-hero">
+          <svg viewBox="0 0 460 200" aria-hidden="true" fill="none" className="folio-lines">
+            <g transform="rotate(-30 230 100)" stroke="#c8e4ff" strokeOpacity=".26">
+              {Array.from({length: 10}, (_, i) => <ellipse key={i} cx="220" cy="106" rx={115 + 15*i} ry={33 + i*8} />)}
+              <circle cx="263" cy="74" r="8" stroke="white" fill="#ff9032" />
+              <circle cx="73" cy="152" r="5" fill="#74ebfb" />
+            </g>
+          </svg>
+          <div className="folio-photo"><StudentAvatar src={student.avatarUrl} name={student.fullName} className="h-full w-full text-2xl" /></div>
+          <div className="folio-title">
+            <div className="flex flex-wrap items-center gap-2">
+              {student.isPublic ? <PublicProfileMark className="!text-blue-100" /> : <small>Private profile</small>}
+              <LevelBadge competitions={competitions} />
+            </div>
+            <h1>{student.fullName}</h1>
+            {student.headline && <p>{student.headline}</p>}
           </div>
-          <p className="mt-1 text-sm leading-relaxed text-ink-500">
-            Internships, projects, fellowships and achievements this student has chosen to record.
-          </p>
-
-          {recordsError ? (
-            <p role="alert" className="mt-4 text-xs font-bold text-brand-red-ink">
-              We couldn't load these records. {recordsError}
-            </p>
-          ) : records.length === 0 ? (
-            <p className="mt-4 rounded-2xl border border-dashed border-surface-border bg-surface-soft/60 p-5 text-center text-xs font-semibold text-ink-500">
-              {isSelf
-                ? "Nothing recorded yet — add your first internship, project or award on your profile."
-                : "No public records yet."}
-            </p>
-          ) : (
-            <div className="mt-5">
-              <StudentRecordList records={records} showPrivacyFlag={isSelf} />
-            </div>
-          )}
-        </section>
-
-        {isSelf ? (
-          <>
-            <div className="mt-6 card p-6 bg-white shadow-card border border-surface-border">
-              <h2 className="text-base font-extrabold text-ink-900">Manage your profile</h2>
-              <p className="mt-1 text-sm text-ink-500">
-                Your CIRCLE profile is generated from your JAVLIN profile — edit it in one place and CIRCLE updates.
-                Records you mark as public show up above.
-              </p>
-              <div className="mt-4 flex flex-wrap gap-3">
-                <Link href="/dashboard" className="btn-primary">
-                  Edit Profile
-                </Link>
-              </div>
-            </div>
-            {/* The former MARK workspace — competitions, personal records and the
-                ranking tier — now lives inside the profile. */}
-            <ProfileRecordManager />
-          </>
+          <div className="folio-actions">
+            {isSelf ? <Link href="/dashboard" className="folio-cta"><Icon name="pen"/> Edit profile</Link> :
+              user ? <ConnectControl peerUserId={profileId} connection={connection} onChanged={reloadConnection} /> :
+              <Link href={`/login?next=${encodeURIComponent("/circle/"+profileId)}`} className="folio-cta"><Icon name="users"/> Sign in to connect</Link>}
+          </div>
+        </header>
+        {manage && isSelf ? (
+          <div className="folio-manager"><ProfileRecordManager /></div>
         ) : (
-          <div className="mt-6 card p-6 bg-white shadow-card border border-surface-border">
-            <h2 className="text-base font-extrabold text-ink-900">Connection</h2>
-            <div className="mt-3">
-              {user ? (
-                <ConnectControl peerUserId={profileId} connection={connection} onChanged={reloadConnection} />
-              ) : (
-                <p className="text-sm leading-relaxed text-ink-500">
-                  Connections are student-to-student. Sign in to ask this student to connect.
-                </p>
+          <div className="folio-grid">
+            <aside>
+              <section className="folio-box">
+                <h2><Icon name="building"/> Education</h2>
+                <strong>{student.collegeName || "College not listed"}</strong>
+                <p>{[student.course, student.yearOfStudy && yearLabel(student.yearOfStudy), student.graduationYear && `Class of ${student.graduationYear}`].filter(Boolean).join(" · ")}</p>
+                {student.instagramHandle && instagramProfileUrl(student.instagramHandle) && (
+                  <a className="folio-social" href={instagramProfileUrl(student.instagramHandle)!} target="_blank" rel="noopener noreferrer">
+                    <Icon name="instagram"/> @{student.instagramHandle}<Icon name="external"/>
+                  </a>
+                )}
+              </section>
+              <EarnedBadgesSection badges={badges} />
+            </aside>
+            <div>
+              {skills.length > 0 && (
+                <section className="folio-box">
+                  <h2><Icon name="star"/> Skills <small>{skills.length}</small></h2>
+                  <ul className="folio-skills">{skills.map(skill => <li key={skill.id}>{skill.name}</li>)}</ul>
+                </section>
               )}
+              {experience.length > 0 && (
+                <section className="folio-box">
+                  <h2><Icon name="briefcase"/> Experience <small>{experience.length}</small></h2>
+                  {experience.map((item) => (
+                    <div key={item.id} className="folio-role">
+                      <strong>{item.role}</strong>
+                      <p>{[item.organization, item.period, item.location].filter(Boolean).join(" · ")}</p>
+                      {item.description && <p>{item.description}</p>}
+                    </div>
+                  ))}
+                </section>
+              )}
+              <section className="folio-box folio-records">
+                <h2><Icon name="trophy"/> Achievements &amp; records <small>{records.length}</small></h2>
+                {recordsError ? <p role="alert">Couldn’t load records. {recordsError}</p> :
+                  records.length ? <StudentRecordList records={records} /> : <p>No public records yet.</p>}
+                <p className="folio-total"><Icon name="flag" />{competitions} {competitions === 1 ? "competition" : "competitions"} joined</p>
+              </section>
             </div>
-            <p className="mt-4 text-xs font-semibold text-ink-500">
-              Interested in working together? Team up for a competition on CREW.
-            </p>
           </div>
         )}
       </div>

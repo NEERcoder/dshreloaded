@@ -1,3 +1,4 @@
+import { getPublishedEvents } from "../lib/eventsAccess";
 import { FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState, type ChangeEvent } from "react";
 import PageShell from "../components/PageShell";
 import Icon from "../components/Icon";
@@ -327,7 +328,15 @@ export default function DashboardPage() {
     }
     setSavedLoading(true);
     setSavedError(null);
-    Promise.all(savedIds.map((id) => getOpportunityById(id)))
+    const events = savedIds.some(id => id.startsWith("event:")) ? getPublishedEvents() : null;
+    Promise.all(savedIds.map(async (id) => {
+      if (!id.startsWith("event:")) return getOpportunityById(id);
+      const feed = await events;
+      const event = feed?.status === "ok" ? feed.events.find(e => e.id === id.slice(6)) : null;
+      return { data: event ? { title: event.title, organization: event.organizer,
+        deadline: event.registrationDeadline, deadlineAt: event.registrationDeadline ? null : event.endsAt } : null,
+        error: feed?.status !== "ok" };
+    }))
       .then((results) => {
         if (!alive) return;
         let failed = false;
@@ -956,11 +965,27 @@ export default function DashboardPage() {
                 onOpenBadgeChange={handleBadgeOpenChange}
               />
 
-              <div className="dash-v2__grid">
-                <div className="dash-v2__main">
+              <div className="dashboard-panels">
+                  <div className="dv-card--skills">
+                    <SkillsCard
+                      skills={skills}
+                      experience={experience}
+                      records={records}
+                      loading={skillsLoading}
+                      error={skillsError}
+                      openSection={openSection}
+                      onOpenSection={setOpenSection}
+                      onChanged={() => {
+                        void loadMark(user.id);
+                        void loadData();
+                      }}
+                    />
+                  </div>
+
+                <div className="dashboard-summary">
                   <section className="dash-card dv-card dv-card--quests" aria-labelledby="dv-quests-title">
                     <div className="dash-card__head">
-                      <h2 id="dv-quests-title">Your quests</h2>
+                      <h2 id="dv-quests-title"><Icon name="target" aria-hidden="true" />Your quests</h2>
                       <span className="dv-card__count">{quests.active.length + quests.moreCount}</span>
                     </div>
                     {quests.active.length === 0 ? (
@@ -1013,81 +1038,10 @@ export default function DashboardPage() {
                       </p>
                     ) : null}
                   </section>
-
-                  <section className="dash-card dv-card dv-card--comps" aria-labelledby="dv-comps-title">
-                    <div className="dash-card__head">
-                      <div className="dash-ring__heading">
-                        <h2 id="dv-comps-title">Competitions &amp; rounds</h2>
-                        <span className="dv-card__count">{myRegistrations.length}</span>
-                      </div>
-                      <Link href="/opportunities/competitions" className="dv-card__link">
-                        All <Icon name="arrow-up-right" className="inline-block h-3.5 w-3.5" />
-                      </Link>
-                    </div>
-                    {registrationsError ? (
-                      <div className="dash-empty dash-empty--error" role="alert">
-                        <b>We couldn't load your entries</b>
-                        <p>{registrationsError}</p>
-                        <button type="button" className="dash-btn dash-btn--ghost dash-btn--sm" onClick={loadData}>
-                          Retry
-                        </button>
-                      </div>
-                    ) : myRegistrations.length === 0 ? (
-                      <div className="dv-empty-row">
-                        <span>No competitions entered yet.</span>
-                        <Link href="/opportunities/competitions" className="dash-btn dash-btn--primary dash-btn--sm">
-                          Browse
-                        </Link>
-                      </div>
-                    ) : (
-                      <ul className="dv-list">
-                        {myRegistrations.slice(0, 3).map((reg) => {
-                          const instant = deadlineInstant(reg.deadlineAt, reg.deadline);
-                          const countdown = formatDeadlineCountdown(instant, now);
-                          const status = registrationStatus(countdown.tone);
-                          const daysLeft = instant !== null && instant > now && countdown.tone !== "closed" ? countdown.text : null;
-                          return (
-                            <li key={reg.registrationId} className="dv-item">
-                              <span className={`dash-mono dash-mono--${monogramTone(reg.title || reg.competitionId)}`} aria-hidden="true">
-                                {monogramFor(reg.title || "Competition")}
-                              </span>
-                              <div className="dv-item__main">
-                                <b>{reg.title || "Competition"}</b>
-                                <span>
-                                  {[reg.organization, reg.registrationType === "team" ? "Team" : "Solo", daysLeft]
-                                    .filter(Boolean)
-                                    .join(" · ")}
-                                </span>
-                              </div>
-                              <span className={`dash-pill dash-pill--${status.pill}`}>{status.label}</span>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    )}
-                  </section>
-
-                  <div className="dv-card--skills">
-                    <SkillsCard
-                      skills={skills}
-                      experience={experience}
-                      records={records}
-                      loading={skillsLoading}
-                      error={skillsError}
-                      openSection={openSection}
-                      onOpenSection={setOpenSection}
-                      onChanged={() => {
-                        void loadMark(user.id);
-                        void loadData();
-                      }}
-                    />
-                  </div>
-                </div>
-
-                <div className="dash-v2__side">
+                  <div className="dashboard-social">
                   <section className="dash-card dv-card dv-card--requests" aria-labelledby="dv-requests-title">
                     <div className="dash-card__head">
-                      <h2 id="dv-requests-title">Requests &amp; connections</h2>
+                      <h2 id="dv-requests-title"><Icon name="users" aria-hidden="true" />Requests &amp; connections</h2>
                       <Link href="/circle/connections" className="dv-card__link">
                         Circle <Icon name="arrow-up-right" className="inline-block h-3.5 w-3.5" />
                       </Link>
@@ -1108,7 +1062,7 @@ export default function DashboardPage() {
                           className={`dv-seg__btn${connectionTab === id ? " is-active" : ""}`}
                           onClick={() => setConnectionTab(id)}
                         >
-                          {label} · {count}
+                          {label} <span>{count}</span>
                         </button>
                       ))}
                     </div>
@@ -1146,7 +1100,7 @@ export default function DashboardPage() {
                                 {initialsOf(name)}
                               </span>
                               <div className="dv-item__main">
-                                <b>{name}</b>
+                                <b><Link href={`/circle/${item.peerUserId}`}>{name}</Link></b>
                                 {sub ? <span>{sub}</span> : null}
                                 {connectionTab === "received" ? (
                                   <span className="dv-item__actions">
@@ -1191,10 +1145,9 @@ export default function DashboardPage() {
                       </ul>
                     )}
                   </section>
-
                   <section className="dash-card dv-card dv-card--week" aria-labelledby="dv-week-title">
                     <div className="dash-card__head">
-                      <h2 id="dv-week-title">This week</h2>
+                      <h2 id="dv-week-title"><Icon name="calendar" aria-hidden="true" />This week</h2>
                       <span className={`dash-pill ${week.streak > 0 ? "dash-pill--soon" : "dash-pill--neutral"}`}>
                         {week.streak} day{week.streak === 1 ? "" : "s"} streak
                       </span>
@@ -1221,52 +1174,65 @@ export default function DashboardPage() {
                         : "Apply, enter, connect or update your profile to start a streak."}
                     </p>
                   </section>
-
-                  <section className="dash-card dv-card dv-card--teams" aria-labelledby="dv-teams-title">
+                  </div>
+                </div>
+                <div className="dashboard-activity">
+                  <section className="dash-card dv-card dv-card--comps" aria-labelledby="dv-comps-title">
                     <div className="dash-card__head">
                       <div className="dash-ring__heading">
-                        <h2 id="dv-teams-title">Teams</h2>
-                        <span className="dv-card__count">{myTeams.length}</span>
+                        <h2 id="dv-comps-title"><Icon name="trophy" aria-hidden="true" />Competitions &amp; rounds</h2>
+                        <span className="dv-card__count">{myRegistrations.length}</span>
                       </div>
-                      <Link href="/crew" className="dv-card__link">
-                        Crew <Icon name="arrow-up-right" className="inline-block h-3.5 w-3.5" />
+                      <Link href="/opportunities/competitions" className="dv-card__link">
+                        All <Icon name="arrow-up-right" className="inline-block h-3.5 w-3.5" />
                       </Link>
                     </div>
-                    {myTeams.length === 0 ? (
+                    {registrationsError ? (
+                      <div className="dash-empty dash-empty--error" role="alert">
+                        <b>We couldn't load your entries</b>
+                        <p>{registrationsError}</p>
+                        <button type="button" className="dash-btn dash-btn--ghost dash-btn--sm" onClick={loadData}>
+                          Retry
+                        </button>
+                      </div>
+                    ) : myRegistrations.length === 0 ? (
                       <div className="dv-empty-row">
-                        <span>No teams yet.</span>
-                        <Link href="/crew" className="dash-btn dash-btn--primary dash-btn--sm">
-                          Find a team
+                        <span>No competitions entered yet.</span>
+                        <Link href="/opportunities/competitions" className="dash-btn dash-btn--primary dash-btn--sm">
+                          Browse
                         </Link>
                       </div>
                     ) : (
                       <ul className="dv-list">
-                        {myTeams.slice(0, 3).map((team) => (
-                          <li key={team.id} className="dv-item">
-                            <span className={`dash-mono dash-mono--${monogramTone(team.id)}`} aria-hidden="true">
-                              {monogramFor(team.name || "Team")}
-                            </span>
-                            <div className="dv-item__main">
-                              <b>{team.name || "Team"}</b>
-                              <span>
-                                {[team.competitionTitle, `${team.memberCount} member${team.memberCount === 1 ? "" : "s"}`]
-                                  .filter(Boolean)
-                                  .join(" · ")}
+                        {myRegistrations.slice(0, 3).map((reg) => {
+                          const instant = deadlineInstant(reg.deadlineAt, reg.deadline);
+                          const countdown = formatDeadlineCountdown(instant, now);
+                          const status = registrationStatus(countdown.tone);
+                          const daysLeft = instant !== null && instant > now && countdown.tone !== "closed" ? countdown.text : null;
+                          return (
+                            <li key={reg.registrationId} className="dv-item">
+                              <span className={`dash-mono dash-mono--${monogramTone(reg.title || reg.competitionId)}`} aria-hidden="true">
+                                {monogramFor(reg.title || "Competition")}
                               </span>
-                            </div>
-                            <span className={`dash-pill ${team.captainUserId === user.id ? "dash-pill--soon" : "dash-pill--neutral"}`}>
-                              {team.captainUserId === user.id ? "Captain" : "Member"}
-                            </span>
-                          </li>
-                        ))}
+                              <div className="dv-item__main">
+                                <b><Link href={`/opportunities/${reg.competitionId}`}>{reg.title || "Competition"}</Link></b>
+                                <span>
+                                  {[reg.organization, reg.registrationType === "team" ? "Team" : "Solo", daysLeft]
+                                    .filter(Boolean)
+                                    .join(" · ")}
+                                </span>
+                              </div>
+                              <span className={`dash-pill dash-pill--${status.pill}`}>{status.label}</span>
+                            </li>
+                          );
+                        })}
                       </ul>
                     )}
                   </section>
-
                   <section className="dash-card dv-card dv-card--internships" aria-labelledby="dv-internships-title">
                     <div className="dash-card__head">
                       <div className="dash-ring__heading">
-                        <h2 id="dv-internships-title">Internships applied</h2>
+                        <h2 id="dv-internships-title"><Icon name="briefcase" aria-hidden="true" />Internships applied</h2>
                         <span className="dv-card__count">{applications.length}</span>
                       </div>
                       <Link href="/applications" className="dv-card__link">
@@ -1299,7 +1265,7 @@ export default function DashboardPage() {
                                 {monogramFor(app.organization || app.internshipTitle || "Internship")}
                               </span>
                               <div className="dv-item__main">
-                                <b>{app.internshipTitle || "Internship"}</b>
+                                <b><Link href="/applications">{app.internshipTitle || "Internship"}</Link></b>
                                 <span>
                                   {[app.organization, appliedLabel(app.submittedAt)].filter(Boolean).join(" · ")}
                                 </span>
@@ -1311,11 +1277,10 @@ export default function DashboardPage() {
                       </ul>
                     )}
                   </section>
-
                   <section className="dash-card dv-card dv-card--saved" aria-labelledby="dv-saved-title">
                     <div className="dash-card__head">
                       <div className="dash-ring__heading">
-                        <h2 id="dv-saved-title">Saved</h2>
+                        <h2 id="dv-saved-title"><Icon name="bookmark" aria-hidden="true" />Saved</h2>
                         <span className="dv-card__count">{savedItems.length}</span>
                       </div>
                       {savedItems.length > 3 ? (
@@ -1356,7 +1321,11 @@ export default function DashboardPage() {
                                 {monogramFor(item.title || "Saved")}
                               </span>
                               <div className="dv-item__main">
-                                <b>{item.title || (item.missing ? "No longer available" : "Saved opportunity")}</b>
+                                <b>{item.missing ? "No longer available" : (
+                                  <Link href={item.id.startsWith("event:") ? "/events?event=" + encodeURIComponent(item.id.slice(6)) : "/opportunities/" + item.id}>
+                                    {item.title || "Saved opportunity"}
+                                  </Link>
+                                )}</b>
                                 {item.organization ? <span>{item.organization}</span> : null}
                               </div>
                               {countdown ? (
@@ -1373,6 +1342,46 @@ export default function DashboardPage() {
                             </li>
                           );
                         })}
+                      </ul>
+                    )}
+                  </section>
+                  <section className="dash-card dv-card dv-card--teams" aria-labelledby="dv-teams-title">
+                    <div className="dash-card__head">
+                      <div className="dash-ring__heading">
+                        <h2 id="dv-teams-title"><Icon name="users" aria-hidden="true" />Teams</h2>
+                        <span className="dv-card__count">{myTeams.length}</span>
+                      </div>
+                      <Link href="/crew" className="dv-card__link">
+                        Crew <Icon name="arrow-up-right" className="inline-block h-3.5 w-3.5" />
+                      </Link>
+                    </div>
+                    {myTeams.length === 0 ? (
+                      <div className="dv-empty-row">
+                        <span>No teams yet.</span>
+                        <Link href="/crew" className="dash-btn dash-btn--primary dash-btn--sm">
+                          Find a team
+                        </Link>
+                      </div>
+                    ) : (
+                      <ul className="dv-list">
+                        {myTeams.slice(0, 3).map((team) => (
+                          <li key={team.id} className="dv-item">
+                            <span className={`dash-mono dash-mono--${monogramTone(team.id)}`} aria-hidden="true">
+                              {monogramFor(team.name || "Team")}
+                            </span>
+                            <div className="dv-item__main">
+                              <b><Link href={`/teams/${team.id}`}>{team.name || "Team"}</Link></b>
+                              <span>
+                                {[team.competitionTitle, `${team.memberCount} member${team.memberCount === 1 ? "" : "s"}`]
+                                  .filter(Boolean)
+                                  .join(" · ")}
+                              </span>
+                            </div>
+                            <span className={`dash-pill ${team.captainUserId === user.id ? "dash-pill--soon" : "dash-pill--neutral"}`}>
+                              {team.captainUserId === user.id ? "Captain" : "Member"}
+                            </span>
+                          </li>
+                        ))}
                       </ul>
                     )}
                   </section>

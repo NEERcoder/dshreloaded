@@ -474,7 +474,7 @@ function AdminDashboard({ email, onSignOut }: { email: string; onSignOut: () => 
                   alert: true,
                 },
                 { key: "mentors", label: "Mentors", count: mentors.length },
-                { key: "videos", label: "Videos (Campus Unfiltered)", count: videos.length },
+                { key: "videos", label: "College Videos", count: videos.length },
                 { key: "team_roles", label: "Team Roles", count: teamRoles.length },
                 { key: "team_members", label: "Team Members", count: teamMembers.length },
                 { key: "colleges", label: "College Images", count: colleges.length },
@@ -1538,7 +1538,7 @@ function VideoManager({
       <div className="flex items-center justify-between gap-3">
         <div>
           <p className="eyebrow">Media</p>
-          <h2 className="mt-2 text-2xl font-extrabold text-ink-900">Campus Unfiltered Videos</h2>
+          <h2 className="mt-2 text-2xl font-extrabold text-ink-900">College Videos</h2>
         </div>
         <span className="text-sm text-ink-500">{videos.length} total</span>
       </div>

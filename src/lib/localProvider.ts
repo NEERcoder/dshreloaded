@@ -38,6 +38,7 @@ export type MentorRecord = {
 };
 
 export type VideoRecord = {
+  collegePhoto?: string | null;
   id: string;
   title: string;
   youtubeUrl: string | null;

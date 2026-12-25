@@ -1,4 +1,5 @@
 import { FormEvent, useEffect, useId, useState } from "react";
+import Icon from "../Icon";
 import PackIcon, { type IconName } from "../ui/Icon";
 import {
   createStudentExperience,
@@ -54,15 +55,14 @@ function AccordionHead({
       aria-controls={open ? panelId : undefined}
       onClick={onToggle}
       data-section={section}
+      title={title}
     >
       <span className="dash-acc__tile" aria-hidden="true">
         <PackIcon name={icon} size={18} />
       </span>
-      <span className="dash-acc__label">{title}</span>
+      <span className="dash-acc__label">{section === "achievements" ? "Achievements" : title}</span>
       <span className="dash-acc__count">{count}</span>
-      <span className="dash-acc__add" aria-hidden="true">
-        {open ? "Close" : "+ Add"}
-      </span>
+      <Icon name="chevron-down" className="dash-acc__chevron" aria-hidden="true" />
     </button>
   );
 }
@@ -127,7 +127,7 @@ export default function SkillsCard({
   useEffect(() => {
     if (!openSection) return;
     const target = document.querySelector<HTMLElement>(`[data-section="${openSection}"]`);
-    target?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    target?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "nearest" });
   }, [openSection]);
 
   function setSectionError(section: SkillSection, message: string | null) {
@@ -255,7 +255,7 @@ export default function SkillsCard({
     return (
       <section className="dash-card" aria-labelledby="dash-skills-title">
         <div className="dash-card__head">
-          <h2 id="dash-skills-title">Skills, experience &amp; achievements</h2>
+          <h2 id="dash-skills-title">Profile details</h2>
         </div>
         <div className="dash-empty dash-empty--error" role="alert">
           <b>We couldn't load these details</b>
@@ -268,8 +268,8 @@ export default function SkillsCard({
   return (
     <section className="dash-card dash-acc" aria-labelledby="dash-skills-title">
       <div className="dash-card__head">
-        <h2 id="dash-skills-title">Skills, experience &amp; achievements</h2>
-        <span className="dash-card__hint">Shown on your public profile</span>
+        <h2 id="dash-skills-title">Profile details</h2>
+        <span className="dash-card__hint">Select a section to view or edit</span>
       </div>
 
       {loading ? (

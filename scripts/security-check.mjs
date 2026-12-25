@@ -67,9 +67,11 @@ check("Proof render validates stored URL", () => {
 });
 check("Supporting video render validates stored URL", () => {
   const source = read("src/pages/ExplorePage.tsx");
-  assert.match(source, /sanitizeExternalUrl\(video\.youtubeUrl\)/);
-  assert.match(source, /href=\{safeHref\}/);
-  assert.match(source, /getYouTubeEmbedUrl\(featuredVideo\.youtubeUrl\)/);
+  assert.match(source, /const watch = sanitizeYouTubeUrl\(video\.youtubeUrl\)/);
+  assert.match(source, /href=\{watch\}/);
+  assert.match(source, /const embed = getYouTubeEmbedUrl\(video\.youtubeUrl\)/);
+  assert.match(source, /src=\{embed\}/);
+  assert.doesNotMatch(source, /(?:src|href)=\{video\.youtubeUrl\}/);
 });
 const data = read("src/lib/dataAccess.ts");
 check("Video write validates URL", () => assert.match(data.slice(data.indexOf("export async function saveVideo("), data.indexOf("export async function saveVideo(") + 2300), /youtube_url:\s*optionalUrl\(input\.youtubeUrl\)/));

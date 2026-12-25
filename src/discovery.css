@@ -308,3 +308,50 @@
   .home-overview__browse-card { padding-inline: 6px; gap: 5px; }
   .home-overview__browse-title { font-size: 11px; }
 }
+
+/* The bookmark is a sibling of the link so saving never follows the card. */
+.trend-card { position:relative; display:flex; min-width:0; scroll-snap-align:start; border-radius:15px; overflow:hidden; color:#10223c; background:#fff; }
+.trend-card__link { display:flex; flex-direction:column; width:100%; }
+.trend-card .trend__poster { width:100%; border-radius:0; scroll-snap-align:none; }
+.trend-card__copy { padding:11px 12px 12px; flex:1; display:flex; flex-direction:column; }
+.trend-card__copy small { text-transform:uppercase; color:#1356c2; letter-spacing:.07em; font-size:10px; font-weight:800; }
+.trend-card__copy h3 { margin:3px 0; font-size:15px; font-weight:780; letter-spacing:-.025em; line-height:1.27; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; }
+.trend-card__copy p { font-size:12px; font-weight:550; color:#536683; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.trend-card__bottom { margin-top:auto; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:5px; }
+.trend-card__bottom:not(:empty) { padding-top:9px; }
+.trend-card__bottom span { font-size:11px; font-weight:650; color:#415a78; display:flex; align-items:center; gap:4px; }
+.trend-card__bottom svg { width:13px; height:13px; }
+.trend-value { display:block; background:#eef3ff; color:#214579; border-radius:7px; padding:4px 7px; font-size:13px; line-height:1.35; overflow-wrap:anywhere; }
+.trend-value.is-cash { color:#703600; background:linear-gradient(105deg,#ffda62,#fff1b8); }
+.trend-value.is-pay { color:#006349; background:#d7f9ea; }
+.trend-card .jv-save.listing-bookmark { position:absolute; top:9px; right:9px; width:37px; height:37px; border-radius:50%; box-shadow:0 2px 10px #061d3d27; }
+.trend-card.is-result .trend-card__copy { padding-right:56px; }
+.trend-card__link:focus-visible { outline:3px solid #f98f27; outline-offset:-3px; border-radius:14px; }
+.trend .trending-arrow { top:calc((100cqw + var(--trend-gap, 10px)) / var(--trend-cols,2) * .625 - var(--trend-gap,10px) * .625); }
+@container (min-width:510px) { .trend .trending-arrow { --trend-cols:3; } }
+@container (min-width:800px) { .trend .trending-arrow { --trend-cols:4; --trend-gap:14px; } }
+@container (min-width:1100px) { .trend .trending-arrow { --trend-cols:5; } }
+.jv-save.listing-bookmark { color:#1d3554; background:white; border:1px solid #cdd9ea; position:relative; transition:transform .18s,background-color .18s; }
+.jv-save.listing-bookmark[aria-pressed="true"] { background:#145de8; color:white; border-color:#145de8; }
+.jv-save.listing-bookmark:active { transform:scale(.9); }
+.save-feedback { position:fixed; bottom:26px; left:50%; transform:translateX(-50%); z-index:85; background:#06224b; color:white; display:flex; gap:8px; align-items:center; padding:12px 19px; font-size:13px; font-weight:650; border-radius:99px; box-shadow:0 4px 18px #04102532; width:max-content; max-width:92vw; pointer-events:none; border:1px solid #5578a5; }
+.save-feedback svg { color:#89f1c0; }
+@media(max-width:767px){
+  .save-feedback { bottom:calc(84px + env(safe-area-inset-bottom,0px)); }
+  .trend-card__copy { padding:8px 9px 10px; }
+  .trend-card__copy h3 { font-size:13px; }
+  .trend-card__copy p,.trend-card__bottom span { font-size:11px; }
+  .trend-card__copy small { font-size:9px; }
+  .trend-value { font-size:12px; }
+  .trend-card__bottom:not(:empty) { padding-top:6px; }
+  .trend-card .listing-bookmark { width:34px; height:34px; top:7px; right:7px; }
+  .trend-card .listing-bookmark::before { content:""; position:absolute; inset:-5px; }
+}
+@media(prefers-reduced-motion:no-preference) {
+  .listing-bookmark.just-saved svg { animation:bookmark-pop .47s ease-out; }
+  .listing-bookmark.just-saved::after { content:""; position:absolute; inset:3px; border-radius:50%; pointer-events:none; border:2px solid #5ca0ff; animation:bookmark-ring .5s ease-out forwards; }
+  @keyframes bookmark-pop { 0% { transform:scale(.55) rotate(-13deg) } 45% { transform:scale(1.38) rotate(8deg) } }
+  @keyframes bookmark-ring { to { transform:scale(1.6); opacity:0; } }
+  .save-feedback { animation:save-notice 1.8s both; }
+  @keyframes save-notice { 0%,100% { opacity:0; translate:0 9px; } 13%,86% { opacity:1; translate:0; } }
+}

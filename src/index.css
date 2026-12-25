@@ -4953,11 +4953,12 @@ table td {
     margin-inline: auto;
     z-index: 46;
     display: grid;
-    grid-template-columns: 1fr 1.12fr 1.1fr;
-    width: min(326px, 94vw);
-    padding: 4px;
-    background: rgb(255 255 255 / 96%);
-    border: 1px solid #fff;
+    grid-template-columns: 1fr 1fr 1fr;
+    width: min(342px, calc(100vw - 26px));
+    padding: 5px 6px;
+    gap: 4px;
+    background: rgb(255 255 255 / 95%);
+    border: 1px solid #d3dff1;
     border-radius: 999px;
     box-shadow: 0 5px 24px #03163436, 0 1px 4px #03163424;
     backdrop-filter: blur(16px);
@@ -4977,7 +4978,9 @@ table td {
     border-radius: 999px;
   }
   .mobile-section-bar svg, #explore-sheet nav svg { width: 20px; height: 20px; flex: none; }
-  .mobile-section-bar button { color: #1055da; background: #eaf1ff; }
+  .mobile-section-bar button { color:#134fc7; background:#eff4ff; user-select:none; -webkit-touch-callout:none; touch-action:manipulation; }
+  .mobile-section-bar > *:active { transform:scale(.94); }
+  .mobile-section-bar > * { transition:transform .18s ease, background-color .2s; }
   .mobile-section-bar [aria-current], .mobile-section-bar .is-active {
     background: #135ce5;
     color: white;
@@ -5003,7 +5006,8 @@ table td {
     overscroll-behavior: contain;
   }
   #explore-sheet::backdrop { background: #010e24a3; backdrop-filter: blur(4px); }
-  .explore-sheet__content { padding: 10px 14px 16px; }
+  .explore-sheet__content { padding: 9px 13px 14px; }
+  .explore-sheet__content::before { content:""; display:block; margin:auto; width:36px; height:4px; background:#d7dfed; border-radius:5px; }
   #explore-sheet h2 { font-size: 20px; font-weight: 800; letter-spacing: -0.03em; }
   #explore-sheet button { display: grid; place-items: center; width: 44px; height: 44px; }
   #explore-sheet nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
@@ -5020,10 +5024,21 @@ table td {
     font-weight: 700;
     line-height: 1.25;
   }
+  #explore-sheet nav a:active { background:#dce9ff; }
   #explore-sheet nav svg { color: #1762ea; }
   #explore-sheet nav [aria-current] { background: #e2edff; border-color: #5791fa; color: #144ead; }
   @media (prefers-reduced-motion: no-preference) {
-    #explore-sheet[open] { animation: sheet-in 180ms ease-out; }
-    @keyframes sheet-in { from { opacity: 0; transform: translateY(18px); } }
+    #explore-sheet[open] { transform-origin:50% 100%; animation:sheet-in .34s cubic-bezier(.18,.83,.25,1.12); }
+    #explore-sheet[open]::backdrop { animation:sheet-dim .22s ease-out; }
+    #explore-sheet[open] nav a { animation:section-reveal .28s cubic-bezier(.18,.82,.25,1) backwards; }
+    @keyframes sheet-in { from { opacity:0; transform:translateY(24px) scale(.89,.78); border-radius:36px; } }
+    @keyframes sheet-dim { from { opacity:0; } }
+    @keyframes section-reveal { from { opacity:0; transform:translateY(10px) scale(.97); } }
   }
+}
+
+/* Clear the fixed navigation rail all the way to the legal links. */
+@media (min-width:1024px) {
+  .rail-open > footer { padding-inline-start: var(--rail-w, 14rem); }
+  .page-canvas:has(.dash-v2) .dash-v2 { border-radius: 20px; }
 }

@@ -2,7 +2,7 @@ import { FormEvent, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import PageShell from "../components/PageShell";
 import Icon from "../components/Icon";
-import BrandMark from "../components/BrandMark";
+import AuthFrame from "../components/auth/AuthFrame";
 import MethodTabs from "../components/auth/MethodTabs";
 import PhoneField from "../components/auth/PhoneField";
 import OtpCodeInput from "../components/auth/OtpCodeInput";
@@ -385,16 +385,8 @@ export default function LoginPage() {
       description="Log in to your JAVLIN student account."
       backgroundPreset="explore"
     >
-      <section className="container-px flex min-h-[calc(100dvh-4rem)] items-center py-8 sm:min-h-[calc(100dvh-5rem)] sm:py-10">
-        <div className="mx-auto w-full max-w-[26rem] animate-fade-up">
-          <div className="mb-6">
-            <BrandMark className="h-9 w-auto" />
-            <p className="eyebrow mt-5">Student account</p>
-            <h1 className="mt-2 text-[28px] font-extrabold tracking-tight text-ink-900">Welcome back</h1>
-          </div>
-
-          <div className="mb-4">
-            <MethodTabs
+      <AuthFrame title="Welcome back">
+          <MethodTabs
               value={method}
               onChange={(next) => {
                 setMethod(next);
@@ -403,10 +395,9 @@ export default function LoginPage() {
                 setShowResendConfirmation(false);
               }}
               disabled={submitting}
-            />
-          </div>
+          />
 
-          <form onSubmit={handleLogin} className="card p-6" noValidate>
+          <form onSubmit={handleLogin} noValidate>
             {error && <ErrorNote>{error}</ErrorNote>}
             {infoMessage && (
               <div
@@ -435,6 +426,8 @@ export default function LoginPage() {
                 </label>
                 <input
                   id="login-email"
+                  autoCapitalize="none"
+                  spellCheck={false}
                   type="email"
                   autoComplete="email"
                   required
@@ -461,6 +454,7 @@ export default function LoginPage() {
             <div className="mt-4">
               <PasswordField
                 id="login-password"
+                required
                 value={password}
                 onChange={setPassword}
                 disabled={submitting}
@@ -686,20 +680,14 @@ export default function LoginPage() {
               document.body
             )}
 
-          <p className="mt-6 text-center text-sm text-ink-600">
+          <p className="auth-switch">
             New to JAVLIN?{" "}
             <Link href="/signup" className="font-bold text-brand-blue hover:text-brand-blue-dark">
               Create an account
             </Link>
           </p>
 
-          <div className="mt-4 text-center">
-            <Link href="/" className="inline-flex items-center gap-1.5 text-xs font-bold text-ink-500 hover:text-brand-blue">
-              <Icon name="arrow" className="h-3.5 w-3.5 rotate-180" /> Return to JAVLIN Homepage
-            </Link>
-          </div>
-        </div>
-      </section>
+      </AuthFrame>
     </PageShell>
   );
 }

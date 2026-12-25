@@ -10,7 +10,7 @@ export const platformPanels: PlatformPanelData[] = [
       "Discover colleges, hear unfiltered student takes, watch real campus experiences and get guidance from seniors who've already been through the grind.",
     items: [
       { label: "College Guides", icon: "building" },
-      { label: "Campus Unfiltered Media", icon: "play" },
+      { label: "College Videos", icon: "play" },
       { label: "Real Student Reviews", icon: "star" },
       { label: "Seniors & Mentors", icon: "users" },
     ],

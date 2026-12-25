@@ -291,6 +291,7 @@ const mapMentor = (row: Record<string, unknown>): MentorRecord => ({
 });
 
 const mapVideo = (row: Record<string, unknown>): VideoRecord => ({
+  collegePhoto: (row.colleges as { hero_image_url?: string } | null)?.hero_image_url || null,
   id: String(row.id),
   title: String(row.title),
   youtubeUrl: row.youtube_url ? String(row.youtube_url) : null,
@@ -402,11 +403,10 @@ export async function getColleges(): Promise<DataResult<CollegeRecord[]>> {
   if (supabase) {
     try {
       const result = await supabase.from("colleges").select("*").order("name");
-      if (!result.error && result.data && result.data.length > 0) {
-        return remoteSuccess(result.data.map(mapCollege));
-      }
-    } catch {
-      // fallback to local on network error
+      if (result.error) return failure([], result.error);
+      return remoteSuccess((result.data || []).map(mapCollege));
+    } catch (error) {
+      return failure([], error);
     }
   }
   const localData = await LocalProvider.getColleges();
@@ -559,11 +559,10 @@ export async function getMentors(): Promise<DataResult<MentorRecord[]>> {
   if (supabase) {
     try {
       const result = await supabase.from("mentors").select("*").eq("active", true).order("sort_order").order("created_at");
-      if (!result.error && result.data && result.data.length > 0) {
-        return remoteSuccess(result.data.map(mapMentor));
-      }
-    } catch {
-      // fallback to local
+      if (result.error) return failure([], result.error);
+      return remoteSuccess((result.data || []).map(mapMentor));
+    } catch (error) {
+      return failure([], error);
     }
   }
   const localMentors = await LocalProvider.getMentors();
@@ -672,16 +671,15 @@ export async function getVideos(): Promise<DataResult<VideoRecord[]>> {
     try {
       const result = await supabase
         .from("videos")
-        .select("*, colleges(name)")
+        .select("*, colleges(name, hero_image_url)")
         .eq("active", true)
         .order("featured", { ascending: false })
         .order("sort_order")
         .order("created_at", { ascending: false });
-      if (!result.error && result.data && result.data.length > 0) {
-        return remoteSuccess(result.data.map(mapVideo));
-      }
-    } catch {
-      // fallback to local
+      if (result.error) return failure([], result.error);
+      return remoteSuccess((result.data || []).map(mapVideo));
+    } catch (error) {
+      return failure([], error);
     }
   }
   const localVideos = await LocalProvider.getVideos();

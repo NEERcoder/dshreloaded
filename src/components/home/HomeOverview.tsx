@@ -78,7 +78,7 @@ export default function HomeOverview() {
           </div>
 
           <nav className="home-overview__quick-actions" aria-label="Quick actions">
-            <Link href="/explore#college-directory"><Icon name="building" className="h-4 w-4" />Colleges</Link>
+            <Link href="/explore"><Icon name="building" className="h-4 w-4" />Colleges</Link>
             <Link href="/college-reviews"><Icon name="star" className="h-4 w-4" />Reviews</Link>
             <Link href="/applications"><Icon name="book" className="h-4 w-4" />Applications</Link>
           </nav>

@@ -415,6 +415,14 @@ test("saved listings merge keeps local order, appends server-only ids and dedupe
   assert.deepEqual(unsyncedSavedIds([], ["a", "a"]), ["a"]);
 });
 
+test("event and opportunity bookmarks stay distinct even with the same id", () => {
+  const device = toggleSavedId(["event:123"], "123");
+  assert.deepEqual(unsyncedSavedIds([], device), ["123"]);
+  assert.deepEqual(mergeSavedIds(device, ["123"]), ["event:123", "123"]);
+  assert.deepEqual(toggleSavedId(device, "123"), ["event:123"]);
+  assert.deepEqual(toggleSavedId(device, "event:123"), ["123"]);
+});
+
 test("saved listings sync is wired with per-user RLS and account-aware hook", () => {
   const migration = readFileSync(new URL("../supabase/migrations/024_saved_listings.sql", import.meta.url), "utf8");
   const hook = readFileSync(new URL("../src/hooks/useSavedListings.ts", import.meta.url), "utf8");

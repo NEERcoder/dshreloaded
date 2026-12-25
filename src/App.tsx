@@ -95,7 +95,7 @@ function RouteContent({ path }: { path: string }) {
   else if (path === "/circle") page = <CirclePage />;
   // Before the /circle/:id match, or "connections" is read as a user id.
   else if (path === "/circle/connections") page = <ConnectionsPage />;
-  else if (path.startsWith("/circle/")) page = <StudentProfilePage userId={path.replace("/circle/", "").replace(/\/$/, "")} />;
+  else if (path.startsWith("/circle/")) page = <StudentProfilePage key={path} userId={path.replace("/circle/", "").replace(/\/$/, "")} />;
   else if (path === "/mark") page = <MarkRedirect />;
   else if (path === "/notifications") page = <NotificationsPage />;
   else if (path === "/pulse") page = <PulsePage />;
@@ -105,7 +105,7 @@ function RouteContent({ path }: { path: string }) {
   else if (path === "/hackathons" || path.startsWith("/hackathons/"))
     page = <OpportunitySectionPage section="hackathons" />;
   else if (path === "/college-reviews") page = <CollegeReviewsPage />;
-  else if (path === "/explore") page = <ExplorePage />;
+  else if (["/explore", "/colleges", "/college-videos", "/mentors"].includes(path)) page = <ExplorePage key={path} path={path} />;
   else if (path.startsWith("/explore/")) page = <CollegePage key={path} slug={path.replace("/explore/", "").replace(/\/$/, "")} />;
   else if (path === "/join") page = <JoinPage />;
   else if (path.startsWith("/join/")) page = <JoinPage roleId={path.replace("/join/", "").replace(/\/$/, "")} />;

@@ -70,4 +70,7 @@
     <changefreq>yearly</changefreq>
     <priority>0.3</priority>
   </url>
+  <url><loc>https://javlin.space/colleges</loc><changefreq>weekly</changefreq></url>
+  <url><loc>https://javlin.space/college-videos</loc><changefreq>weekly</changefreq></url>
+  <url><loc>https://javlin.space/mentors</loc><changefreq>weekly</changefreq></url>
 </urlset>

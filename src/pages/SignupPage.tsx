@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useState } from "react";
 import PageShell from "../components/PageShell";
-import AuthFrame, { AuthLead } from "../components/auth/AuthFrame";
+import AuthFrame from "../components/auth/AuthFrame";
 import MethodTabs from "../components/auth/MethodTabs";
 import PhoneField from "../components/auth/PhoneField";
 import PasswordField from "../components/auth/PasswordField";
@@ -25,8 +25,6 @@ import {
   type AuthMethod,
 } from "../lib/auth";
 
-const QUOTE = "Opportunities don’t happen, you create them.";
-const QUOTE_BY = "— Chris Grosser";
 
 export default function SignupPage() {
   const { user, loading } = useAuth();
@@ -250,8 +248,7 @@ export default function SignupPage() {
   if (registered) {
     return (
       <PageShell title="Welcome to JAVLIN" description="Your JAVLIN account is ready." backgroundPreset="explore">
-        <AuthFrame lead={<AuthLead quote={QUOTE} caption={QUOTE_BY} />}>
-          <h1 className="text-lg font-semibold text-ink-900">You’re in. Account created.</h1>
+        <AuthFrame title="You’re in. Account created.">
 
           <div className="mt-4 space-y-4">
             <div>
@@ -288,8 +285,7 @@ export default function SignupPage() {
         description="Enter the SMS code to finish creating your JAVLIN account."
         backgroundPreset="explore"
       >
-        <AuthFrame lead={<AuthLead quote={QUOTE} caption={QUOTE_BY} />}>
-          <h1 className="text-lg font-semibold text-ink-900">Check your messages</h1>
+        <AuthFrame title="Check your messages">
           <p className="mt-1 text-[13px] leading-snug text-ink-500">
             We sent a 6-digit code to{" "}
             <span className="font-semibold text-ink-700">
@@ -347,8 +343,7 @@ export default function SignupPage() {
   if (needsManualLogin) {
     return (
       <PageShell title="Account created | JAVLIN" backgroundPreset="explore">
-        <AuthFrame lead={<AuthLead quote={QUOTE} caption={QUOTE_BY} />}>
-          <h1 className="text-lg font-semibold text-ink-900">Your account is ready</h1>
+        <AuthFrame title="Your account is ready">
           <p className="mt-1 text-[13px] leading-snug text-ink-500">
             We couldn’t sign you in automatically. Log in to continue.
           </p>
@@ -367,10 +362,9 @@ export default function SignupPage() {
       description="Create a JAVLIN student account."
       backgroundPreset="explore"
     >
-      <AuthFrame lead={<AuthLead quote={QUOTE} caption={QUOTE_BY} />}>
-        <h1 className="text-xl font-extrabold tracking-tight text-ink-900">Create account</h1>
+      <AuthFrame title="Create account">
 
-        <form onSubmit={submit} className="mt-3 space-y-3" noValidate>
+        <form onSubmit={submit} className="space-y-3" noValidate>
           <MethodTabs
             value={method}
             onChange={(next) => {
@@ -388,6 +382,8 @@ export default function SignupPage() {
               </label>
               <input
                 id="signup-email"
+                autoCapitalize="none"
+                spellCheck={false}
                 type="email"
                 autoComplete="email"
                 required
@@ -444,7 +440,7 @@ export default function SignupPage() {
           .
         </p>
 
-        <p className="mt-4 text-center text-[13px] text-ink-600">
+        <p className="auth-switch">
           Already have an account?{" "}
           <Link href="/login" className={authLink}>
             Log in
