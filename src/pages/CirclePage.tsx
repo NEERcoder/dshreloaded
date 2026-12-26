@@ -33,6 +33,8 @@ import {
   type StudentRecordCategory,
   type StudentSkill,
 } from "../lib/dataAccess";
+import { getActiveBadges, getPublicStudentBadges } from "../lib/badgesAccess";
+import { earnedBadgesForUser, type BadgeRecord } from "../lib/badges";
 
 function distinct(values: Array<string | number>): string[] {
   return Array.from(new Set(values.map((v) => String(v).trim()).filter(Boolean))).sort((a, b) =>
@@ -57,6 +59,8 @@ export default function CirclePage() {
   const [students, setStudents] = useState<StudentProfileRecord[]>([]);
   const [connectionStates, setConnectionStates] = useState<Record<string, ConnectionRef>>({});
   const [levels, setLevels] = useState<Record<string, number>>({});
+  const [activeBadges, setActiveBadges] = useState<BadgeRecord[]>([]);
+  const [earnedBadgesByUser, setEarnedBadgesByUser] = useState<Record<string, string[]>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -107,6 +111,18 @@ export default function CirclePage() {
       );
       if (cancelled) return;
       setLevels(levelResult.data ?? {});
+
+      const badgeResult = await getActiveBadges();
+      if (cancelled) return;
+      const active = badgeResult.status === "ok" ? badgeResult.badges : [];
+      setActiveBadges(active);
+      if (active.length === 0) {
+        setEarnedBadgesByUser({});
+        return;
+      }
+      const earned = await getPublicStudentBadges(directory.data.map((student) => student.userId));
+      if (cancelled) return;
+      setEarnedBadgesByUser(earned.status === "ok" ? earned.byUser : {});
     }
 
     load();
@@ -506,6 +522,10 @@ export default function CirclePage() {
                           : undefined
                       }
                       competitions={levels[student.userId] ?? 0}
+                      badges={earnedBadgesForUser(
+                        activeBadges,
+                        earnedBadgesByUser[student.userId] ?? []
+                      )}
                     />
                   ))}
                 </div>

@@ -1,4 +1,4 @@
-import type { FormEvent } from "react";
+import type { FormEvent, ReactNode } from "react";
 import CollegeSearch from "../CollegeSearch";
 import Icon from "../Icon";
 import {
@@ -8,7 +8,12 @@ import {
   type CollegeRecord,
   type ProfileRecord,
 } from "../../lib/dataAccess";
-import { GENDER_OPTIONS, yearLabel, type DashboardFormState } from "../../lib/dashboardForm";
+import {
+  GENDER_OPTIONS,
+  profileFormProgress,
+  yearLabel,
+  type DashboardFormState,
+} from "../../lib/dashboardForm";
 
 type Props = {
   profile: ProfileRecord | null;
@@ -17,12 +22,81 @@ type Props = {
   setHeadlineError: (message: string | null) => void;
   colleges: CollegeRecord[];
   graduationYearOptions: number[];
+  hasPhoto: boolean;
   saving: boolean;
   saveError: string | null;
   headlineError: string | null;
   onSubmit: (event: FormEvent) => void;
   onCancel: () => void;
 };
+
+type FieldProps = {
+  id: string;
+  label: string;
+  icon: "user" | "users" | "building" | "book" | "calendar" | "pen" | "instagram" | "phone";
+  done: boolean;
+  optional?: boolean;
+  full?: boolean;
+  college?: boolean;
+  prefix?: boolean;
+  counter?: ReactNode;
+  hint?: ReactNode;
+  error?: string | null;
+  children: ReactNode;
+};
+
+function Field({
+  id,
+  label,
+  icon,
+  done,
+  optional,
+  full,
+  college,
+  prefix,
+  counter,
+  hint,
+  error,
+  children,
+}: FieldProps) {
+  const classes = [
+    "dash-field",
+    full ? "dash-field--full" : "",
+    college ? "dash-field--college" : "",
+    prefix ? "dash-field--prefix" : "",
+    done ? "is-done" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  return (
+    <div className={classes}>
+      <div className="dash-field__top">
+        <label className="dash-field__label" htmlFor={id}>
+          <span className="dash-field__icon" aria-hidden="true">
+            <Icon name={icon} className="h-3.5 w-3.5" />
+          </span>
+          <span className="dash-field__name">
+            {label}
+            {optional ? <em>optional</em> : null}
+          </span>
+        </label>
+        {counter}
+        {done ? (
+          <span className="dash-field__check" aria-hidden="true">
+            <Icon name="check" className="h-3 w-3" />
+          </span>
+        ) : null}
+      </div>
+      {children}
+      {hint ? <p className="dash-field__hint">{hint}</p> : null}
+      {error ? (
+        <p className="dash-field__error" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
 
 /** The profile create/edit form, kept functionally identical to the sign-up flow. */
 export default function ProfileEditor({
@@ -32,6 +106,7 @@ export default function ProfileEditor({
   setHeadlineError,
   colleges,
   graduationYearOptions,
+  hasPhoto,
   saving,
   saveError,
   headlineError,
@@ -39,6 +114,8 @@ export default function ProfileEditor({
   onCancel,
 }: Props) {
   const heading = profile ? "Edit your profile" : "Complete your profile";
+  const progress = profileFormProgress(form, hasPhoto);
+  const nextUp = progress.missing.slice(0, 2).join(", ");
 
   return (
     <section className="dash-card dash-card--editor" aria-labelledby="dash-editor-title">
@@ -58,6 +135,30 @@ export default function ProfileEditor({
         ) : null}
       </div>
 
+      <div className="dash-editor-meter">
+        <div className="dash-editor-meter__top">
+          <span className="dash-editor-meter__label">
+            <Icon name="user" className="h-3.5 w-3.5" /> Profile details
+          </span>
+          <b>{progress.percent}%</b>
+        </div>
+        <div
+          className="dash-editor-meter__bar"
+          role="progressbar"
+          aria-label="Profile details completed"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={progress.percent}
+        >
+          <span style={{ width: `${progress.percent}%` }} />
+        </div>
+        <p className="dash-editor-meter__hint">
+          {progress.missing.length
+            ? `${progress.filled} of ${progress.total} done · next: ${nextUp}${progress.missing.length > 2 ? ` +${progress.missing.length - 2}` : ""}`
+            : "All profile details complete — save to update your dashboard."}
+        </p>
+      </div>
+
       {profile && !normalizeHeadline(profile.headline) ? (
         <p className="dash-note">
           One thing left: add a headline below. It is the short line other students read on your CIRCLE profile.
@@ -66,8 +167,7 @@ export default function ProfileEditor({
 
       <form onSubmit={onSubmit} className="dash-form" noValidate={false}>
         <div className="dash-form__grid">
-          <div className="dash-form__full">
-            <label className="field-label" htmlFor="dash-full-name">Full Name</label>
+          <Field id="dash-full-name" label="Full name" icon="user" full done={form.fullName.trim().length > 0}>
             <input
               id="dash-full-name"
               type="text"
@@ -78,9 +178,16 @@ export default function ProfileEditor({
               className="field-input disabled:opacity-60 disabled:cursor-not-allowed"
               placeholder="e.g. Ananya Sharma"
             />
-          </div>
+          </Field>
 
-          <div className="dash-form__full">
+          <Field
+            id="dash-college"
+            label="College"
+            icon="building"
+            full
+            college
+            done={form.collegeId.trim().length > 0}
+          >
             <CollegeSearch
               id="dash-college"
               label="College"
@@ -89,10 +196,9 @@ export default function ProfileEditor({
               onChange={(id) => setForm({ ...form, collegeId: id })}
               disabled={saving}
             />
-          </div>
+          </Field>
 
-          <div>
-            <label className="field-label" htmlFor="dash-course">Course</label>
+          <Field id="dash-course" label="Course" icon="book" done={form.course.trim().length > 0}>
             <input
               id="dash-course"
               type="text"
@@ -101,29 +207,11 @@ export default function ProfileEditor({
               value={form.course}
               onChange={(e) => setForm({ ...form, course: e.target.value })}
               className="field-input disabled:opacity-60 disabled:cursor-not-allowed"
-              placeholder="e.g. BSc (Hons) Physics"
+              placeholder="e.g. BSc Physics"
             />
-          </div>
+          </Field>
 
-          <div>
-            <label className="field-label" htmlFor="dash-gender">Gender</label>
-            <select
-              id="dash-gender"
-              required
-              disabled={saving}
-              value={form.gender}
-              onChange={(e) => setForm({ ...form, gender: e.target.value })}
-              className="field-input disabled:opacity-60 disabled:cursor-not-allowed"
-            >
-              <option value="" disabled>Select gender</option>
-              {GENDER_OPTIONS.map((g) => (
-                <option key={g} value={g}>{g}</option>
-              ))}
-            </select>
-          </div>
-
-          <div>
-            <label className="field-label" htmlFor="dash-year">Year of Study</label>
+          <Field id="dash-year" label="Year of study" icon="calendar" done={form.yearOfStudy.trim().length > 0}>
             <select
               id="dash-year"
               required
@@ -137,10 +225,14 @@ export default function ProfileEditor({
                 <option key={y} value={y}>{yearLabel(y)}</option>
               ))}
             </select>
-          </div>
+          </Field>
 
-          <div>
-            <label className="field-label" htmlFor="dash-graduation-year">Graduation Year / Post-Graduation Year</label>
+          <Field
+            id="dash-graduation-year"
+            label="Graduation year"
+            icon="calendar"
+            done={form.graduationYear.trim().length > 0}
+          >
             <select
               id="dash-graduation-year"
               required
@@ -149,22 +241,45 @@ export default function ProfileEditor({
               onChange={(e) => setForm({ ...form, graduationYear: e.target.value })}
               className="field-input disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              <option value="" disabled>Select year</option>
+              <option value="" disabled>Year</option>
               {graduationYearOptions.map((y) => (
                 <option key={y} value={y}>{y}</option>
               ))}
             </select>
-          </div>
+          </Field>
 
-          <div className="dash-form__full">
-            <div className="dash-form__label-row">
-              <label className="field-label" htmlFor="dash-headline">
-                Headline <span aria-hidden="true" className="text-brand-red-ink">*</span>
-              </label>
-              <span className={`text-[11px] font-semibold ${countHeadlineWords(form.headline) > 60 ? "text-brand-red-ink" : "text-ink-500"}`}>
+          <Field id="dash-gender" label="Gender" icon="users" done={form.gender.trim().length > 0}>
+            <select
+              id="dash-gender"
+              required
+              disabled={saving}
+              value={form.gender}
+              onChange={(e) => setForm({ ...form, gender: e.target.value })}
+              className="field-input disabled:opacity-60 disabled:cursor-not-allowed"
+            >
+              <option value="" disabled>Select</option>
+              {GENDER_OPTIONS.map((g) => (
+                <option key={g} value={g}>{g}</option>
+              ))}
+            </select>
+          </Field>
+
+          <Field
+            id="dash-headline"
+            label="Headline"
+            icon="pen"
+            full
+            done={form.headline.trim().length > 0}
+            counter={
+              <span
+                className={`dash-field__counter ${countHeadlineWords(form.headline) > 60 ? "is-over" : ""}`}
+              >
                 {countHeadlineWords(form.headline)}/60 words
               </span>
-            </div>
+            }
+            hint="Required — a short introduction shown on your public profile, up to 60 words."
+            error={headlineError}
+          >
             <textarea
               id="dash-headline"
               rows={2}
@@ -179,25 +294,28 @@ export default function ProfileEditor({
                 setForm({ ...form, headline: e.target.value });
                 if (headlineError) setHeadlineError(null);
               }}
-              className="field-input min-h-[64px] resize-y disabled:opacity-60 disabled:cursor-not-allowed"
+              className="field-input min-h-[58px] resize-y disabled:opacity-60 disabled:cursor-not-allowed"
               placeholder="e.g. BSc Physics · ML enthusiast"
             />
-            <p id="dash-headline-help" className="mt-1 text-[11px] font-semibold text-ink-500">
+            <span id="dash-headline-help" className="sr-only">
               Required. A short introduction shown on your public profile — up to 60 words.
-            </p>
-            {headlineError ? (
-              <p role="alert" className="mt-1 text-[11px] font-bold text-brand-red-ink">
-                {headlineError}
-              </p>
-            ) : null}
-          </div>
+            </span>
+          </Field>
 
-          <div>
-            <label className="field-label" htmlFor="dash-instagram">
-              Instagram <span className="font-medium normal-case text-ink-500">(optional)</span>
-            </label>
+          <Field
+            id="dash-instagram"
+            label="Instagram"
+            icon="instagram"
+            optional
+            prefix
+            done={form.instagramHandle.trim().length > 0}
+            hint="Username only — shown on your public profile."
+          >
             <div className="relative">
-              <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-ink-500">
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-ink-500"
+              >
                 @
               </span>
               <input
@@ -209,19 +327,20 @@ export default function ProfileEditor({
                 disabled={saving}
                 value={form.instagramHandle}
                 onChange={(e) => setForm({ ...form, instagramHandle: e.target.value.replace(/^@+/, "") })}
-                className="field-input pl-7 disabled:opacity-60 disabled:cursor-not-allowed"
+                className="field-input disabled:opacity-60 disabled:cursor-not-allowed"
                 placeholder="neer_singh"
               />
             </div>
-            <p className="mt-1 text-[11px] font-semibold text-ink-500">
-              Username only — this appears on your public profile.
-            </p>
-          </div>
+          </Field>
 
-          <div>
-            <label className="field-label" htmlFor="dash-phone">
-              Phone <span className="font-medium normal-case text-ink-500">(optional)</span>
-            </label>
+          <Field
+            id="dash-phone"
+            label="Phone"
+            icon="phone"
+            optional
+            done={form.phone.trim().length > 0}
+            hint="Never public — only a team captain can see it."
+          >
             <input
               id="dash-phone"
               type="tel"
@@ -234,10 +353,7 @@ export default function ProfileEditor({
               className="field-input disabled:opacity-60 disabled:cursor-not-allowed"
               placeholder="+91 98765 43210"
             />
-            <p className="mt-1 text-[11px] font-semibold text-ink-500">
-              Never verified and never public — only the captain of a team you belong to can see it.
-            </p>
-          </div>
+          </Field>
         </div>
 
         {saveError ? (

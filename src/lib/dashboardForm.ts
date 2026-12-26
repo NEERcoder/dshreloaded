@@ -44,6 +44,51 @@ export function formFromProfile(profile: ProfileRecord): DashboardFormState {
   };
 }
 
+export type ProfileFormFieldKey =
+  | "fullName"
+  | "collegeId"
+  | "course"
+  | "yearOfStudy"
+  | "graduationYear"
+  | "photo"
+  | "gender"
+  | "headline"
+  | "instagramHandle"
+  | "phone";
+
+export type ProfileFormProgress = {
+  filled: number;
+  total: number;
+  percent: number;
+  missing: string[];
+};
+
+const PROFILE_FORM_FIELDS: { key: ProfileFormFieldKey; label: string }[] = [
+  { key: "fullName", label: "Name" },
+  { key: "collegeId", label: "College" },
+  { key: "course", label: "Course" },
+  { key: "yearOfStudy", label: "Year" },
+  { key: "graduationYear", label: "Graduation year" },
+  { key: "photo", label: "Photo" },
+  { key: "gender", label: "Gender" },
+  { key: "headline", label: "Headline" },
+  { key: "instagramHandle", label: "Instagram" },
+  { key: "phone", label: "Phone" },
+];
+
+/** Live completion of the profile editor, updated on every keystroke. */
+export function profileFormProgress(form: DashboardFormState, hasPhoto: boolean): ProfileFormProgress {
+  const missing: string[] = [];
+  let filled = 0;
+  for (const field of PROFILE_FORM_FIELDS) {
+    const done = field.key === "photo" ? hasPhoto : form[field.key].trim().length > 0;
+    if (done) filled += 1;
+    else missing.push(field.label);
+  }
+  const total = PROFILE_FORM_FIELDS.length;
+  return { filled, total, percent: Math.round((filled / total) * 100), missing };
+}
+
 const ORDINAL_BY_LAST_DIGIT = ["th", "st", "nd", "rd"] as const;
 
 /** General English ordinal rule: 1st, 2nd, 3rd, 4th, 11th–13th, 21st … */

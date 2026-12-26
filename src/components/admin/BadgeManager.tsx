@@ -5,25 +5,33 @@ import {
   BADGE_IMAGE_TYPES,
   deleteBadge,
   getAdminBadges,
+  getBadgeEarnedCounts,
   saveBadge,
   setBadgeActive,
   uploadBadgeImage,
 } from "../../lib/badgesAccess";
 import {
   BADGE_METRICS,
-  badgeCriteriaText,
+  MAX_BADGE_RULES,
+  badgeRules,
+  badgeRulesText,
   isBadgeMetric,
+  legacyCriteriaForRules,
+  normalizeBadgeRules,
   validateBadgeDraft,
-  type BadgeMetric,
+  type BadgeCriteriaMode,
   type BadgeRecord,
+  type BadgeRule,
 } from "../../lib/badges";
+
+type FormRule = { metric: string; threshold: string };
 
 type FormState = {
   name: string;
   description: string;
   imageUrl: string | null;
-  criteriaMetric: BadgeMetric;
-  criteriaThreshold: string;
+  criteriaRules: FormRule[];
+  criteriaMode: BadgeCriteriaMode;
   active: boolean;
   sortOrder: string;
 };
@@ -32,8 +40,8 @@ const BLANK_FORM: FormState = {
   name: "",
   description: "",
   imageUrl: null,
-  criteriaMetric: "competitions",
-  criteriaThreshold: "1",
+  criteriaRules: [{ metric: "competitions", threshold: "1" }],
+  criteriaMode: "all",
   active: true,
   sortOrder: "0",
 };
@@ -43,11 +51,23 @@ function toForm(badge: BadgeRecord): FormState {
     name: badge.name,
     description: badge.description,
     imageUrl: badge.imageUrl,
-    criteriaMetric: badge.criteriaMetric,
-    criteriaThreshold: String(badge.criteriaThreshold),
+    criteriaRules: badgeRules(badge).map((rule) => ({
+      metric: rule.metric,
+      threshold: String(rule.threshold),
+    })),
+    criteriaMode: badge.criteriaMode === "any" ? "any" : "all",
     active: badge.active,
     sortOrder: String(badge.sortOrder),
   };
+}
+
+function rulesFromForm(form: FormState): BadgeRule[] {
+  const rules: BadgeRule[] = [];
+  for (const rule of form.criteriaRules) {
+    if (!isBadgeMetric(rule.metric)) continue;
+    rules.push({ metric: rule.metric, threshold: Number.parseInt(rule.threshold, 10) });
+  }
+  return normalizeBadgeRules(rules);
 }
 
 const labelClass = "block text-xs font-bold uppercase tracking-wider text-ink-500";
@@ -56,6 +76,7 @@ const inputClass =
 
 export default function BadgeManager({ onSaved }: { onSaved: (msg: string) => void }) {
   const [badges, setBadges] = useState<BadgeRecord[]>([]);
+  const [earnedCounts, setEarnedCounts] = useState<Record<string, number> | null>(null);
   const [state, setState] = useState<"loading" | "ready" | "unavailable" | "error">("loading");
   const [failure, setFailure] = useState<string | null>(null);
   const [form, setForm] = useState<FormState>(BLANK_FORM);
@@ -69,12 +90,14 @@ export default function BadgeManager({ onSaved }: { onSaved: (msg: string) => vo
   const load = useCallback(async () => {
     setState("loading");
     setFailure(null);
-    const result = await getAdminBadges();
+    const [result, countsResult] = await Promise.all([getAdminBadges(), getBadgeEarnedCounts()]);
     if (result.status === "ok") {
       setBadges(result.badges);
+      setEarnedCounts(countsResult.status === "ok" ? countsResult.counts : null);
       setState("ready");
     } else {
       setBadges([]);
+      setEarnedCounts(null);
       setFailure(result.error);
       setState(result.status);
     }
@@ -123,13 +146,15 @@ export default function BadgeManager({ onSaved }: { onSaved: (msg: string) => vo
     const validation = validateBadgeDraft({
       name: form.name,
       description: form.description,
-      criteriaMetric: form.criteriaMetric,
-      criteriaThreshold: form.criteriaThreshold,
+      criteriaRules: rulesFromForm(form),
+      criteriaMode: form.criteriaMode,
     });
     if (validation) {
       setFormError(validation);
       return;
     }
+    const rules = rulesFromForm(form);
+    const legacy = legacyCriteriaForRules(rules);
     const sortOrder = Number.parseInt(form.sortOrder, 10);
     setSaving(true);
     setFormError(null);
@@ -138,8 +163,10 @@ export default function BadgeManager({ onSaved }: { onSaved: (msg: string) => vo
         name: form.name.trim(),
         description: form.description.trim(),
         imageUrl: form.imageUrl,
-        criteriaMetric: form.criteriaMetric,
-        criteriaThreshold: Number.parseInt(form.criteriaThreshold, 10),
+        criteriaMetric: legacy.criteriaMetric,
+        criteriaThreshold: legacy.criteriaThreshold,
+        criteriaRules: rules,
+        criteriaMode: form.criteriaMode,
         active: form.active,
         sortOrder: Number.isFinite(sortOrder) ? sortOrder : 0,
       },
@@ -239,8 +266,8 @@ export default function BadgeManager({ onSaved }: { onSaved: (msg: string) => vo
               {editingId ? "Edit badge" : "Add a badge"}
             </h2>
             <p className="mt-1 text-sm text-ink-600">
-              Pick one activity count and the number a student needs to reach it. Students see the badge under
-              Dashboard → Badges, with live progress.
+              Combine any activity counts into one rule — every condition or at least one. A student earns the
+              badge the moment their activity meets it; progress shows on their dashboard.
             </p>
           </div>
           {editingId && (
@@ -274,40 +301,110 @@ export default function BadgeManager({ onSaved }: { onSaved: (msg: string) => vo
             />
           </label>
 
-          <label>
-            <span className={labelClass}>Criteria</span>
-            <select
-              className={inputClass}
-              value={form.criteriaMetric}
-              onChange={(event) => {
-                const value = event.target.value;
-                if (isBadgeMetric(value)) setForm({ ...form, criteriaMetric: value });
-              }}
-            >
-              {BADGE_METRICS.map((metric) => (
-                <option key={metric.id} value={metric.id}>
-                  {metric.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <div className="sm:col-span-2 rounded-2xl border border-surface-border bg-surface-soft/60 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className={labelClass}>Criteria</span>
+              {form.criteriaRules.length > 1 && (
+                <div className="flex items-center gap-1 rounded-full border border-surface-border bg-white p-0.5" role="radiogroup" aria-label="How criteria combine">
+                  {(["all", "any"] as const).map((mode) => (
+                    <button
+                      key={mode}
+                      type="button"
+                      role="radio"
+                      aria-checked={form.criteriaMode === mode}
+                      className={`rounded-full px-3 py-1 text-xs font-bold ${
+                        form.criteriaMode === mode ? "bg-brand-navy text-white" : "text-ink-600"
+                      }`}
+                      onClick={() => setForm({ ...form, criteriaMode: mode })}
+                    >
+                      {mode === "all" ? "Meet all" : "Meet any one"}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
 
-          <label>
-            <span className={labelClass}>Needs at least</span>
-            <input
-              className={inputClass}
-              type="number"
-              min={1}
-              max={100000}
-              step={1}
-              value={form.criteriaThreshold}
-              onChange={(event) => setForm({ ...form, criteriaThreshold: event.target.value })}
-              required
-            />
-            <span className="mt-1.5 block text-xs text-ink-500">
-              {badgeCriteriaText(form.criteriaMetric, Number.parseInt(form.criteriaThreshold, 10) || 1)}
-            </span>
-          </label>
+            <div className="mt-3 space-y-2">
+              {form.criteriaRules.map((rule, index) => (
+                <div key={index} className="grid grid-cols-[1fr_6.5rem_auto] items-end gap-2">
+                  <label>
+                    <span className="sr-only">Activity</span>
+                    <select
+                      className={inputClass}
+                      value={rule.metric}
+                      onChange={(event) => {
+                        const value = event.target.value;
+                        if (!isBadgeMetric(value)) return;
+                        setForm({
+                          ...form,
+                          criteriaRules: form.criteriaRules.map((item, i) =>
+                            i === index ? { ...item, metric: value } : item
+                          ),
+                        });
+                      }}
+                    >
+                      {BADGE_METRICS.map((metric) => (
+                        <option key={metric.id} value={metric.id}>
+                          {metric.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    <span className="sr-only">At least</span>
+                    <input
+                      className={inputClass}
+                      type="number"
+                      min={1}
+                      max={100000}
+                      step={1}
+                      value={rule.threshold}
+                      aria-label={`Minimum count for condition ${index + 1}`}
+                      onChange={(event) =>
+                        setForm({
+                          ...form,
+                          criteriaRules: form.criteriaRules.map((item, i) =>
+                            i === index ? { ...item, threshold: event.target.value } : item
+                          ),
+                        })
+                      }
+                      required
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className="h-10 rounded-xl px-2.5 text-xs font-bold text-ink-500 hover:bg-brand-red-soft hover:text-brand-red-ink disabled:opacity-40"
+                    disabled={form.criteriaRules.length <= 1}
+                    aria-label={`Remove condition ${index + 1}`}
+                    onClick={() =>
+                      setForm({ ...form, criteriaRules: form.criteriaRules.filter((_, i) => i !== index) })
+                    }
+                  >
+                    Remove
+                  </button>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                className="btn-ghost rounded-xl border border-surface-border px-3 py-1.5 text-xs font-bold disabled:opacity-40"
+                disabled={form.criteriaRules.length >= MAX_BADGE_RULES}
+                onClick={() =>
+                  setForm({
+                    ...form,
+                    criteriaRules: [...form.criteriaRules, { metric: "connections", threshold: "1" }],
+                  })
+                }
+              >
+                + Add condition
+              </button>
+              <span className="text-xs text-ink-500">
+                Awarded when: {badgeRulesText({ criteriaRules: rulesFromForm(form), criteriaMode: form.criteriaMode, criteriaMetric: "competitions", criteriaThreshold: 1 })}
+              </span>
+            </div>
+          </div>
 
           <div className="sm:col-span-2">
             <span className={labelClass}>Badge image</span>
@@ -420,7 +517,10 @@ export default function BadgeManager({ onSaved }: { onSaved: (msg: string) => vo
                     )}
                   </p>
                   <p className="mt-0.5 text-xs text-ink-500">
-                    {badgeCriteriaText(badge.criteriaMetric, badge.criteriaThreshold)} · order {badge.sortOrder}
+                    {badgeRulesText(badge)} · order {badge.sortOrder}
+                    {earnedCounts
+                      ? ` · ${earnedCounts[badge.id] ?? 0} student${(earnedCounts[badge.id] ?? 0) === 1 ? "" : "s"} earned`
+                      : ""}
                   </p>
                 </div>
                 <div className="flex flex-none items-center gap-1.5">

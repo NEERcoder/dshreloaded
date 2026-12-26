@@ -17,13 +17,22 @@ import { SECTION_TABS, SIDEBAR_NAV } from "../src/lib/sidebarNav.ts";
 import { mergeSavedIds, unsyncedSavedIds } from "../src/lib/savedListings.ts";
 import {
   badgeCriteriaText,
+  badgeRulesText,
   countEarnedBadges,
+  earnedBadgesForUser,
   evaluateBadge,
   evaluateBadges,
   validateBadgeDraft,
   type BadgeRecord,
   type BadgeStats,
 } from "../src/lib/badges.ts";
+import {
+  buildQuests,
+  computeWeekStreak,
+  levelInfo,
+  newlyEarnedBadges,
+  parseSeenBadgeIds,
+} from "../src/lib/dashboardRewards.ts";
 import {
   applicationPill,
   awaitingResult,
@@ -33,6 +42,8 @@ import {
   registrationStatus,
   summarizeSteps,
 } from "../src/lib/dashboard.ts";
+import { profileFormProgress, type DashboardFormState } from "../src/lib/dashboardForm.ts";
+import { AVATAR_OUTPUT_SIZE, avatarCropLayout } from "../src/lib/avatarCrop.ts";
 
 test("formats numeric compensation with the existing INR convention", () => {
   assert.equal(formatCompensation(50000), "₹50,000");
@@ -300,8 +311,8 @@ test("mobile dashboard shortcut sits in the phone top bar, not only the drawer",
   const css = readFileSync(new URL("../src/dashboard.css", import.meta.url), "utf8");
   assert.match(css, /\.phone-topbar__dash\.is-active\s*\{/);
   const page = readFileSync(new URL("../src/pages/DashboardPage.tsx", import.meta.url), "utf8");
-  assert.ok(page.includes("DashboardTabs"));
-  assert.ok(page.includes("CompetitionPreview"));
+  assert.ok(page.includes("dash-v2"));
+  assert.ok(page.includes("BadgesPanel"));
   assert.ok(!page.includes("Limited time"), "old dashboard CTA copy should be gone");
 });
 
@@ -405,4 +416,455 @@ test("saved listings sync is wired with per-user RLS and account-aware hook", ()
   assert.ok(hook.includes("removeSavedListing"));
   assert.ok(access.includes('from(SAVED_TABLE)'));
   assert.equal((access.match(/\.from\(SAVED_TABLE\)/g) ?? []).length, 3, "read, add and remove should all be user-scoped");
+});
+
+test("earned badges for a user keep only active earned ones in admin order", () => {
+  const base = { description: "", imageUrl: null, createdAt: "2026-01-01" };
+  const badges: BadgeRecord[] = [
+    { ...base, id: "b", name: "Connector", criteriaMetric: "connections", criteriaThreshold: 2, active: true, sortOrder: 2 },
+    { ...base, id: "a", name: "Contestant", criteriaMetric: "competitions", criteriaThreshold: 5, active: true, sortOrder: 1 },
+    { ...base, id: "c", name: "Retired", criteriaMetric: "records", criteriaThreshold: 1, active: false, sortOrder: 0 },
+  ];
+  assert.deepEqual(
+    earnedBadgesForUser(badges, ["c", "b", "a", "missing"]).map((badge) => badge.id),
+    ["a", "b"]
+  );
+  assert.deepEqual(earnedBadgesForUser(badges, []), []);
+  assert.deepEqual(earnedBadgesForUser([], ["a"]), []);
+});
+
+test("public badges RPCs enforce profile visibility and admin-only earned counts", () => {
+  const migration = readFileSync(new URL("../supabase/migrations/025_public_badges.sql", import.meta.url), "utf8");
+  const access = readFileSync(new URL("../src/lib/badgesAccess.ts", import.meta.url), "utf8");
+  const circle = readFileSync(new URL("../src/pages/CirclePage.tsx", import.meta.url), "utf8");
+  const profile = readFileSync(new URL("../src/pages/StudentProfilePage.tsx", import.meta.url), "utf8");
+  const admin = readFileSync(new URL("../src/components/admin/BadgeManager.tsx", import.meta.url), "utf8");
+  assert.ok(migration.includes("create or replace function public.get_public_student_badges"));
+  assert.ok(migration.includes("create or replace function public.get_badge_earned_counts"));
+  assert.ok(migration.includes("pr.is_public = true"), "public badges must be limited to public profiles");
+  assert.ok(migration.includes("if not public.is_admin() then"), "earned counts must be admin-only");
+  assert.ok(migration.includes("security definer"));
+  assert.ok(!migration.includes("grant execute on function public.get_badge_earned_counts() to anon"));
+  assert.ok(access.includes('rpc("get_public_student_badges"'));
+  assert.ok(access.includes('rpc("get_badge_earned_counts"'));
+  assert.ok(circle.includes("getPublicStudentBadges"));
+  assert.ok(circle.includes("EarnedBadgeChips") || circle.includes("badges={earnedBadgesForUser"));
+  assert.ok(profile.includes("EarnedBadgesSection"));
+  assert.ok(admin.includes("getBadgeEarnedCounts"));
+});
+
+test("badge rules support multiple conditions with all/any modes", () => {
+  const base = { description: "", imageUrl: null, createdAt: "2026-01-01", active: true, sortOrder: 0 };
+  const stats: BadgeStats = {
+    competitions: 1,
+    connections: 1,
+    internships_applied: 0,
+    records: 0,
+    skills: 3,
+    experience: 0,
+    achievements: 0,
+    teams: 0,
+    saved: 0,
+  };
+  const allBadge: BadgeRecord = {
+    ...base,
+    id: "all",
+    name: "Well rounded",
+    criteriaMetric: "competitions",
+    criteriaThreshold: 1,
+    criteriaRules: [
+      { metric: "competitions", threshold: 1 },
+      { metric: "skills", threshold: 3 },
+      { metric: "experience", threshold: 1 },
+    ],
+    criteriaMode: "all",
+  };
+  const anyBadge: BadgeRecord = { ...allBadge, id: "any", name: "One of them", criteriaMode: "any" };
+
+  const [allEvaluated] = evaluateBadges([allBadge], stats);
+  assert.equal(allEvaluated.earned, false, "all-mode needs every condition");
+  assert.equal(allEvaluated.rules.filter((rule) => rule.earned).length, 2);
+  assert.equal(allEvaluated.current, 2);
+  assert.equal(allEvaluated.target, 3);
+
+  const [anyEvaluated] = evaluateBadges([anyBadge], stats);
+  assert.equal(anyEvaluated.earned, true, "any-mode is earned once one condition is met");
+
+  assert.equal(validateBadgeDraft({ name: "Ok", description: "", criteriaRules: allBadge.criteriaRules, criteriaMode: "all" }), null);
+  assert.match(
+    validateBadgeDraft({ name: "Ok", description: "", criteriaRules: allBadge.criteriaRules, criteriaMode: "sometimes" }) ?? "",
+    /all or any/
+  );
+  assert.match(
+    validateBadgeDraft({ name: "Ok", description: "", criteriaRules: [{ metric: "skills", threshold: 0 }], criteriaMode: "all" }) ?? "",
+    /whole number/
+  );
+  assert.equal(badgeRulesText(allBadge).includes(" and "), true);
+  assert.equal(badgeRulesText(anyBadge).includes(" or "), true);
+  assert.equal(evaluateBadges([allBadge], { ...stats, experience: 1 })[0].earned, true);
+});
+
+test("dashboard level follows profile-strength steps", () => {
+  const step = (key: "fields" | "headline" | "photo" | "entry" | "record", done: boolean) => ({
+    key,
+    label: `Step ${key}`,
+    done,
+    hint: "",
+    action: "edit" as const,
+  });
+  const pro = levelInfo([
+    step("fields", true),
+    step("headline", true),
+    step("photo", true),
+    step("entry", true),
+    step("record", false),
+  ]);
+  assert.equal(pro.percent, 80);
+  assert.equal(pro.title, "Pro");
+  assert.equal(pro.nextTitle, "Legend");
+  assert.equal(pro.stepsLeft, 1);
+  assert.equal(pro.nextStepLabel, "Step record");
+
+  const rising = levelInfo([
+    step("fields", true),
+    step("headline", true),
+    step("photo", true),
+    step("entry", false),
+    step("record", false),
+  ]);
+  assert.equal(rising.percent, 60);
+  assert.equal(rising.level, 2);
+  assert.equal(rising.title, "Rising");
+  assert.equal(rising.nextTitle, "Pro");
+
+  const rookie = levelInfo([step("fields", true), step("headline", false), step("photo", false), step("entry", false), step("record", false)]);
+  assert.equal(rookie.title, "Rookie");
+  assert.equal(rookie.level, 1);
+
+  const top = levelInfo([step("fields", true), step("headline", true), step("photo", true), step("entry", true), step("record", true)]);
+  assert.equal(top.title, "Legend");
+  assert.equal(top.stepsLeft, 0);
+  assert.equal(top.nextTitle, null);
+});
+
+test("quests derive from unearned badges and incomplete steps, deduped and capped", () => {
+  const base = { description: "", imageUrl: null, createdAt: "2026-01-01", active: true, sortOrder: 0 };
+  const badges: BadgeRecord[] = [
+    { ...base, id: "arena", name: "In the Arena", criteriaMetric: "competitions", criteriaThreshold: 3, sortOrder: 1 },
+    { ...base, id: "skill", name: "Skill Stack", criteriaMetric: "skills", criteriaThreshold: 2, sortOrder: 2 },
+    { ...base, id: "conn", name: "Connector", criteriaMetric: "connections", criteriaThreshold: 5, sortOrder: 3 },
+    { ...base, id: "done", name: "First Shot", criteriaMetric: "records", criteriaThreshold: 1, sortOrder: 4 },
+  ];
+  const stats: BadgeStats = {
+    competitions: 1,
+    connections: 0,
+    internships_applied: 0,
+    records: 1,
+    skills: 1,
+    experience: 0,
+    achievements: 0,
+    teams: 0,
+    saved: 0,
+  };
+  const evaluated = evaluateBadges(badges, stats);
+  const emptySteps = buildDashboardSteps({
+    profile: null,
+    missingFields: ["fullName"],
+    hasPhoto: false,
+    entryCount: 0,
+    recordsCount: 0,
+  });
+  const deduped = buildQuests({ badges: evaluated, steps: emptySteps });
+  assert.equal(deduped.active.length, 3, "capped at three quests");
+  assert.ok(deduped.moreCount > 0);
+  assert.equal(
+    deduped.active.filter((quest) => quest.title === "Enter a competition").length,
+    0,
+    "the competition step is skipped when an unearned competition badge quest exists"
+  );
+
+  const doneSteps = buildDashboardSteps({
+    profile: { headline: "Data analyst" } as never,
+    missingFields: [],
+    hasPhoto: true,
+    entryCount: 1,
+    recordsCount: 1,
+  });
+  const quests = buildQuests({ badges: evaluated, steps: doneSteps });
+  const arena = quests.active.find((quest) => quest.id === "badge:arena");
+  assert.ok(arena);
+  assert.equal(arena?.reward, "Unlocks the In the Arena badge");
+  assert.equal(arena?.current, 1);
+  assert.equal(arena?.target, 3);
+  assert.equal(arena?.cta, "Browse");
+  assert.equal(quests.moreCount, 0);
+  assert.equal(quests.completedCount, 6, "one earned badge plus five done steps");
+});
+
+test("weekly streak counts consecutive IST days from real activity timestamps", () => {
+  // Wednesday 23 Dec 2026, 10:00 IST
+  const now = new Date("2026-12-23T10:00:00+05:30");
+  const streak = computeWeekStreak(
+    ["2026-12-23T09:00:00+05:30", "2026-12-22T23:30:00+05:30", "2026-12-21T08:00:00+05:30", "2026-12-18T12:00:00+05:30"],
+    now
+  );
+  assert.equal(streak.streak, 3);
+  assert.equal(streak.hasActivity, true);
+  assert.equal(streak.days.length, 7);
+  assert.equal(streak.days[0].label, "M");
+  assert.equal(streak.days[0].active, true);
+  assert.equal(streak.days[1].active, true);
+  assert.equal(streak.days[2].state, "today");
+  assert.equal(streak.days[2].active, true);
+  assert.equal(streak.days[5].state, "upcoming");
+
+  const quiet = computeWeekStreak([], now);
+  assert.equal(quiet.streak, 0);
+  assert.equal(quiet.hasActivity, false);
+
+  const lateNight = computeWeekStreak(["2026-12-22T18:45:00Z"], now); // 00:15 IST on the 23rd
+  assert.equal(lateNight.days[2].active, true, "UTC evening belongs to the next IST day");
+});
+
+test("new badge banner ignores the first visit and reports earned since the baseline", () => {
+  const base = { description: "", imageUrl: null, createdAt: "2026-01-01", active: true, sortOrder: 0 };
+  const badges: BadgeRecord[] = [
+    { ...base, id: "a", name: "First Shot", criteriaMetric: "records", criteriaThreshold: 1 },
+    { ...base, id: "b", name: "Connector", criteriaMetric: "connections", criteriaThreshold: 1 },
+  ];
+  const stats: BadgeStats = {
+    competitions: 0,
+    connections: 1,
+    internships_applied: 0,
+    records: 1,
+    skills: 0,
+    experience: 0,
+    achievements: 0,
+    teams: 0,
+    saved: 0,
+  };
+  const evaluated = evaluateBadges(badges, stats);
+  assert.deepEqual(newlyEarnedBadges(evaluated, null).map((badge) => badge.id), []);
+  assert.deepEqual(newlyEarnedBadges(evaluated, ["a"]).map((badge) => badge.id), ["b"]);
+  assert.deepEqual(newlyEarnedBadges(evaluated, ["a", "b"]), []);
+  assert.equal(parseSeenBadgeIds(null), null);
+  assert.deepEqual(parseSeenBadgeIds('["a","bad",3]'), ["a", "bad"]);
+  assert.equal(parseSeenBadgeIds("not json"), null);
+});
+
+test("flexible badge criteria are wired through migration, admin builder and dashboard", () => {
+  const migration = readFileSync(new URL("../supabase/migrations/026_badge_criteria_rules.sql", import.meta.url), "utf8");
+  const admin = readFileSync(new URL("../src/components/admin/BadgeManager.tsx", import.meta.url), "utf8");
+  const panel = readFileSync(new URL("../src/components/dashboard/BadgesPanel.tsx", import.meta.url), "utf8");
+  const page = readFileSync(new URL("../src/pages/DashboardPage.tsx", import.meta.url), "utf8");
+  const rewards = readFileSync(new URL("../src/lib/dashboardRewards.ts", import.meta.url), "utf8");
+
+  assert.ok(migration.includes("add column if not exists criteria_rules jsonb"));
+  assert.ok(migration.includes("add column if not exists criteria_mode text"));
+  assert.ok(migration.includes("badges_criteria_mode_check"));
+  assert.ok(migration.includes("pr.is_public = true"));
+  assert.ok(migration.includes("if not public.is_admin() then"));
+  assert.ok(!/grant execute on function public\.get_badge_earned_counts\(\) to anon/.test(migration));
+  for (const metric of [
+    "competitions",
+    "connections",
+    "internships_applied",
+    "records",
+    "skills",
+    "experience",
+    "achievements",
+    "teams",
+    "saved",
+  ]) {
+    assert.ok(migration.includes(`when '${metric}'`), `migration must evaluate ${metric}`);
+  }
+
+  assert.ok(admin.includes("Add condition"));
+  assert.ok(admin.includes("Meet any one"));
+  assert.ok(admin.includes("badgeRulesText"));
+  assert.ok(panel.includes("badgeRulesText"));
+  assert.ok(panel.includes("dash-ring-badge"));
+  assert.ok(page.includes("dashboardRewards"));
+  assert.ok(page.includes("New badge unlocked"));
+  assert.ok(rewards.includes("computeWeekStreak"));
+});
+
+test("dashboard v2 has profile editor, quests, accordions and empty/error states", () => {
+  const page = readFileSync(new URL("../src/pages/DashboardPage.tsx", import.meta.url), "utf8");
+  const skills = readFileSync(new URL("../src/components/dashboard/SkillsCard.tsx", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../src/dashboard.css", import.meta.url), "utf8");
+  assert.ok(page.includes("<ProfileEditor"));
+  assert.ok(page.includes("Edit profile"));
+  assert.ok(page.includes("Public profile"));
+  assert.ok(page.includes("Your quests"));
+  assert.ok(page.includes("Competitions &amp; rounds"));
+  assert.ok(page.includes("Requests &amp; connections"));
+  assert.ok(page.includes("This week"));
+  assert.ok(page.includes("Internships applied"));
+  assert.ok(page.includes("dash-card dv-card dv-card--saved") || page.includes("dv-card--saved"));
+  assert.ok(skills.includes("Skills"));
+  assert.ok(skills.includes("Achievements & certifications"));
+  assert.ok(skills.includes("createStudentSkill"));
+  assert.ok(skills.includes("updateStudentRecord"));
+  assert.ok(css.includes(".dash-story"));
+  assert.ok(css.includes("conic-gradient"));
+  assert.ok(css.includes("@media (max-width: 760px)"));
+  assert.ok(css.includes("prefers-reduced-motion"));
+});
+
+test("badges panel does not share the profile-strength ring layout classes", () => {
+  const panel = readFileSync(new URL("../src/components/dashboard/BadgesPanel.tsx", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../src/dashboard.css", import.meta.url), "utf8");
+  const section = panel.match(/<section className="([^"]+)"/)?.[1] ?? "";
+  assert.ok(section.split(/\s+/).includes("dash-badges"), "badges panel section must use dash-badges");
+  assert.ok(!section.split(/\s+/).includes("dash-ring"), "badges panel must not reuse the profile ring root class");
+  assert.ok(!/dash-ring__(count|all|strip|detail|criteria|progress|all-list)/.test(panel + css));
+  for (const name of ["count", "all", "strip", "detail", "detail-top", "criteria", "progress", "all-list"]) {
+    assert.ok(panel.includes(`dash-badges__${name}`), `panel uses dash-badges__${name}`);
+    assert.ok(css.includes(`.dash-badges__${name}`), `css styles .dash-badges__${name}`);
+  }
+});
+
+test("badges expand into a full-size popover with popper and phone alignment pass", () => {
+  const panel = readFileSync(new URL("../src/components/dashboard/BadgesPanel.tsx", import.meta.url), "utf8");
+  const page = readFileSync(new URL("../src/pages/DashboardPage.tsx", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../src/dashboard.css", import.meta.url), "utf8");
+
+  assert.ok(panel.includes("BadgePopper"));
+  assert.ok(panel.includes('role="dialog"'));
+  assert.ok(panel.includes('aria-modal="true"'));
+  assert.ok(panel.includes("badge-pop__medal"));
+  assert.ok(panel.includes("badge-pop__rules"));
+  assert.ok(panel.includes("badge-pop__desc"));
+  assert.ok(panel.includes("badge-pop__close"));
+  assert.ok(panel.includes("newBadgeIds.includes"));
+  assert.ok(panel.includes("onOpenBadgeChange"));
+  assert.ok(page.includes("navigator.vibrate"));
+  assert.ok(page.includes("BadgePopper"));
+  assert.ok(page.includes("openBadgeId={openBadgeId}"));
+  assert.ok(page.includes("onOpenBadgeChange={handleBadgeOpenChange}"));
+  assert.ok(page.includes("newBadgeIds={newBadges"));
+  assert.ok(css.includes(".badge-popper i"));
+  assert.ok(css.includes("@keyframes badge-popper-flight"));
+  assert.ok(css.includes("@keyframes badge-medal-pop"));
+  assert.ok(css.includes(".badge-pop__card"));
+  assert.ok(css.includes(".dash-ring-badge.is-new"));
+  assert.ok(css.includes("border-radius: 24px 24px 0 0"), "badge popover becomes a bottom sheet on phones");
+  assert.ok(css.includes("--reach"));
+  const reduced = css.slice(css.lastIndexOf("@media (prefers-reduced-motion: reduce)"));
+  assert.ok(reduced.includes(".badge-popper i"), "popper respects reduced motion");
+  assert.ok(reduced.includes(".badge-pop__card"));
+  const phone = css.slice(css.indexOf("Phone alignment pass"));
+  assert.ok(phone.includes("padding: 0 12px"));
+  assert.ok(phone.includes(".dash-profile__stats"));
+  assert.ok(phone.includes(".dv-item:first-child"));
+  assert.ok(phone.includes(".dash-card__head"));
+});
+
+test("profile editor progress rises live as details are filled", () => {
+  const empty: DashboardFormState = {
+    fullName: "",
+    collegeId: "",
+    course: "",
+    yearOfStudy: "",
+    graduationYear: "",
+    gender: "",
+    headline: "",
+    instagramHandle: "",
+    phone: "",
+  };
+  const start = profileFormProgress(empty, false);
+  assert.equal(start.filled, 0);
+  assert.equal(start.total, 10);
+  assert.equal(start.percent, 0);
+  assert.deepEqual(start.missing.slice(0, 2), ["Name", "College"]);
+
+  assert.equal(profileFormProgress({ ...empty, fullName: "   " }, false).filled, 0);
+
+  const partial = profileFormProgress(
+    { ...empty, fullName: " Ananya ", collegeId: "college-1", course: "BSc Physics" },
+    true
+  );
+  assert.equal(partial.filled, 4);
+  assert.equal(partial.percent, 40);
+
+  const full = profileFormProgress(
+    {
+      fullName: "Ananya",
+      collegeId: "college-1",
+      course: "BSc Physics",
+      yearOfStudy: "2",
+      graduationYear: "2029",
+      gender: "Female",
+      headline: "Physics and ML",
+      instagramHandle: "ananya",
+      phone: "+91 98765 43210",
+    },
+    true
+  );
+  assert.equal(full.percent, 100);
+  assert.deepEqual(full.missing, []);
+});
+
+test("avatar crop covers the square and clamps pan at any zoom or rotation", () => {
+  assert.equal(AVATAR_OUTPUT_SIZE, 512);
+  const landscape = avatarCropLayout(1200, 800, 512, { zoom: 1, rotation: 0, offsetX: 0, offsetY: 0 });
+  assert.equal(landscape.drawHeight, 512);
+  assert.equal(landscape.drawWidth, 768);
+  assert.equal(landscape.offsetX, 0);
+
+  const panned = avatarCropLayout(1200, 800, 512, { zoom: 1, rotation: 0, offsetX: 9999, offsetY: -9999 });
+  assert.equal(panned.offsetX, 128);
+  assert.equal(panned.offsetY, 0);
+
+  const portrait = avatarCropLayout(600, 900, 512, { zoom: 1, rotation: 0, offsetX: 0, offsetY: 0 });
+  assert.equal(portrait.drawWidth, 512);
+  assert.equal(portrait.drawHeight, 768);
+
+  const rotated = avatarCropLayout(600, 900, 512, { zoom: 1, rotation: 90, offsetX: 0, offsetY: 0 });
+  assert.equal(rotated.quarter, 1);
+  assert.equal(rotated.drawWidth, 768);
+  assert.equal(rotated.drawHeight, 512);
+
+  const zoomed = avatarCropLayout(1200, 800, 512, { zoom: 10, rotation: 0, offsetX: 0, offsetY: 0 });
+  assert.equal(zoomed.drawWidth, 768 * 3);
+});
+
+test("dashboard wires compact profile editor, live progress and avatar cropper", () => {
+  const page = readFileSync(new URL("../src/pages/DashboardPage.tsx", import.meta.url), "utf8");
+  const editor = readFileSync(new URL("../src/components/dashboard/ProfileEditor.tsx", import.meta.url), "utf8");
+  const dialog = readFileSync(new URL("../src/components/dashboard/AvatarCropDialog.tsx", import.meta.url), "utf8");
+  const css = readFileSync(new URL("../src/dashboard.css", import.meta.url), "utf8");
+  assert.ok(page.includes("AvatarCropDialog"));
+  assert.ok(page.includes("hasPhoto={Boolean(avatarSrc)}"));
+  assert.ok(page.includes("dash-story__edit"));
+  assert.ok(editor.includes("profileFormProgress"));
+  assert.ok(editor.includes("dash-editor-meter__bar"));
+  assert.ok(editor.includes('icon="building"'));
+  assert.ok(dialog.includes("drawAvatarCrop"));
+  assert.ok(dialog.includes("setPointerCapture"));
+  for (const selector of [
+    ".dash-field__icon",
+    ".dash-editor-meter__bar",
+    ".dash-story__edit",
+    ".dash-crop__canvas",
+    ".dash-profile__extra--photo",
+  ]) {
+    assert.ok(css.includes(selector), `css defines ${selector}`);
+  }
+});
+
+test("phone dashboard keeps one title gutter, drops the card hint and settles badge motion", () => {
+  const css = readFileSync(new URL("../src/dashboard.css", import.meta.url), "utf8");
+  const phone = css.slice(css.indexOf("Phone alignment pass"));
+  const titleAt = phone.indexOf(".dash-v2 > .dash__inner > .dash-v2__title");
+  const titleRule = phone.slice(titleAt, phone.indexOf("}", titleAt));
+  assert.ok(titleAt >= 0);
+  assert.ok(!titleRule.includes("padding-inline"), "title shares the card gutter instead of doubling it");
+  assert.ok(phone.includes(".dash-card__hint {\n    display: none;"), "public-profile hint is hidden on phones");
+  const backdrop = css.slice(css.indexOf(".badge-pop-backdrop {"));
+  const backdropRule = backdrop.slice(0, backdrop.indexOf("}"));
+  assert.ok(!backdropRule.includes("backdrop-filter"), "badge backdrop avoids heavy blur on phones");
+  const glow = css.slice(css.indexOf("badge-new-glow 1.9s"));
+  assert.ok(!glow.slice(0, glow.indexOf(";")).includes("infinite"), "new-badge glow settles after the pop");
 });
