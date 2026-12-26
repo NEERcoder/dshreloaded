@@ -21,3 +21,6 @@ Thumbs.db
 
 /public/exam-model/*.js
 /public/exam-model/*.wasm
+
+# Extracted by scripts/campus-assets.mjs
+/public/campuses/*.webp

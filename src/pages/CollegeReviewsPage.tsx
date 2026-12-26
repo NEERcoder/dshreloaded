@@ -1,3 +1,4 @@
+import { CampusCover } from "../components/CampusGallery";
 import { useEffect, useMemo, useState } from "react";
 import PageShell from "../components/PageShell";
 import Icon from "../components/Icon";
@@ -91,13 +92,13 @@ export default function CollegeReviewsPage() {
       description="Real reviews from students who've lived it — academics, campus life, and everything in between."
       backgroundPreset="college"
     >
-      <section className="page-hero">
+      <section className="reviews-heading">
         <div className="container-px">
-          <h1 className="page-title font-display mt-2">
+          <h1 className="font-extrabold">
             College reviews
           </h1>
-          <p className="page-lede mt-3 max-w-2xl">
-            Real reviews on academics and campus life.
+          <p className="text-sm">
+            What students say about classes and campus life.
           </p>
           {!loading && (
             <p className="mt-3 text-xs font-bold uppercase tracking-widest text-ink-500">
@@ -107,12 +108,12 @@ export default function CollegeReviewsPage() {
         </div>
       </section>
 
-      <section className="container-px py-3 sm:py-5">
+      <section className="container-px reviews-directory">
         <div className="card p-3 sm:p-4">
-          <label className="field-label" htmlFor="review-college-search">
+          <label className="sr-only" htmlFor="review-college-search">
             Search college
           </label>
-          <div className="mt-2 flex flex-col gap-3 sm:flex-row">
+          <div className="review-controls">
             <input
               id="review-college-search"
               type="search"
@@ -122,16 +123,16 @@ export default function CollegeReviewsPage() {
                 setVisibleCount(PAGE_SIZE);
               }}
               className="field-input min-h-[44px] flex-1"
-              placeholder="Start typing a college or campus…"
+              placeholder="Search colleges"
             />
             <button type="button" className="btn-primary min-h-[44px] justify-center" onClick={() => setWriting(true)}>
-              Write a review
+              <Icon name="pen" /> Write a review
             </button>
           </div>
           <p className="mt-2 text-xs font-semibold text-ink-500" role="status">
             {loading
               ? "Loading colleges…"
-              : `${pagedColleges.length} of ${colleges.length} colleges shown`}
+              : `${pagedColleges.length} of ${visibleColleges.length} matches`}
           </p>
         </div>
 
@@ -153,45 +154,21 @@ export default function CollegeReviewsPage() {
             </div>
           ) : (
             <>
-            <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {pagedColleges.map((row) => (
-                <article
-                  key={row.college.id}
-                  className="card flex min-w-0 flex-col p-3"
-                >
-                  <h3 className="text-sm font-extrabold leading-snug text-ink-900">{row.college.name}</h3>
-                  <p className="mt-1 text-xs font-semibold text-ink-500">
-                    {[row.college.campus, row.college.location].filter(Boolean).join(" · ") || "Campus not listed"}
-                  </p>
-
-                  {row.reviewCount > 0 ? (
-                    <p className="mt-3 flex items-center gap-1.5 text-xs font-bold text-ink-700">
-                      <Icon name="star" className="h-4 w-4 text-brand-red-ink" />
-                      {row.averageRating} average
-                      <span className="font-semibold text-ink-500">
-                        · {row.reviewCount} review{row.reviewCount === 1 ? "" : "s"}
-                      </span>
-                    </p>
-                  ) : (
-                    <p className="mt-3 text-xs font-semibold leading-relaxed text-ink-500">
-                      No reviews yet.
-                    </p>
-                  )}
-
-                  {row.latest && (
-                    <blockquote className="mt-3 border-l-2 border-brand-blue-soft pl-3 text-xs leading-relaxed text-ink-500 line-clamp-3">
-                      "{row.latest.review}"
-                      <span className="mt-1 block font-bold text-ink-500">— {row.latest.name}</span>
-                    </blockquote>
-                  )}
-
-                  <Link
-                    href={row.college.slug ? `/explore/${row.college.slug}` : "/explore"}
-                    className="mt-2 inline-flex min-h-[40px] items-center gap-1 text-xs font-bold text-brand-blue hover:text-brand-blue-dark"
-                  >
-                    View college & reviews <Icon name="arrow" className="h-3.5 w-3.5" />
-                  </Link>
-                </article>
+            <div className="review-list">
+              {pagedColleges.map(({college, latest, averageRating, reviewCount}) => (
+                <Link key={college.id} className="review-listing"
+                  href={college.slug ? `/explore/${college.slug}#reviews` : "/explore"}>
+                  <div className="review-cover"><CampusCover college={college} /></div>
+                  <div>
+                    <h3>{college.name}</h3>
+                    <p>{college.location || college.campus}</p>
+                    {reviewCount ? (
+                      <span className="review-metric"><Icon name="star"/> {averageRating} · {reviewCount} review{reviewCount === 1 ? "" : "s"}</span>
+                    ) : <span className="review-be-first">Be the first to review</span>}
+                  </div>
+                  <Icon name="chevron-right"/>
+                  {latest && <blockquote>“{latest.review}” <span>— {latest.name}</span></blockquote>}
+                </Link>
               ))}
             </div>
             {remainingColleges > 0 && (

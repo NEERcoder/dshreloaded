@@ -6,7 +6,15 @@ import { createClient } from "@supabase/supabase-js";
 
 const env = loadEnv("production", process.cwd(), "VITE_");
 const base = await readFile("dist/index.html", "utf8");
+const gallery = JSON.parse(await readFile("src/data/campusPhotos.json","utf8"));
 const origin = new URL(base.match(/<link rel="canonical" href="([^"]+)"/)[1]).origin;
+function collegeImage(college) {
+  const entry = gallery[college.slug];
+  const current = college.hero_image_url;
+  if (current && current !== entry?.initial) return current;
+  const cover = entry?.photos.find(([,source]) => source || current);
+  return cover ? origin + "/campuses/" + cover[0] + ".webp" : current;
+}
 const escape = (value) => String(value ?? "").replaceAll("&", "&amp;").replaceAll("<", "&lt;")
   .replaceAll(">", "&gt;").replaceAll('"', "&quot;").replaceAll("'", "&#39;");
 
@@ -54,7 +62,7 @@ async function buildPages() {
   const pages = [
     ...colleges.filter((c) => c.slug).map((c) => ({
       path: "/explore/" + c.slug, title: c.name, subtitle: c.location, text: c.short_description,
-      image: c.hero_image_url, date: c.created_at,
+      image: collegeImage(c), date: c.created_at,
     })),
     ...listings.map((o) => ({
       path: "/opportunities/" + o.id, title: o.title, subtitle: o.organization, text: o.description,

@@ -66,7 +66,7 @@ export default function HomeOverview() {
                 style={{ "--browse-index": index } as CSSProperties}
               >
                 <span className="home-overview__browse-icon">
-                  <PackIcon name={category.pack} filled size={20} className="home-overview__browse-glyph" />
+                  <PackIcon name={category.pack} size={21} className="home-overview__browse-glyph" />
                 </span>
                 <span className="home-overview__browse-copy">
                   <span className="home-overview__browse-title">{category.label}</span>

@@ -14,8 +14,8 @@
     "resume:check": "node scripts/resume-check.mjs",
     "application:check": "node scripts/application-check.mjs",
     "sql:check": "node scripts/sql-local-check.mjs",
-    "prebuild": "node scripts/vision-assets.mjs",
-    "predev": "node scripts/vision-assets.mjs",
+    "prebuild": "node scripts/vision-assets.mjs && node scripts/campus-assets.mjs",
+    "predev": "node scripts/vision-assets.mjs && node scripts/campus-assets.mjs",
     "test:assessments": "node --test scripts/assessment.test.mjs"
   },
   "dependencies": {

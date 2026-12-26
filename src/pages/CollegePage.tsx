@@ -1,3 +1,4 @@
+import CampusGallery from "../components/CampusGallery";
 import { useEffect, useState } from "react";
 import Icon from "../components/Icon";
 import StarRating from "../components/StarRating";
@@ -164,23 +165,9 @@ export default function CollegePage({ slug }: { slug: string }) {
           <Icon name="arrow-left" className="h-4 w-4" /> College directory
         </Link>
         <header className="campus__hero">
-          <div className="campus__photo">
-            {college.heroImageUrl ? <img src={college.heroImageUrl} alt={college.name} /> : (
-              <svg viewBox="0 0 300 160" aria-hidden="true" fill="none">
-                <circle cx="183" cy="69" r="62" fill="#ffa245" />
-                <g stroke="#93c8ff" strokeWidth="2" fill="#153e88">
-                  <path d="M5 158V86h290v72M5 94h290M5 146h290M18 158V71h48v87M234 158V71h48v87" />
-                  <path d="M13 71l29-28 29 28zM229 71l29-28 29 28zM91 158V75h118v83M80 75l70-42 70 42z" />
-                  <path d="M103 158V87h94v71M150 34V9l25 7-25 7" />
-                  <circle cx="150" cy="58" r="7" fill="#e5f1ff" />
-                  {[26,48,108,132,156,180,242,264].map((x) =>
-                    <path key={x} d={`M${x} 145v-34a6 6 0 0 1 12 0v34Z`} fill="#76baff" />)}
-                </g>
-              </svg>
-            )}
-          </div>
+          <CampusGallery key={college.slug} college={college} />
           <div className="campus__identity">
-            <div className="campus__meta">{[college.location?.includes(college.campus) ? null : college.campus, college.location, college.type].filter(Boolean).join(" · ") || "University of Delhi"}</div>
+            <div className="campus__meta"><Icon name="map-pin"/>{[college.location?.includes(college.campus) ? null : college.campus, college.location, college.type].filter(Boolean).join(" · ") || "University of Delhi"}</div>
             <h1>{college.name}</h1>
             <div className="campus__actions">
               <button onClick={() => setWriting(true)}><Icon name="pen" /> Write a review</button>

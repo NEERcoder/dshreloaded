@@ -8,6 +8,7 @@ import "./dashboard.css";
 import "./discovery.css";
 
 import "./experience.css";
+import "./polish.css";
 import { installFeedback } from "./lib/feedback";
 installFeedback();
 initFirebaseAnalytics();

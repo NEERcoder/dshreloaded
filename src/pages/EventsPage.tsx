@@ -1,3 +1,4 @@
+import { EXTERNAL_LINK_PROPS, ORGANIZER_FORM_URL } from "../lib/organizerCta";
 import { useEffect, useMemo, useState } from "react";
 import Icon from "../components/Icon";
 import PageShell from "../components/PageShell";
@@ -164,9 +165,9 @@ export default function EventsPage() {
       description="Fests, workshops and cultural nights from colleges across India."
       backgroundPreset="opportunities"
     >
-      <section className="feed-band bg-brand-blue-pale/60 backdrop-blur-[2px] border-b border-surface-border pt-3 pb-5 sm:pt-4 sm:pb-6">
+      <section className="events-hub feed-band bg-brand-blue-pale/60 backdrop-blur-[2px] border-b border-surface-border pt-3 pb-5 sm:pt-4 sm:pb-6">
         <div className="container-px max-w-7xl mx-auto">
-          <div className="chip-row">
+          {events.length > 0 && <div className="chip-row">
             <button
               type="button"
               aria-pressed={trendingOnly}
@@ -202,18 +203,11 @@ export default function EventsPage() {
                 className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400"
               />
             </div>
-          </div>
+          </div>}
 
-          <div className="feed-layout mt-4">
-            <aside className="location-rail" aria-label="Event locations">
-              <h4 className="rail-title">Location</h4>
-              {cities.length === 0 ? (
-                <p className="mt-1 text-xs text-ink-500">
-                  No event here names a city yet, so there is nothing to filter by.
-                </p>
-              ) : (
-                <>
-                  <p className="rail-subtitle mt-2">Cities in this feed</p>
+          <div className="feed-layout mt-4" data-cities={cities.length > 0}>
+            {cities.length > 0 && <aside className="location-rail" aria-label="Event locations">
+                  <h4 className="rail-title"><Icon name="map-pin"/> Location</h4>
                   <ul className="mt-1 space-y-1.5">
                     <li>
                       <button
@@ -240,9 +234,7 @@ export default function EventsPage() {
                       </li>
                     ))}
                   </ul>
-                </>
-              )}
-            </aside>
+            </aside>}
 
             <div className="feed-scroll min-w-0">
               {loading ? (
@@ -275,16 +267,13 @@ export default function EventsPage() {
                   <p className="mt-1 text-sm text-ink-500">{result.error}</p>
                 </div>
               ) : visible.length === 0 ? (
-                <div className="card border-dashed p-6 text-center bg-white sm:p-10">
-                  <Icon name="flag" className="mx-auto h-8 w-8 text-ink-400" />
-                  <p className="mt-3 text-base font-bold text-ink-900">
-                    {events.length === 0 ? "No college events are published yet" : "No event matches those filters"}
-                  </p>
-                  <p className="mt-1 text-sm text-ink-500">
-                    {events.length === 0
-                      ? "Published events appear here as soon as a host submits one."
-                      : "Clear the search, the city or the chips to see everything open."}
-                  </p>
+                <div className="event-empty">
+                  <span><Icon name={events.length ? "search" : "calendar"} /></span>
+                  <h2>{events.length ? "No matching events" : "No upcoming events yet"}</h2>
+                  <p>{events.length ? "Try a different city or keyword." : "Organising a fest, workshop or talk? Invite students across campuses."}</p>
+                  {events.length ? (
+                    <button onClick={() => { setTrendingOnly(false); setOpenForAllOnly(false); setSearch(""); setCity(""); }}>Clear filters</button>
+                  ) : <a href={ORGANIZER_FORM_URL} {...EXTERNAL_LINK_PROPS}>List your event <Icon name="arrow-up-right" /></a>}
                 </div>
               ) : (
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

@@ -3,20 +3,8 @@ import type { SVGProps } from "react";
 type IconProps = SVGProps<SVGSVGElement> & { name: string };
 
 const paths: Record<string, JSX.Element> = {
-  compass: (
-    <>
-      <circle cx="12" cy="12" r="9.5" />
-      <path d="m16.5 7.5-2.9 6.1-6.1 2.9 2.9-6.1z" />
-    </>
-  ),
-  building: (
-    <>
-      <path d="M3 21h18" />
-      <path d="M5 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16" />
-      <path d="M15 21V9h2a2 2 0 0 1 2 2v10" />
-      <path d="M9 7h2M9 11h2M9 15h2" />
-    </>
-  ),
+  "compass": <><circle cx="12" cy="12" r="9.5"/><path fill="currentColor" fillOpacity=".16" d="m16.5 7.5-2.9 6.1-6.1 2.9 2.9-6.1z"/></>,
+  "building": <><path d="m2 8 10-5.5L22 8v1H2zM5 12v6m4.7-6v6m4.6-6v6m4.7-6v6M3 21h18"/><circle cx="12" cy="6" r=".8" stroke="none" fill="currentColor"/></>,
   play: (
     <>
       <rect x="2.5" y="4" width="19" height="16" rx="3" />
@@ -28,14 +16,7 @@ const paths: Record<string, JSX.Element> = {
       <path d="M12 3l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9 6.8 19.1l1-5.8L3.5 9.2l5.9-.9z" />
     </>
   ),
-  users: (
-    <>
-      <circle cx="9" cy="8" r="3.2" />
-      <path d="M3.5 20a5.5 5.5 0 0 1 11 0" />
-      <path d="M16 11a3 3 0 0 0 0-6" />
-      <path d="M17 20a5.5 5.5 0 0 0-3-4.9" />
-    </>
-  ),
+  "users": <><circle cx="9" cy="8" r="3.7"/><path d="M2 20v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1M16 4.6a3.6 3.6 0 0 1 0 6.8m1.8 3a5.2 5.2 0 0 1 4.2 5.4"/></>,
   mic: (
     <>
       <rect x="9" y="2" width="6" height="11" rx="3" />
@@ -51,27 +32,9 @@ const paths: Record<string, JSX.Element> = {
       <circle cx="15" cy="7.5" r="1.2" fill="currentColor" stroke="none" />
     </>
   ),
-  pen: (
-    <>
-      <path d="M14 4l6 6-9 9-6 .8.8-6z" />
-      <path d="M13 5l6 6" />
-    </>
-  ),
-  briefcase: (
-    <>
-      <rect x="3" y="7" width="18" height="13" rx="2" />
-      <path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2" />
-      <path d="M3 12h18" />
-      <path d="M11 12v2h2v-2" />
-    </>
-  ),
-  trophy: (
-    <>
-      <path d="M7 4h10v4a5 5 0 0 1-10 0z" />
-      <path d="M7 5H4v2a3 3 0 0 0 3 3M17 5h3v2a3 3 0 0 1-3 3" />
-      <path d="M9 13l-1 4h8l-1-4M8 21h8" />
-    </>
-  ),
+  "pen": <><path d="M16.2 4a2.8 2.8 0 1 1 4 4L9 19.2 3 21l1.8-6zm-2 2 4 4M14 21h7"/></>,
+  "briefcase": <><rect x="2.5" y="6.5" width="19" height="14" rx="3"/><path d="M8 6V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v1M3 11.5a23 23 0 0 0 18 0M12 13.5v2"/></>,
+  "trophy": <><path d="M6 3h12v6.5a6 6 0 0 1-12 0ZM6 5H2.5v2A5 5 0 0 0 7 12m11-7h3.5v2a5 5 0 0 1-4.5 5m-5 4v3m-4 2h8"/></>,
   target: (
     <>
       <circle cx="12" cy="12" r="9" />
@@ -82,13 +45,15 @@ const paths: Record<string, JSX.Element> = {
   award: (
     <>
       <circle cx="12" cy="9" r="5" />
-      <path d="M9 13l-1.5 8L12 19l4.5 2L15 13" />
+      <path d="m9 13-2.5 8L12 18l5.5 3-2.5-8" />
+      <path d="m10 9 1.4 1.4L14 7.8" strokeWidth="1.6" />
     </>
   ),
   flask: (
     <>
       <path d="M9 3h6M10 3v6L5 19a2 2 0 0 0 1.8 3h10.4A2 2 0 0 0 19 19l-5-10V3" />
-      <path d="M7.5 14h9" />
+      <path d="M7.5 14q2-1.8 4.5 0t4.5 0" />
+      <circle cx="10" cy="17" r=".95" fill="currentColor" stroke="none" />
     </>
   ),
   gift: (
@@ -125,23 +90,13 @@ const paths: Record<string, JSX.Element> = {
       <path d="M6.5 3.5h3l1.5 4-2 1.5a12 12 0 006 6l1.5-2 4 1.5v3a2 2 0 01-2.2 2A16.5 16.5 0 014.5 5.7 2 2 0 016.5 3.5z" />
     </>
   ),
-  home: (
-    <>
-      <path d="M3.5 10.5L12 3.5l8.5 7" />
-      <path d="M5.5 9v10a1 1 0 001 1h10a1 1 0 001-1V9" />
-      <path d="M9.5 20v-6h5v6" />
-    </>
-  ),
+  "home": <><path d="m3 10 8-6.8a1.5 1.5 0 0 1 2 0l8 6.8v9a2 2 0 0 1-2 2h-5v-7h-4v7H5a2 2 0 0 1-2-2z"/></>,
   arrow: (
     <>
       <path d="M5 12h14M13 6l6 6-6 6" />
     </>
   ),
-  menu: (
-    <>
-      <path d="M4 7h16M4 12h16M4 17h16" />
-    </>
-  ),
+  "menu": <><path d="M3 6h18M3 12h13M3 18h18"/></>,
   close: (
     <>
       <path d="M6 6l12 12M18 6L6 18" />
@@ -152,25 +107,9 @@ const paths: Record<string, JSX.Element> = {
       <path d="M5 21V4M5 4h11l-2 4 2 4H5" />
     </>
   ),
-  search: (
-    <>
-      <circle cx="11" cy="11" r="7" />
-      <path d="M21 21l-4.3-4.3" />
-    </>
-  ),
-  filter: (
-    <>
-      <path d="M4 6h16M7 12h10M10 18h4" />
-    </>
-  ),
-  bell: (
-    <>
-      <path d="M6 9a6 6 0 0 1 12 0c0 4.5 1.5 6 1.5 6h-15S6 13.5 6 9" />
-      <path d="M10 19a2 2 0 0 0 4 0" />
-    </>
-  ),
-
-  /* ---- account / navigation ---- */
+  "search": <><circle cx="10.5" cy="10.5" r="7.25"/><path d="m16 16 5 5"/></>,
+  "filter": <><path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/></>,
+  "bell": <><path d="M6 9a6 6 0 0 1 12 0v3.4c0 2.3 2 2.9 2 4.6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1c0-1.7 2-2.3 2-4.6ZM10 21a4 4 0 0 0 4 0"/></>,
   user: (
     <>
       <circle cx="12" cy="8" r="3.6" />
@@ -234,12 +173,7 @@ const paths: Record<string, JSX.Element> = {
       <path d="M12 20s-7.5-4.4-7.5-9.4A4.1 4.1 0 0 1 12 8.2a4.1 4.1 0 0 1 7.5 2.4c0 5-7.5 9.4-7.5 9.4z" />
     </>
   ),
-  calendar: (
-    <>
-      <rect x="3.5" y="5" width="17" height="16" rx="2" />
-      <path d="M3.5 10h17M8 3v4M16 3v4" />
-    </>
-  ),
+  "calendar": <><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7.5 3v4m9-4v4M3 10h18M7.5 14H9m3 0h1.5m-6 3.5H9"/></>,
   clock: (
     <>
       <circle cx="12" cy="12" r="8.5" />
@@ -289,7 +223,7 @@ const paths: Record<string, JSX.Element> = {
       <path d="M10.5 11v6M13.5 11v6" />
     </>
   ),
-  bookmark: <path d="M6.5 3.5h11V21l-5.5-3.8L6.5 21z" />,
+  "bookmark": <><path d="M5 5.2A2.2 2.2 0 0 1 7.2 3h9.6A2.2 2.2 0 0 1 19 5.2v15.3a.5.5 0 0 1-.77.42L12 17l-6.23 3.92A.5.5 0 0 1 5 20.5Z"/></>,
   share: (
     <>
       <circle cx="18" cy="5.5" r="2.5" />
@@ -409,11 +343,19 @@ const paths: Record<string, JSX.Element> = {
       <path d="M7 9h5M7 12.5h5M7 16h3" />
     </>
   ),
+  "settings": <><path d="M10.4 2.1 13.6 2.1 13.9 4.3 16.1 5.2 17.9 3.9 20.1 6.1 18.8 7.9 19.7 10.1 21.9 10.4 21.9 13.6 19.7 13.9 18.8 16.1 20.1 17.9 17.9 20.1 16.1 18.8 13.9 19.7 13.6 21.9 10.4 21.9 10.1 19.7 7.9 18.8 6.1 20.1 3.9 17.9 5.2 16.1 4.3 13.9 2.1 13.6 2.1 10.4 4.3 10.1 5.2 7.9 3.9 6.1 6.1 3.9 7.9 5.2 10.1 4.3Z"/><circle cx="12" cy="12" r="3.5"/></>,
+  "photos": <><rect x="6.5" y="3" width="15" height="14" rx="3"/><path d="m7 14 4-4 3 3 3-3 4 4M2.5 8v10a3 3 0 0 0 3 3H17"/><circle cx="16" cy="7" r="1" stroke="none" fill="currentColor"/></>,
+  "expand": <><path d="M3 9V4a1 1 0 0 1 1-1h5m6 0h5a1 1 0 0 1 1 1v5m0 6v5a1 1 0 0 1-1 1h-5m-6 0H4a1 1 0 0 1-1-1v-5"/></>,
+  "chevron-left": <><path d="m14.5 6-6 6 6 6"/></>,
+  "chevron-right": <><path d="m9.5 6 6 6-6 6"/></>,
+  "pulse": <><path d="M2 12h5l3-9 4 18 3-9h5"/></>,
+  "dashboard": <><rect x="3" y="3" width="7" height="10" rx="2"/><rect x="14" y="3" width="7" height="6" rx="2"/><rect x="3" y="17" width="7" height="4" rx="1.6"/><rect x="14" y="13" width="7" height="8" rx="2"/></>,
 };
 
 export default function Icon({ name, ...props }: IconProps) {
   return (
     <svg
+      width="1em" height="1em"
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"

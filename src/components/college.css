@@ -22,15 +22,6 @@
   background: linear-gradient(110deg, #071c40 20%, #154995 80%);
   color: white;
 }
-.campus__photo {
-  position: absolute;
-  inset: 0 0 0 auto;
-  width: 48%;
-  z-index: -1;
-  mask-image: linear-gradient(90deg, transparent, #000 35%);
-}
-.campus__photo img { width: 100%; height: 100%; object-fit: cover; }
-.campus__photo svg { height: 100%; width: 100%; object-position: bottom; }
 .campus__identity { padding: 24px; width: 66%; }
 .campus__meta { color: #badbff; font-weight: 650; font-size: 12px; }
 .campus__hero h1 {
@@ -164,7 +155,6 @@ body:has(.review-dialog[open]) { overflow: hidden; }
   .campus { width: calc(100% - 24px); margin-bottom: 16px; }
   .campus__hero { border-radius: 15px; }
   .campus__identity { width: 100%; padding: 16px 13px 13px; }
-  .campus__photo { width: 57%; opacity: .68; mask-image: linear-gradient(90deg, transparent, #000 85%); }
   .campus__hero h1 { font-size: 23px; width: 84%; margin: 5px 0 14px; text-shadow: 0 1px 6px #001c4a; }
   .campus__meta { font-size: 11px; max-width: 76%; color: #deedff; }
   .campus__actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }

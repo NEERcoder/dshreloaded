@@ -128,3 +128,33 @@
 .dir-video .dir-fallback > * { display: none; }
 .dir-play { box-shadow: 0 0 0 2px #ffffffb0; }
 .dir-play svg { width: 19px; height: 19px; }
+
+.directory .dir-top {
+  position:relative; isolation:isolate; overflow:hidden;
+  background:linear-gradient(112deg,#071c3b,#113b86 78%,#1b57b5);
+  box-shadow:0 7px 19px #153a7912;
+}
+.dir-top::before {content:"";position:absolute;right:-120px;top:-310px;width:750px;height:545px;background:repeating-radial-gradient(ellipse,#aecfff30 0 1px,transparent 2px 14px);transform:rotate(-28deg);z-index:-1}
+.directory .dir-top nav {border:1px solid #ffffff24}
+.directory .dir-search {box-shadow:0 2px 7px #0c275520}
+.directory .dir-search:focus-within {box-shadow:0 0 0 3px #82bcff}
+.directory .dir-card:not(.dir-video) .dir-photo {aspect-ratio:1.84}
+.dir-card .dir-photo .photo-total {display:flex;align-items:center;gap:4px;padding:4px 7px;line-height:1.2;letter-spacing:.02em;font-weight:700;border-radius:9px;backdrop-filter:blur(6px);border:1px solid #fff4}
+.directory .photo-total svg {width:14px;height:14px}
+.directory .dir-card .dir-copy p svg {display:inline-block;width:13px;height:13px;margin-right:4px;vertical-align:-2px;color:#416aaa}
+.directory .dir-card:not(.dir-video) .dir-copy {flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}
+.directory .dir-card:not(.dir-video) .dir-copy p {margin-top:auto}
+.directory .dir-card {box-shadow:0 2px 5px #16376606,0 5px 16px #16376605;border-color:#dfe6f0}
+.directory .dir-card:focus-visible {outline:3px solid #347df8;outline-offset:2px}
+.directory .dir-card:hover {border-color:#8faee1;box-shadow:0 8px 22px #153a7917}
+.directory .dir-card:hover h3 {color:var(--link)}
+@media(hover:hover) and (prefers-reduced-motion:no-preference) {
+  .dir-photo img {transition:transform .32s ease}
+  .dir-card:hover .dir-photo img {transform:scale(1.04)}
+}
+@media(max-width:600px) {
+  .directory .dir-card:not(.dir-video) .dir-photo {aspect-ratio:1.57}
+  .directory .dir-card:not(.dir-video) h3 {-webkit-line-clamp:3}
+  .directory .dir-card .photo-total {font-size:10px;right:5px;bottom:5px;padding:3px 6px}
+  .directory .dir-controls select {font-size:12px;min-height:40px}
+}

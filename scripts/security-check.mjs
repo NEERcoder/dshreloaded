@@ -145,7 +145,14 @@ check("Student registration projection is a subset of the 031 grant", () => {
   assert.ok(start >= 0 && end > start);
   const sel = /\.select\(\s*\n?\s*"([^"]+)"/.exec(data.slice(start, end));
   assert.ok(sel, "registration select not found");
-  const projection = sel[1].replace(/,\s*opportunities\([^)]*\)/, "");
+  // The embedded submission time is governed by round-entry RLS and its own grant.
+  const roundSQL = read("supabase/migrations/028_competition_round_entries.sql");
+  assert.match(roundSQL, /alter table public\.competition_round_entries enable row level security/);
+  assert.match(roundSQL, /grant select, insert, update on public\.competition_round_entries to authenticated/);
+  assert.match(read("supabase/migrations/032_competition_progress.sql"), /add column submitted_at timestamptz/);
+  const submittedAt = /,\s*competition_round_entries\(submitted_at\)/;
+  assert.match(sel[1], submittedAt, "only submitted_at may be embedded from the round entry");
+  const projection = sel[1].replace(submittedAt, "").replace(/,\s*opportunities\([^)]*\)/, "");
   const requested = projection.split(",").map((s) => s.trim()).filter(Boolean);
   const missing = requested.filter((c) => !granted.has(c));
   assert.deepEqual(missing, [], `registration asks for columns 031 does not grant: ${missing.join(", ")}`);

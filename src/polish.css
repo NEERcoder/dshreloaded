@@ -1,0 +1,109 @@
+/* Reusable focus and motion treatment across the navigation and action rows */
+:where(button,a,input,textarea,select,summary):focus-visible {outline:3px solid #478bf2;outline-offset:3px}
+:where(button,a,summary,input,select) { -webkit-tap-highlight-color:transparent }
+:where(button,a,summary) {touch-action:manipulation}
+:where(button,a) svg {flex-shrink:0}
+:where(a,button) {text-underline-offset:3px}
+:where(button:disabled) {cursor:not-allowed}
+:where(h1,h2,h3) {text-wrap:pretty}
+:where(main) :where([id]) {scroll-margin-top:85px}
+::selection {background:#add5ff;color:#092760}
+@media (prefers-reduced-motion:no-preference){
+  :is(.btn-primary,.btn-secondary,.btn-outline-blue,.jv-btn,.btn-ghost,.chip-toggle,.rail-city,.dir-top a,.campus__nav button,.event-empty a,.event-empty button) {
+    transition:color .17s,background-color .17s,box-shadow .17s,transform .17s;
+  }
+  :is(.btn-primary,.btn-secondary,.btn-outline-blue,.jv-btn,.btn-ghost,.chip-toggle,.rail-city,.campus__nav button,.event-empty a,.event-empty button):active:not(:disabled) {transform:scale(.975)}
+  :is(.dir-subhead a,.launch-event a,.review-listing,.entry-team,.campus__link) svg:last-child {transition:transform .18s}
+  :is(.dir-subhead a,.launch-event a,.review-listing,.entry-team,.campus__link):hover>svg:last-child {transform:translateX(2px)}
+}
+@media (hover:hover) {
+  .home-overview__browse-card:hover,.home-overview__quick-actions a:hover {box-shadow:0 4px 14px #0b27531a;border-color:#adcaf8}
+  .home-overview__browse-card:hover .home-overview__browse-title {color:#1056ce}
+  .home-overview__browse-card:hover .home-overview__browse-arrow {opacity:1}
+}
+@media(max-width:767px){
+  .phone-topbar .phone-topbar__btn,.phone-topbar .phone-topbar__bell {min-height:40px;min-width:36px}
+  .phone-topbar .phone-topbar__logo img {height:30px}
+  .mobile-section-bar a,.mobile-section-bar button {font-weight:680}
+  .home-overview__browse-card .home-overview__browse-glyph {width:19px;height:19px}
+  .home-overview__quick-actions a {min-height:36px}
+  .home-overview__browse-card .home-overview__browse-description {line-height:1.25}
+  :where(.card,.campus,.directory,.jv-admin) :is(input[type=text],input[type=search],textarea) {font-size:max(16px,1rem)}
+}
+@media(max-width:360px){.phone-topbar .phone-topbar__logo img{height:25px}}
+
+/* Reviews and campus lists */
+.reviews-heading {padding:20px 0 10px}
+.reviews-heading .container-px,.reviews-directory.container-px {max-width:1110px}
+.reviews-heading .container-px {position:relative}
+.reviews-heading h1,.reviews-directory h2,.settings-panel h1 {font-family:inherit;font-weight:800;letter-spacing:-.035em;color:#0a2142}
+.reviews-heading h1,.settings-panel h1 {font-size:clamp(24px,2.5vw,31px);line-height:1.2}
+.reviews-heading p {margin-top:6px;color:#51698b}
+.reviews-heading p:last-child {font-size:11px;letter-spacing:.06em}
+.reviews-directory {padding-bottom:30px}
+.reviews-directory h2 {font-size:19px}
+.reviews-directory>.card:first-child {background:linear-gradient(120deg,#091f42,#10418a);padding:14px;border:0;border-radius:16px}
+.review-controls {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+.review-controls input.field-input {margin:0;min-width:0;background:#fff;font-size:15px;border-radius:11px;color:#0a2245}
+.review-controls>input,.review-controls>button {height:46px}
+.review-controls input::placeholder {color:#637c9a}
+.review-controls .btn-primary,.review-controls .btn-primary:hover {border-radius:11px;background:#ffa354;color:#10223a;font-size:14px;font-weight:760}
+.reviews-directory [role=status] {color:#d0e2ff}
+.review-list {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;gap:10px;margin-top:10px}
+.review-listing {display:grid;grid-template-columns:80px minmax(0,1fr) 16px;align-items:center;gap:10px;padding:10px;border-radius:15px;border:1px solid #dce6f3;background:white;box-shadow:0 2px 12px #132b5506}
+.review-listing:hover {border-color:#98b8f2;box-shadow:0 6px 16px #18396b12}
+.review-listing>svg {width:16px;height:16px;color:#466a99}
+.review-cover {width:100%;height:83px;border-radius:10px;background:#e4efff;overflow:hidden}
+.review-cover img {width:100%;height:100%;object-fit:cover}
+.review-cover .photo-total,.review-cover small {display:none}
+.review-cover span {display:grid;place-items:center;height:100%}
+.review-cover svg {width:26px;height:26px}
+.review-listing h3 {font-size:14px;line-height:1.25;letter-spacing:-.02em;font-weight:740;color:#0b2545}
+.review-listing p {margin:4px 0;color:#566e8e;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+.review-metric,.review-be-first {display:inline-flex;align-items:center;font-size:12px;font-weight:680;line-height:1.3;color:#1556c3}
+.review-metric {background:#fff2cf;color:#6b4300;padding:3px 7px;border-radius:7px;gap:4px}
+.review-metric svg {fill:#efa120;stroke:#ce7f00}
+.review-listing blockquote {grid-column:1/-1;color:#435875;font-size:13px;background:#f1f6fe;padding:8px 10px;border-radius:8px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.review-listing blockquote span {color:#21446e;font-weight:650}
+@media(max-width:1024px){.review-list{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){
+  .review-list {grid-template-columns:1fr;gap:8px}
+  .reviews-heading {padding:13px 0 10px}
+  .reviews-heading p:last-child {display:none}
+  .reviews-directory>.card:first-child {padding:10px}
+  .review-controls {gap:7px}
+  .review-controls .btn-primary {padding-inline:10px;font-size:12px}
+  .review-controls input.field-input {font-size:16px;padding-inline:10px}
+  .review-controls input::placeholder {font-size:12px}
+  .review-listing {grid-template-columns:73px minmax(0,1fr) 14px;padding:8px}
+  .review-cover {height:76px}
+}
+@media(max-width:390px){.review-controls .btn-primary svg{display:none}}
+
+/* Keep the feed usable with no locations or results */
+.events-hub .feed-layout[data-cities=false] {grid-template-columns:minmax(0,1fr)}
+.events-hub .rail-title,.event-empty a,.event-empty button {display:inline-flex;align-items:center;gap:6px}
+.events-hub .rail-title {font-family:inherit;font-weight:700;font-size:14px}
+.event-empty {max-width:610px;margin:clamp(10px,6vh,80px) auto;padding:clamp(22px,4vw,45px);text-align:center;border:1px solid #9cbbff54;border-radius:22px;background:radial-gradient(ellipse at top,#367ee52e,transparent 70%),#ffffff0a}
+.event-empty>span {display:inline-grid;place-items:center;padding:16px;background:#dceaff;color:#1453ce;border-radius:19px;box-shadow:0 0 0 9px #649fff17;margin:8px 0 17px;transform:rotate(-6deg)}
+.event-empty>span svg {width:32px;height:32px}
+.event-empty h2 {font:inherit;font-size:22px;font-weight:790;color:inherit;letter-spacing:-.035em}
+.event-empty p {color:inherit;opacity:.84;font-size:14px;line-height:1.5;margin:6px auto 17px;max-width:350px}
+.event-empty :is(a,button) {background:#ffa353;border-radius:12px;padding:11px 16px;font-size:14px;color:#091b38;font-weight:720}
+.section-navy .event-empty {color:white}
+@media(max-width:850px){
+  .events-hub .feed-layout[data-cities=true] {grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);gap:9px}
+  .events-hub .location-rail {padding:0;max-height:none;border:0;background:transparent}
+  .events-hub .location-rail :is(h4,.rail-subtitle){display:none}
+  .events-hub .location-rail ul {display:flex;align-items:center;overflow:auto;gap:6px;scrollbar-width:none;margin:0}
+  .events-hub .location-rail li {flex:none;margin:0}
+  .events-hub .rail-city {font-size:12px;gap:9px;border-radius:18px;min-height:37px;padding:6px 12px;white-space:nowrap}
+}
+.settings-panel .card {padding:17px;margin-top:13px;border-color:#dce6f2;border-radius:16px;box-shadow:0 3px 16px #1a3b6f08}
+.settings-panel h1 {display:flex;gap:8px;align-items:center}
+.settings-panel h1 svg {color:#1e65d5}
+.settings-panel .card h2 {font-size:15px}
+.settings-panel .card p {font-size:13px;line-height:1.5}
+@media (prefers-reduced-motion:reduce) {
+  .home-overview *, .directory *, .campus *, .settings-panel *, .reviews-directory * {animation-duration:.01ms!important;transition-duration:.01ms!important}
+}

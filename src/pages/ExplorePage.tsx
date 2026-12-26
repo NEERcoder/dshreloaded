@@ -1,3 +1,4 @@
+import { CampusCover } from "../components/CampusGallery";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Icon from "../components/Icon";
 import PageShell from "../components/PageShell";
@@ -193,8 +194,8 @@ export default function ExplorePage({path}: {path: string}) {
           {overview && heading(1)}
           <div className="dir-grid">
             {filtered.slice(0,overview ? 4 : limit).map(c=><Link className="dir-card" key={c.id} href={"/explore/"+c.slug}>
-              <div className="dir-photo"><Photo src={c.heroImageUrl} label={c.name} icon="building"/></div>
-              <div className="dir-copy"><h3>{c.name}</h3><p>{c.location || c.campus || c.type}</p></div>
+              <div className="dir-photo"><CampusCover college={c}/></div>
+              <div className="dir-copy"><h3>{c.name}</h3><p><Icon name="map-pin" />{c.location || c.campus || c.type}</p></div>
             </Link>)}
           </div>
         </section>}
