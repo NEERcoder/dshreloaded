@@ -1,4 +1,4 @@
-import { type ReactNode, type MouseEvent } from "react";
+import { type ReactNode } from "react";
 import { Link } from "../lib/router";
 
 type MagneticButtonProps = {
