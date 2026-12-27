@@ -15,7 +15,7 @@ import { Link } from "../lib/router";
 
 function Ph({ children }: { children: string }) {
   return (
-    <span className="rounded-md bg-brand-red-soft px-1.5 py-0.5 font-mono text-[0.85em] font-semibold text-brand-red-ink">
+    <span className="rounded-md bg-brand-red-soft px-1.5 py-0.5 font-mono text-[1em] font-semibold text-brand-red-ink">
       {children}
     </span>
   );
@@ -37,8 +37,8 @@ export default function PrivacyPolicyPage() {
       description="How JAVLIN handles personal information across its student and opportunity features."
       backgroundPreset="explore"
     >
-      <div className="container-px mx-auto max-w-3xl py-10 sm:py-16">
-        <div className="mb-8">
+      <div className="policy-page mx-auto py-5 sm:py-9">
+        <div className="mb-4">
           <Link
             href="/"
             className="inline-flex items-center gap-1.5 text-sm font-bold text-brand-blue hover:text-brand-blue-dark"
@@ -47,7 +47,7 @@ export default function PrivacyPolicyPage() {
           </Link>
         </div>
 
-        <article className="card p-6 sm:p-10">
+        <article className="policy-copy">
           <header className="border-b border-surface-border pb-6">
             <h1 className="mt-3 text-3xl sm:text-4xl font-extrabold tracking-tight text-ink-900">
               Privacy Policy
@@ -67,7 +67,7 @@ export default function PrivacyPolicyPage() {
           {/* Draft notice — kept visible while material placeholders remain. */}
           <div
             role="note"
-            className="mt-6 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm leading-relaxed text-amber-900"
+            className="mt-6 border-y border-amber-300 py-4 text-base leading-relaxed text-ink-800"
           >
             <p className="font-black uppercase tracking-wide">Draft for Legal Review</p>
             <p className="mt-1">

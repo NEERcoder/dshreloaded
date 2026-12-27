@@ -113,7 +113,7 @@ export default function HomeChoices() {
                           <span className={`inline-block rounded-lg px-3 py-1 text-[11px] font-black uppercase tracking-wider ${isRed ? "bg-brand-red-ink text-white" : "bg-brand-blue text-white"}`}>
                             {cat.tag}
                           </span>
-                          <div className={`h-10 w-10 rounded-xl flex items-center justify-center transition-all duration-300 ${isHovered ? (isRed ? "bg-brand-red-ink text-white scale-110" : "bg-brand-blue text-white scale-110") : isRed ? "bg-brand-red-soft text-brand-red" : "bg-brand-blue-soft text-brand-blue"}`}>
+                          <div className={`h-10 w-10 rounded-xl flex items-center justify-center transition-all duration-300 ${isHovered ? (isRed ? "bg-brand-red-ink text-white" : "bg-brand-blue text-white") : isRed ? "bg-brand-red-soft text-brand-red" : "bg-brand-blue-soft text-brand-blue"}`}>
                             <Icon name={cat.icon} className="h-5 w-5" />
                           </div>
                         </div>
@@ -127,7 +127,7 @@ export default function HomeChoices() {
                         <span className={`text-xs font-extrabold uppercase tracking-wider ${isRed ? "text-brand-red" : "text-brand-blue"}`}>
                           Explore →
                         </span>
-                        <div className={`h-8 w-8 rounded-xl flex items-center justify-center transition-all duration-300 ${isHovered ? (isRed ? "bg-brand-red-ink text-white translate-x-1" : "bg-brand-blue text-white translate-x-1") : "bg-surface-soft text-ink-500"}`}>
+                        <div className={`h-8 w-8 rounded-xl flex items-center justify-center transition-all duration-300 ${isHovered ? (isRed ? "bg-brand-red-ink text-white" : "bg-brand-blue text-white") : "bg-surface-soft text-ink-500"}`}>
                           <Icon name="arrow" className="h-3.5 w-3.5" />
                         </div>
                       </div>
@@ -169,7 +169,6 @@ export default function HomeChoices() {
                     <Icon name="building" className="h-6 w-6 text-brand-blue group-hover:text-white transition-colors" />
                   </div>
                   <div>
-                    <span className="text-[11px] font-black uppercase tracking-wider text-brand-blue">DU COLLEGES</span>
                     <h3 className="mt-0.5 text-xl font-extrabold text-ink-900 group-hover:text-brand-blue transition-colors">
                       College Directory
                     </h3>
@@ -196,14 +195,13 @@ export default function HomeChoices() {
                     <Icon name="star" className="h-6 w-6 text-brand-red-ink group-hover:text-white transition-colors" />
                   </div>
                   <div>
-                    <span className="text-[11px] font-black uppercase tracking-wider text-brand-red-ink">STUDENT REVIEWS</span>
                     <h3 className="mt-0.5 text-xl font-extrabold text-ink-900 group-hover:text-brand-blue transition-colors">
                       College Reviews
                     </h3>
                   </div>
                 </div>
                 <p className="text-sm text-ink-500 leading-relaxed">
-                  Real experiences from students across DU campuses · academics, facilities, faculty and culture.
+                  Read what students say about classes, facilities and campus life.
                 </p>
                 <div className="mt-auto pt-4 border-t border-surface-border flex items-center justify-between">
                   <span className="text-xs font-extrabold uppercase tracking-wider text-brand-red-ink">Read reviews →</span>
@@ -225,7 +223,6 @@ export default function HomeChoices() {
                 <Icon name="users" className="h-6 w-6 text-brand-red-ink" />
               </div>
               <div>
-                <p className="text-[11px] font-black uppercase tracking-wider text-brand-red-ink">JOIN OUR TEAM</p>
                 <h3 className="mt-0.5 text-lg font-extrabold text-ink-900">Want to represent your college?</h3>
                 <p className="mt-0.5 text-sm text-ink-500">
                   Join the JAVLIN student network and help build the platform.

@@ -14,7 +14,7 @@
   --rs-orange: #ff7a30;
   box-sizing: border-box;
   color: #0f1b2d;
-  font-family: "Helvetica Neue", Arial, "Segoe UI", sans-serif;
+  font-family: system-ui, "Segoe UI", sans-serif;
   font-size: 10pt;
   line-height: 1.42;
   text-align: left;

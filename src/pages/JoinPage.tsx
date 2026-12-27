@@ -31,19 +31,16 @@ function JoinIntro({ openRoleCount }: { openRoleCount: number | null }) {
         </div>
 
         {/* TWO VERY CLEAR PATHWAYS */}
-        <div className="mt-10 grid gap-6 md:grid-cols-2">
+        <div className="mt-7 grid gap-6 md:grid-cols-[1.2fr_1fr]">
           {/* Pathway 1: Represent Your College */}
           <TiltCard className="h-full">
-            <div className="card card-hover p-6 sm:p-10 h-full flex flex-col justify-between bg-white border-2 border-brand-red/40 shadow-lift group">
+            <div className="card card-hover p-5 sm:p-7 h-full flex flex-col justify-between bg-white group">
               <div>
-                <span className="chip chip-accent">
-                  REPRESENT YOUR COLLEGE
-                </span>
-                <h2 className="mt-6 font-display text-2xl sm:text-3xl font-black text-ink-900 group-hover:text-brand-red-ink transition-colors leading-snug">
-                  Become the voice of your campus.
+                <h2 className="font-display text-2xl sm:text-3xl font-black text-ink-900 group-hover:text-brand-red-ink transition-colors leading-snug">
+                  Report on your campus
                 </h2>
                 <p className="mt-3 text-base leading-relaxed text-ink-600">
-                  Cover college stories, society festivals, research achievements, and real student experiences directly from your campus.
+                  Report on society events, research projects and student life at your college.
                 </p>
               </div>
               <div className="mt-8 pt-6 border-t border-surface-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -63,16 +60,13 @@ function JoinIntro({ openRoleCount }: { openRoleCount: number | null }) {
 
           {/* Pathway 2: Build With Us */}
           <TiltCard className="h-full">
-            <div className="card card-hover p-6 sm:p-10 h-full flex flex-col justify-between group">
+            <div className="card card-hover p-5 sm:p-7 h-full flex flex-col justify-between group">
               <div>
-                <span className="chip chip-brand">
-                  BUILD WITH US
-                </span>
-                <h2 className="mt-6 font-display text-2xl sm:text-3xl font-black text-ink-900 group-hover:text-brand-blue transition-colors leading-snug">
-                  Work with the core team.
+                <h2 className="font-display text-2xl sm:text-3xl font-black text-ink-900 group-hover:text-brand-blue transition-colors leading-snug">
+                  Join the core team
                 </h2>
                 <p className="mt-3 text-base leading-relaxed text-ink-600">
-                  Collaborate directly on visual design, editorial content, growth marketing, and founder's office operations.
+                  Work on design, writing, outreach or operations.
                 </p>
               </div>
               <div className="mt-8 pt-6 border-t border-surface-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">

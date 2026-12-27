@@ -226,7 +226,7 @@ export default function CrewPage() {
       <section className="page-hero pillar-crew">
         <div className="container-px">
           <h1 className="page-title font-display mt-2">
-            Find your people.
+            Find a team
           </h1>
           <p className="page-lede mt-3 max-w-2xl">
             Find a team for your next competition.
@@ -403,11 +403,11 @@ export default function CrewPage() {
             </div>
           ) : teams.length === 0 ? (
             <div className="mt-5">
-              <div className="w-full rounded-2xl border-2 border-dashed border-surface-border bg-white px-6 py-10 sm:py-12 text-center">
-                <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-brand-blue-soft text-brand-blue">
+              <div className="w-full rounded-xl bg-white px-6 py-7 text-center">
+                <div className="mx-auto flex w-fit items-center justify-center text-brand-blue">
                   <Icon name="users" className="h-6 w-6" />
                 </div>
-                <h3 className="mt-4 text-base font-extrabold text-ink-900">No teams looking for members yet</h3>
+                <h3 className="mt-2 text-lg font-extrabold text-ink-900">No teams looking for members yet</h3>
                 <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-ink-500">
                   Be the first to assemble a crew for one of the competitions above.
                 </p>
@@ -418,7 +418,7 @@ export default function CrewPage() {
             </div>
           ) : filtered.length === 0 ? (
             <div className="mt-5">
-              <div className="w-full rounded-2xl border-2 border-dashed border-surface-border bg-white px-6 py-10 sm:py-12 text-center">
+              <div className="w-full rounded-xl bg-white px-6 py-7 text-center">
                 <h3 className="text-base font-extrabold text-ink-900">No teams match your filters</h3>
                 <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-ink-500">
                   Try a wider search or clear the filters to see every crew recruiting right now.
@@ -490,7 +490,7 @@ export default function CrewPage() {
         <div className="grid gap-5 lg:grid-cols-2">
           <div id="create-team" className="card scroll-mt-24 p-6 bg-white shadow-card border border-surface-border">
             <h2 className="mt-2 text-lg font-extrabold text-ink-900">Create a Team</h2>
-            <p className="mt-1 text-sm text-ink-500">
+            <p className="mt-1 text-base text-ink-600">
               Invite friends with a private code. Registration is automatic when your team meets the minimum size.
             </p>
             <form onSubmit={handleCreateTeam} className="mt-5 space-y-3">
@@ -540,7 +540,7 @@ export default function CrewPage() {
                 )}
               </button>
               {available.length === 0 && !loading && (
-                <p className="text-xs text-ink-500">
+                <p className="text-base text-ink-600">
                   {competitions.length ? "You already have an entry in each open competition." : "Team formation is currently closed."}
                 </p>
               )}
@@ -549,7 +549,7 @@ export default function CrewPage() {
 
           <div id="join-team" className="card scroll-mt-24 p-6 bg-white shadow-card border border-surface-border">
             <h2 className="mt-2 text-lg font-extrabold text-ink-900">Have a team code?</h2>
-            <p className="mt-1 text-sm text-ink-500">
+            <p className="mt-1 text-base text-ink-600">
               A captain's code joins their team instantly. Codes are shared privately. We never publish them.
             </p>
             <form onSubmit={handleJoinByCode} className="mt-5 space-y-3">
@@ -568,7 +568,7 @@ export default function CrewPage() {
               <button type="submit" disabled={joining} className="btn-primary w-full justify-center disabled:opacity-60">
                 {joining ? "Joining…" : user ? "Join Team" : "Sign in to join"}
               </button>
-              <p className="text-xs text-ink-500">
+              <p className="text-base text-ink-600">
                 Don't have a code? Browse the crews above and send a request. The captain approves it.
               </p>
             </form>

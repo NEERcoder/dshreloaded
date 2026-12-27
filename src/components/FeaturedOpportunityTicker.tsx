@@ -27,7 +27,6 @@ function ListingCard({ item, saved, toggle, compact = false, onBroken }: {
       <Link className="trend-card__link" href={item.href} aria-label={`${item.title} by ${item.organization}`}>
         {!compact && item.image && (
           <div className="trend__poster">
-
             <img src={item.image} alt={`${item.title} poster`} decoding="async" loading="lazy"
               onError={() => onBroken?.(item.href)} />
           </div>

@@ -536,7 +536,7 @@ export default function ProfileRecordManager() {
               <div className="rounded-2xl border border-dashed border-surface-border bg-surface-soft/60 p-6 text-center">
                 <p className="text-sm font-bold text-ink-700">{EMPTY_RECORD_COPY}</p>
                 <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-ink-500">
-                  Record an internship, a project, a certification. You choose whether each one is public.
+                  Add an internship, project or certification. You choose whether each one is public.
                 </p>
                 {!formOpen && (
                   <button

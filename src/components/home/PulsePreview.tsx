@@ -99,11 +99,11 @@ function PulsePostCard({ post }: { post: PulsePostRecord }) {
       )}
       <div className={`flex flex-1 flex-col ${post.imageUrl ? "p-4 sm:p-5" : ""}`}>
         <div className="flex items-center justify-between gap-2">
-          <span className="eyebrow text-[11px] tracking-[0.16em]">
+          <span className="text-sm font-semibold text-ink-600">
             {categoryLabel(post.category)}
           </span>
           {externalUrl && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-brand-red-soft px-2 py-0.5 text-[11px] font-bold text-brand-red-ink">
+            <span className="inline-flex items-center gap-1 py-0.5 text-sm font-bold text-brand-red-ink">
               <Icon name="external" className="h-3 w-3" />
               Source
             </span>

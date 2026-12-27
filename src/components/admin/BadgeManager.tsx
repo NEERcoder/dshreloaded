@@ -263,7 +263,7 @@ export default function BadgeManager({ onSaved }: { onSaved: (msg: string) => vo
               {editingId ? "Edit badge" : "Add a badge"}
             </h2>
             <p className="mt-1 text-sm text-ink-600">
-              Combine any activity counts into one rule, every condition or at least one. A student earns the
+              Choose whether students must meet all conditions or just one. A student earns the
               badge the moment their activity meets it; progress shows on their dashboard.
             </p>
           </div>

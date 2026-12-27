@@ -396,10 +396,7 @@ export function CircleAdminSection() {
             : `${count} student ${count === 1 ? "profile is" : "profiles are"} publicly listed on /circle right now.`}
       </p>
       <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-600">
-        Writing is owner-only everywhere in this area: a student edits their own profile, their own MARK
-        records and their own connections. An admin may <em>read</em> profiles and records for moderation ·
-        which is what the count above is, but connection rows are visible only to the two students in them,
-        and no admin row can change that.
+        Students manage their profiles, records and connections. Admins can read profiles and records for moderation. Only the two students in a connection can see it.
       </p>
       <ul className="mt-4 space-y-1.5 text-sm text-ink-600">
         <li className="flex items-center gap-2">

@@ -354,7 +354,7 @@ export function CertificationListingCard({ item }: { item: OpportunityRecord }) 
             <Icon name="external" className="h-3 w-3 -rotate-45" />
           </Link>
         </div>
-        <h3 className="card-title line-clamp-2 rounded-lg border border-surface-border px-2 py-1.5 text-[13px] leading-snug text-ink-900">
+        <h3 className="card-title line-clamp-2 py-1.5 text-base leading-snug text-ink-900">
           <Link href={href} className="hover:text-brand-blue">
             {item.title}
           </Link>
@@ -423,13 +423,9 @@ export function HackathonListingCard({
         </Link>
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
-        <p className="hackathon-card__kicker">
-          <Icon name="code" className="h-3.5 w-3.5" />
-          Hackathon
-        </p>
         <h3 className="card-title mt-1 line-clamp-2 text-[16px] text-white">
           <Link href={href} className="hover:text-brand-blue-soft">
-            {item.title}
+            <span className="sr-only">Hackathon </span>{item.title}
           </Link>
         </h3>
         <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-[12px] font-semibold text-white/70">

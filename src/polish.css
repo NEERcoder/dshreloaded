@@ -228,3 +228,30 @@ body {
     transition-duration:.01ms !important;
   }
 }
+
+#root .glass-nav input[role=combobox] {
+  background: white !important;
+  color: #0b203b !important;
+  border-color:#c5d1e1;
+}
+#root .glass-nav input[role=combobox]::placeholder { color:#42536a !important; }
+#root .glass-nav a[aria-label="JAVLIN home"] {color:white}
+#root .glass-nav .jv-wordmark {color:white}
+#root .launch-footer :is(.launch-logo,.launch-social a,.launch-legal button,.launch-legal > span) {color:#e4edfa;}
+#root .launch-footer .launch-event { border:0; background:transparent; padding:0; }
+#root .launch-footer .launch-event h2 { color:white; }
+#root .launch-footer .launch-intro p { font-family:var(--jv-display); font-style:normal; }
+#root .policy-page {width:min(calc(100% - 36px), 65ch); color:var(--jv-text); overflow-wrap:anywhere;}
+#root .policy-copy :is(p,li,td,th,dd,dt,address) { font-size:1rem; line-height:1.6; text-wrap:pretty; }
+#root .policy-copy h2 { font-size:1.375rem; margin-top:1.6em; }
+#root .policy-copy header h1 {margin-top:0;}
+#root .policy-copy [role=note] {border-radius:0; background:transparent; border-width:1px 0; padding:14px 0;}
+#root main :is(.reviews-directory,.feed-band,.dir-mentor,.dir-empty,.review-dialog,.campus__reviews,.auth-body) p:not([role=status]):not(.review-listing p) {
+  font-size:1rem; line-height:1.48;
+}
+#root :is(.review-dialog,.campus__reviews,.reviews-directory) :is(.line-clamp-3,blockquote) {font-size:1rem}
+#root .directory .dir-copy p {font-size:1rem; line-height:1.4;}
+#root .directory .dir-copy p svg {width:14px;height:14px}
+#root .dir-mentor .dir-person p {font-size:1rem}
+#root .jv-shell .jv-filters :is(.jv-search,.jv-filter-group) { box-shadow:none; background:none; border-radius:0; }
+#root .jv-card :is(.jv-panel,.jv-card__inset) {border:0; padding-inline:0; background:none;box-shadow:none;}

@@ -191,7 +191,7 @@ export default function ExplorePage({path}: {path: string}) {
         </div>}
         {!count && !errors.length && <div className="dir-empty"><p>No results found.</p><button onClick={reset}>Clear search and filters</button></div>}
         {!!filtered.length && <section>
-          {overview && heading(1)}
+          {overview ? heading(1) : <h2 className="sr-only">Matching colleges</h2>}
           <div className="dir-grid">
             {filtered.slice(0,overview ? 4 : limit).map(c=><Link className="dir-card" key={c.id} href={"/explore/"+c.slug}>
               <div className="dir-photo"><CampusCover college={c}/></div>
@@ -200,7 +200,7 @@ export default function ExplorePage({path}: {path: string}) {
           </div>
         </section>}
         {!!clips.length && <section>
-          {overview && heading(2)}
+          {overview ? heading(2) : <h2 className="sr-only">Matching videos</h2>}
           <div className="dir-grid">
             {clips.slice(0,overview ? 4 : limit).map(v=><button type="button" className="dir-card dir-video" key={v.id} onClick={()=>setPlaying(v)}>
               <div className="dir-photo">
@@ -213,7 +213,7 @@ export default function ExplorePage({path}: {path: string}) {
           </div>
         </section>}
         {!!people.length && <section>
-          {overview && heading(3)}
+          {overview ? heading(3) : <h2 className="sr-only">Matching mentors</h2>}
           <div className="dir-grid dir-people">
             {people.slice(0,overview ? 4 : limit).map(m=><Mentor key={m.id} item={m}/>)}
           </div>

@@ -300,19 +300,10 @@ function CollegeOpportunityCard({ item }: { item: OpportunityRecord }) {
       className="card card-hover p-4 flex flex-col justify-between"
     >
       <Link href={opportunityHref(item.id)} className="group block" aria-label={`View ${item.title} on JAVLIN`}>
-        <div className="flex items-center justify-between gap-2">
-          <span className="rounded-md bg-brand-blue-soft px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wider text-brand-blue">
-            {item.category}
-          </span>
-          {item.featured && (
-            <span className="rounded-full bg-brand-red-soft px-2.5 py-0.5 text-[11px] font-bold text-brand-red-ink">
-              Featured
-            </span>
-          )}
-        </div>
-        <h3 className="mt-3 font-bold text-lg text-ink-900 leading-snug transition-colors group-hover:text-brand-blue">
+        <h3 className="font-bold text-lg text-ink-900 leading-snug transition-colors group-hover:text-brand-blue">
           {item.title}
         </h3>
+        <p className="mt-1 text-sm font-semibold text-ink-600">{item.category}{item.featured && " · Featured"}</p>
         <p className="my-2 flex items-center gap-2 text-sm font-semibold text-ink-600">
           <OrganizationMark name={item.organization} logo={item.organizationLogoUrl} /> {item.organization}
         </p>

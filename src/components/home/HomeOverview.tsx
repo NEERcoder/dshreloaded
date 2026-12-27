@@ -10,10 +10,10 @@ import { useSectionSearch } from "../../context/SectionSearchContext";
 const BROWSE_CATEGORIES = [
   { label: "Internships", description: "Compare openings", href: "/opportunities/internships", pack: "internships" },
   { label: "Competitions", description: "Solo or team entries", href: "/opportunities/competitions", pack: "competitions" },
-  { label: "Certifications", description: "Build skills", href: "/opportunities/certifications", pack: "certifications" },
-  { label: "Research", description: "Join a lab", href: "/opportunities/research", pack: "research" },
-  { label: "Events", description: "Campus events", href: "/events", pack: "events" },
-  { label: "Circle", description: "Meet students", href: "/circle", pack: "circle" },
+  { label: "Certifications", href: "/opportunities/certifications", pack: "certifications" },
+  { label: "Research", href: "/opportunities/research", pack: "research" },
+  { label: "Events", href: "/events", pack: "events" },
+  { label: "Circle", href: "/circle", pack: "circle" },
 ] as const;
 
 export default function HomeOverview() {
@@ -61,7 +61,7 @@ export default function HomeOverview() {
             {BROWSE_CATEGORIES.map((category, index) => (
               <Link key={category.href} href={category.href} className={index < 2 ? "topic-primary" : undefined}>
                 <PackIcon name={category.pack} size={22} />
-                <span>{category.label}{index < 2 && <small>{category.description}</small>}</span>
+                <span>{category.label}{"description" in category && <small>{category.description}</small>}</span>
               </Link>
             ))}
           </nav>

@@ -108,7 +108,7 @@ export default function DuCampusNetwork() {
                 <div
                   key={college.slug}
                   className={`absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer z-10 transition-all duration-300 ${
-                    hoveredCollege && !isHovered ? "opacity-35 scale-90" : "opacity-100"
+                    hoveredCollege && !isHovered ? "opacity-60" : "opacity-100"
                   }`}
                   style={{ left: `${college.x}%`, top: `${college.y}%` }}
                   onMouseEnter={() => setHoveredCollege(college)}
@@ -123,7 +123,7 @@ export default function DuCampusNetwork() {
                     <div className="relative">
                       <div
                         className={`h-4 w-4 sm:h-5 sm:w-5 rounded-full border-2 border-white shadow-soft transition-all duration-300 ${
-                          isHovered ? "scale-150 ring-4 ring-brand-blue/30" : ""
+                          isHovered ? "ring-2 ring-brand-blue" : ""
                         }`}
                         style={{ backgroundColor: nodeColor }}
                       />
