@@ -129,7 +129,6 @@ export default function PulseAdmin({
     <div>
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="eyebrow">PULSE CMS</p>
           <h2 className="mt-2 text-2xl font-extrabold text-ink-900">PULSE Posts</h2>
         </div>
         <span className="text-sm text-ink-500">
@@ -191,7 +190,7 @@ export default function PulseAdmin({
               value={form.externalUrl || ""}
               onChange={(e) => setForm({ ...form, externalUrl: e.target.value })}
               className="field-input"
-              placeholder="https://... — link out to the notice, form or article"
+              placeholder="https://..., link out to the notice, form or article"
             />
           </div>
         </div>

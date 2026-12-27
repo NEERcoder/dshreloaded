@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Icon from "../../Icon";
 import { Link } from "../../../lib/router";
 import { useAuth } from "../../../context/AuthContext";
@@ -14,62 +14,11 @@ import {
   type StudentProfileRecord,
 } from "../../../lib/dataAccess";
 
-/**
- * The live previews inside the CIRCLE and PULSE launcher cards.
- *
- * Both carousels are decorative in motion only: the same text is present when
- * `prefers-reduced-motion` is set (advancing stops, the current slide stays), and
- * neither fetches again on each step — one read per mount, cancelled on unmount.
- *
- * Every slide is a real destination, built from the record's own id. The CIRCLE
- * slide also carries a Connect action that reuses the existing connection
- * actions; the slide link and that button are siblings, never nested.
- */
-
-const PREVIEW_INTERVAL_MS = 1800;
-const NEWS_INTERVAL_MS = 2500;
-
-function prefersReducedMotion(): boolean {
-  try {
-    return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  } catch {
-    return false;
-  }
-}
-
-/**
- * Advance through `count` slides while the pointer is away and focus is outside.
- * One timer per mount; the interval only reads refs, so it never re-arms on
- * render and never fetches anything.
- */
-function useCarousel(count: number, delay: number) {
-  const [index, setIndex] = useState(0);
-  const paused = useRef(false);
-  const reduced = useRef(false);
-
-  useEffect(() => {
-    reduced.current = prefersReducedMotion();
-  }, []);
-
-  useEffect(() => {
-    if (count <= 1) return;
-    const timer = window.setInterval(() => {
-      if (paused.current || reduced.current) return;
-      setIndex((current) => (current + 1) % count);
-    }, delay);
-    return () => window.clearInterval(timer);
-  }, [count, delay]);
-
-  // Keep the index valid if the data shrinks (e.g. a refresh returns fewer rows).
-  useEffect(() => {
-    setIndex((current) => (count === 0 ? 0 : current % count));
-  }, [count]);
-
-  return {
-    index,
-    pause: () => { paused.current = true; },
-    resume: () => { paused.current = false; },
-  };
+/** One preview at a time, with an explicit control to advance. */
+function PreviewControl({ count, index, onSelect }: { count: number; index: number; onSelect: (index: number) => void }) {
+  if (count < 2) return null;
+  return <button type="button" className="next-preview" aria-label={"Next preview, showing " + (index + 1) + " of " + count}
+    onClick={() => onSelect((index + 1) % count)}><Icon name="arrow" /></button>;
 }
 
 /** A stable shuffle for one mount; the list never reshuffles on re-render. */
@@ -244,7 +193,8 @@ export function CirclePreviewCarousel() {
     };
   }, [authLoading, user?.id]);
 
-  const { index, pause, resume } = useCarousel(people.length, PREVIEW_INTERVAL_MS);
+  const [selected, choose] = useState(0);
+  const index = selected % (people.length || 1);
 
   async function handleConnect(person: StudentProfileRecord, action: ConnectAction) {
     if (!user) return;
@@ -311,12 +261,8 @@ export function CirclePreviewCarousel() {
       role="group"
       aria-roledescription="carousel"
       aria-label="CIRCLE student profiles"
-      tabIndex={0}
-      onMouseEnter={pause}
-      onMouseLeave={resume}
-      onFocus={pause}
-      onBlur={resume}
     >
+      <PreviewControl count={people.length} index={index} onSelect={choose} />
       <div
         className="cat-preview__track cat-preview__track--x"
         style={{ transform: `translateX(-${index * 100}%)` }}
@@ -337,11 +283,6 @@ export function CirclePreviewCarousel() {
                 <span className="cat-preview__meta">
                   <span className="cat-preview__name">
                     <span className="cat-preview__name-text">{person.fullName}</span>
-                    {/* Decorative blue tick: a visual mark only, hidden from assistive
-                        technology and never presented as an identity claim. */}
-                    <span aria-hidden="true" className="cat-preview__tick">
-                      <Icon name="check" className="h-2 w-2" />
-                    </span>
                   </span>
                   {person.headline?.trim() ? (
                     <span className="cat-preview__headline">{person.headline}</span>
@@ -388,7 +329,8 @@ export function PulsePreviewCarousel() {
     };
   }, []);
 
-  const { index, pause, resume } = useCarousel(posts.length, NEWS_INTERVAL_MS);
+  const [selected, choose] = useState(0);
+  const index = selected % (posts.length || 1);
 
   if (loading) {
     return <div className="cat-preview cat-preview--skeleton" aria-hidden="true" />;
@@ -398,7 +340,7 @@ export function PulsePreviewCarousel() {
     return (
       <Link href="/pulse" className="cat-preview__empty">
         <Icon name="newspaper" className="h-3.5 w-3.5" />
-        <span>No campus news yet — open PULSE.</span>
+        <span>Open Pulse for campus updates.</span>
       </Link>
     );
   }
@@ -409,12 +351,8 @@ export function PulsePreviewCarousel() {
       role="group"
       aria-roledescription="carousel"
       aria-label="PULSE campus news"
-      tabIndex={0}
-      onMouseEnter={pause}
-      onMouseLeave={resume}
-      onFocus={pause}
-      onBlur={resume}
     >
+      <PreviewControl count={posts.length} index={index} onSelect={choose} />
       <div
         className="cat-preview__track cat-preview__track--y"
         style={{ transform: `translateY(-${index * 100}%)` }}

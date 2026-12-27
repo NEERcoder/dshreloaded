@@ -68,7 +68,7 @@ export default function NotificationBell({ className = "" }: { className?: strin
       <PackIcon name="notifications" filled={isActive} size={24} className="h-6 w-6" />
       {unread > 0 && (
         <span
-          className="absolute -top-0.5 right-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#FF7A30] px-1 text-[10px] font-black leading-none text-brand-navy"
+          className="absolute -top-0.5 right-0.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-[#FF7A30] px-1 text-[12px] font-black leading-none text-brand-navy"
           aria-hidden="true"
         >
           {badgeLabel(unread)}

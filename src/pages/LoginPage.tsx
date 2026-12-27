@@ -483,7 +483,7 @@ export default function LoginPage() {
           {forgotOpen &&
             createPortal(
               <div
-                className="fixed inset-0 z-[60] flex items-end justify-center bg-brand-navy/50 p-4 backdrop-blur-sm animate-fade-in sm:items-center"
+                className="fixed inset-0 z-[60] flex items-end justify-center bg-brand-navy/50 p-4 animate-fade-in sm:items-center"
                 onMouseDown={(event) => {
                   if (event.target === event.currentTarget) closeForgotPassword();
                 }}
@@ -529,7 +529,7 @@ export default function LoginPage() {
                   {recoveryStep === "request" && (
                     <div className="mt-6">
                       <div className="mb-4 flex items-center justify-between gap-3">
-                        <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-ink-500">
+                        <span className="text-[12px] font-bold uppercase tracking-[0.14em] text-ink-500">
                           {recoveryMethod === "email" ? "Email recovery" : "SMS recovery"}
                         </span>
                         <button

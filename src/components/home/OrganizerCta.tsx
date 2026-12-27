@@ -17,7 +17,6 @@ export default function OrganizerCta() {
               <Icon name="trophy" className="h-6 w-6" />
             </span>
             <div>
-              <p className="eyebrow">{ORGANIZER_CTA.eyebrow}</p>
               <h2 className="section-title font-display mt-1.5 leading-tight">
                 {ORGANIZER_CTA.heading}
               </h2>

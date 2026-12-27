@@ -20,10 +20,10 @@ export default function SubmittedApplicationView({ app }: { app: ApplicationReco
         <dl className="mt-2 grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
           {([
             ["Name", a.fullName], ["Email", a.email], ["College", a.college], ["Course", a.course],
-            ["Year of study", a.yearOfStudy ?? "—"], ["Graduation year", a.graduationYear ?? "—"],
+            ["Year of study", a.yearOfStudy ?? "N/A"], ["Graduation year", a.graduationYear ?? "N/A"],
             ["Phone", a.phoneShared && a.phone ? a.phone : "Not shared"],
           ] as const).map(([k, v]) => (
-            <div key={k} className="min-w-0"><dt className="text-[11.5px] text-ink-500">{k}</dt><dd className="break-words font-semibold">{String(v) || "—"}</dd></div>
+            <div key={k} className="min-w-0"><dt className="text-[11.5px] text-ink-500">{k}</dt><dd className="break-words font-semibold">{String(v) || "N/A"}</dd></div>
           ))}
           <div><dt className="text-[11.5px] text-ink-500">Submitted</dt><dd className="font-semibold">{fmt(app.submittedAt)}</dd></div>
         </dl>

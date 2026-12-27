@@ -11,14 +11,7 @@ import { toggleFacetValue } from "../../lib/opportunityFilters";
  * the design notes ("keywords from listings"). Nothing is invented to fill the
  * rail, so a rail with no values renders nothing at all.
  *
- * The glide is a scroll-position timer rather than a CSS marquee so the arrows,
- * the keyboard and a click all work on the same element the animation moves. It
- * pauses for hover, focus and touch, and never runs at all under
- * `prefers-reduced-motion`.
  */
-
-const GLIDE_MS = 60;
-const GLIDE_STEP_PX = 1;
 
 export default function KeywordRail({
   label,
@@ -32,7 +25,6 @@ export default function KeywordRail({
   onToggle: (next: string[]) => void;
 }) {
   const stripRef = useRef<HTMLDivElement | null>(null);
-  const [paused, setPaused] = useState(false);
   const [scrollable, setScrollable] = useState(false);
 
   useEffect(() => {
@@ -44,24 +36,12 @@ export default function KeywordRail({
     return () => window.removeEventListener("resize", measure);
   }, [keywords.length]);
 
-  useEffect(() => {
-    const el = stripRef.current;
-    if (!el || paused || !scrollable) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const id = window.setInterval(() => {
-      const max = el.scrollWidth - el.clientWidth;
-      if (max <= 0) return;
-      el.scrollLeft = el.scrollLeft >= max - 1 ? 0 : el.scrollLeft + GLIDE_STEP_PX;
-    }, GLIDE_MS);
-    return () => window.clearInterval(id);
-  }, [paused, scrollable]);
-
   function step(direction: number) {
     const el = stripRef.current;
     if (!el) return;
     const first = el.firstElementChild as HTMLElement | null;
     const width = first ? first.offsetWidth + 6 : 160;
-    el.scrollBy({ left: direction * width, behavior: "smooth" });
+    el.scrollBy({ left: direction * width, behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }
 
   if (keywords.length === 0) return null;
@@ -69,11 +49,6 @@ export default function KeywordRail({
   return (
     <div
       className="kw-rail"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocusCapture={() => setPaused(true)}
-      onBlurCapture={() => setPaused(false)}
-      onPointerDown={() => setPaused(true)}
     >
       <p className="kw-rail__label">{label}</p>
       <div className="kw-rail__body">

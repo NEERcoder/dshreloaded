@@ -184,7 +184,7 @@ export default function StudentProfilePage({ userId }: StudentProfilePageProps) 
   if (authLoading || loading) {
     return (
       <PageShell title="Student profile | JAVLIN" backgroundPreset="directory">
-        <div className="container-px py-10 text-center text-sm font-semibold text-ink-500 animate-pulse">
+        <div className="container-px py-10 text-center text-sm font-semibold text-ink-500 ">
           Loading profile…
         </div>
       </PageShell>
@@ -244,7 +244,7 @@ export default function StudentProfilePage({ userId }: StudentProfilePageProps) 
                 peerName
                   ? // Rule 2 grants exactly one field, so the copy names it
                     // rather than implying a fuller relationship exists.
-                    `You share an accepted connection, so ${peerName}'s name is visible to you. Nothing else is — not their college, course, record or contact details. They can turn on Public profile in their dashboard to open the rest.`
+                    `You share an accepted connection, so ${peerName}'s name is visible to you. Their college, course, record and contact details stay private. They can turn on Public profile in their dashboard to open the rest.`
                   : "This student hasn't opened their profile to visitors. It stays invisible to other students until they turn on Public profile in their dashboard; an accepted connection can see their name only."
               }
             >

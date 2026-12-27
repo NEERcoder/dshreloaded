@@ -7,14 +7,14 @@
  */
 .rs-doc {
   --rs-navy: #071a33;
-  --rs-blue: #1769ff;
+  --rs-blue: #1057cd;
   --rs-soft: #e6eeff;
   --rs-gray: #475569;
   --rs-line: #d5deea;
   --rs-orange: #ff7a30;
   box-sizing: border-box;
   color: #0f1b2d;
-  font-family: Inter, "Helvetica Neue", Arial, "Segoe UI", sans-serif;
+  font-family: system-ui, "Segoe UI", sans-serif;
   font-size: 10pt;
   line-height: 1.42;
   text-align: left;
@@ -54,9 +54,9 @@
 
 .rs-modern .rs-head {
   background: var(--rs-navy); color: #fff; border-radius: 6px; padding: 16px 18px 14px;
-  border-bottom: 3px solid var(--rs-orange);
+
 }
-.rs-modern .rs-name { font-family: "Playfair Display", Georgia, "Times New Roman", serif; font-size: 24pt; font-weight: 700; line-height: 1.1; }
+.rs-modern .rs-name { font-family: Georgia, serif; font-size: 24pt; font-weight: 700; line-height: 1.1; }
 .rs-modern .rs-headline { margin-top: 4px; font-size: 10.5pt; color: #c9d8f5; }
 .rs-modern .rs-contact { margin-top: 8px; color: #dbe6fb; }
 .rs-modern .rs-section__title {

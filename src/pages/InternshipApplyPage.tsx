@@ -118,7 +118,7 @@ export default function InternshipApplyPage({ internshipId }: { internshipId: st
     </PageShell>
   );
 
-  if (authLoading || loading) return shell(<div className="mt-6 h-48 animate-pulse rounded-2xl bg-surface-pale" aria-busy="true" aria-label="Loading application" />);
+  if (authLoading || loading) return shell(<div className="mt-6 h-48 rounded-2xl bg-surface-pale" aria-busy="true" aria-label="Loading application" />);
 
   if (!user) {
     return shell(
@@ -237,7 +237,7 @@ export default function InternshipApplyPage({ internshipId }: { internshipId: st
         {steps.map((label, i) => (
           <li key={label} aria-current={i === shownIndex ? "step" : undefined} className={`flex items-center gap-2 ${i === shownIndex ? "text-brand-blue" : i < shownIndex ? "text-ink-800" : "text-ink-400"}`}>
             <span className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] ${i <= shownIndex ? "bg-brand-blue text-white" : "bg-surface-pale text-ink-500"}`}>{i + 1}</span>
-            {label}{i < steps.length - 1 && <span aria-hidden className="mx-1 text-ink-300">—</span>}
+            {label}{i < steps.length - 1 && <span aria-hidden className="mx-1 text-ink-300">·</span>}
           </li>
         ))}
       </ol>
@@ -291,7 +291,7 @@ export default function InternshipApplyPage({ internshipId }: { internshipId: st
             {selected?.kind === "external" && (
               <p className="mt-3 rounded-lg bg-surface-soft px-3 py-2 text-[12.5px] text-ink-700">
                 You chose a link. JAVLIN saves the link but cannot check it or keep a copy of the document. Make sure it is shared so anyone with
-                the link can view it — otherwise the employer or JAVLIN team may not be able to open it.
+                the link can view it. Otherwise the employer or JAVLIN team may not be able to open it.
               </p>
             )}
             <div className="mt-5 flex justify-end">
@@ -331,7 +331,7 @@ export default function InternshipApplyPage({ internshipId }: { internshipId: st
                     Also share my phone number with this application. (It stays private unless you tick this.)
                   </label>
                 ) : null}
-                <p className="mt-1 text-[12px] text-ink-500">Only these details are shared — not your other profile information.</p>
+                <p className="mt-1 text-[12px] text-ink-500">Only the details below are shared.</p>
               </div>
               <div>
                 <dt className="flex items-center justify-between text-[11.5px] font-extrabold uppercase tracking-wider text-ink-500">
@@ -339,7 +339,7 @@ export default function InternshipApplyPage({ internshipId }: { internshipId: st
                 </dt>
                 <dd className="font-semibold text-ink-900">{selected.title} <span className="font-normal text-ink-600">· {resumeTypeLabel(selected)}</span></dd>
                 {selected.kind === "builder" && <button type="button" onClick={() => setPreview(selected)} className="mt-1 text-[12.5px] font-bold text-brand-blue hover:underline">Preview resume</button>}
-                {selected.kind === "external" && <p className="mt-1 break-all text-[12.5px] text-ink-600">{selected.externalUrl} — link only; JAVLIN does not keep a copy.</p>}
+                {selected.kind === "external" && <p className="mt-1 break-all text-[12.5px] text-ink-600">{selected.externalUrl}, link only; JAVLIN does not keep a copy.</p>}
               </div>
               {questions.length > 0 && (
                 <div>

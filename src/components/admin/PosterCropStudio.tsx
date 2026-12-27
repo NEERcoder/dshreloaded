@@ -141,8 +141,7 @@ export default function PosterCropStudio({ imageUrl, crop, onChange }: Props) {
       </label>
 
       <p className="mt-2 text-[11px] leading-relaxed text-ink-500">
-        Drag inside the frame to reposition. The original poster is never cropped or re-uploaded —
-        this framing is stored as numbers and applied wherever a card is shown.
+        Drag to frame the poster. We save the framing separately so the original image stays unchanged.
       </p>
       {!cropIsDraggable(draft, naturalRef.current.width, naturalRef.current.height) && (
         <p className="mt-1 text-[11px] font-semibold text-ink-500">

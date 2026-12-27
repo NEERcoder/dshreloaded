@@ -75,8 +75,8 @@ export default function ConnectionsPage() {
 
   if (authLoading || loading) {
     return (
-      <PageShell title="Connections — CIRCLE | JAVLIN" backgroundPreset="directory">
-        <div className="container-px py-10 text-center text-sm font-semibold text-ink-500 animate-pulse">
+      <PageShell title="Connections · CIRCLE | JAVLIN" backgroundPreset="directory">
+        <div className="container-px py-10 text-center text-sm font-semibold text-ink-500 ">
           Loading your connections…
         </div>
       </PageShell>
@@ -85,7 +85,7 @@ export default function ConnectionsPage() {
 
   if (!user) {
     return (
-      <PageShell title="Connections — CIRCLE | JAVLIN" backgroundPreset="directory">
+      <PageShell title="Connections · CIRCLE | JAVLIN" backgroundPreset="directory">
         <div className="container-px py-16">
           <div className="mx-auto max-w-xl card border-dashed p-8 sm:p-10 text-center bg-white">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-brand-blue-soft text-brand-blue">
@@ -114,7 +114,7 @@ export default function ConnectionsPage() {
 
   return (
     <PageShell
-      title="Connections — CIRCLE | JAVLIN"
+      title="Connections · CIRCLE | JAVLIN"
       description="The students you're connected with, and the requests waiting on you."
       backgroundPreset="directory"
     >
@@ -154,7 +154,7 @@ export default function ConnectionsPage() {
         )}
 
         {nothingYet ? (
-          <div className="w-full rounded-2xl border-2 border-dashed border-surface-border bg-white/80 px-6 py-10 text-center">
+          <div className="w-full rounded-2xl border-2 border-dashed border-surface-border bg-white px-6 py-10 text-center">
             <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-brand-blue-soft text-brand-blue">
               <Icon name="users" className="h-6 w-6" />
             </div>
@@ -242,7 +242,7 @@ function ConnectionGroup({ title, items, busyId, onAccept, onReject, onCancel, o
                       : item.peerName
                         // Rule 2 grants the name and nothing else, so say that
                         // rather than implying the student left the platform.
-                        ? "Private profile — you share a name, nothing more."
+                        ? "This student shares only their name."
                         : "This student's profile isn't listed anymore."}
                   </p>
                   {item.peer?.collegeName && (

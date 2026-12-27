@@ -14,7 +14,7 @@ import { Link } from "../lib/router";
 
 function Ph({ children }: { children: string }) {
   return (
-    <span className="rounded-md bg-brand-red-soft px-1.5 py-0.5 font-mono text-[0.85em] font-semibold text-brand-red-ink">
+    <span className="rounded-md bg-brand-red-soft px-1.5 py-0.5 font-mono text-[1em] font-semibold text-brand-red-ink">
       {children}
     </span>
   );
@@ -36,8 +36,8 @@ export default function TermsPage() {
       description="Terms governing use of the JAVLIN student and opportunity platform."
       backgroundPreset="explore"
     >
-      <div className="container-px mx-auto max-w-3xl py-10 sm:py-16">
-        <div className="mb-8">
+      <div className="policy-page mx-auto py-5 sm:py-9">
+        <div className="mb-4">
           <Link
             href="/"
             className="inline-flex items-center gap-1.5 text-sm font-bold text-brand-blue hover:text-brand-blue-dark"
@@ -46,9 +46,8 @@ export default function TermsPage() {
           </Link>
         </div>
 
-        <article className="card p-6 sm:p-10">
+        <article className="policy-copy">
           <header className="border-b border-surface-border pb-6">
-            <p className="eyebrow">Legal</p>
             <h1 className="mt-2 text-3xl sm:text-4xl font-extrabold tracking-tight text-ink-900">
               Terms &amp; Conditions
             </h1>
@@ -67,7 +66,7 @@ export default function TermsPage() {
           {/* Draft notice — kept visible while material placeholders remain. */}
           <div
             role="note"
-            className="mt-6 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 text-sm leading-relaxed text-amber-900"
+            className="mt-6 border-y border-amber-300 py-4 text-base leading-relaxed text-ink-800"
           >
             <p className="font-black uppercase tracking-wide">Draft for Legal Review</p>
             <p className="mt-1">
@@ -84,7 +83,7 @@ export default function TermsPage() {
               <p>
                 These Terms govern your access to and use of JAVLIN, including its website and the
                 features described below. JAVLIN is operated by{" "}
-                <Ph>[LEGAL ENTITY NAME — REQUIRED BEFORE PUBLICATION]</Ph>. Using the platform means
+                <Ph>[LEGAL ENTITY NAME · REQUIRED BEFORE PUBLICATION]</Ph>. Using the platform means
                 you accept these Terms and our <Link href="/privacy" className="font-semibold text-brand-blue hover:underline">Privacy Policy</Link>. If you do not
                 accept them, do not use the platform.
               </p>
@@ -120,7 +119,7 @@ export default function TermsPage() {
             <Section n={4} title="Third-party opportunities and organizers">
               <p>
                 Listings may be submitted by organizers (including through a third-party submission
-                form) or sourced from elsewhere. Unless expressly stated, the organizer — not JAVLIN —
+                form) or sourced from elsewhere. Unless expressly stated, the organizer, not JAVLIN,
                 is responsible for an opportunity&apos;s accuracy, eligibility, deadlines, selection,
                 fees, prizes and delivery. Verify important details with the organizer before applying
                 or sharing information. A listing is not an endorsement or guarantee by JAVLIN.
@@ -214,7 +213,7 @@ export default function TermsPage() {
                 <a href="mailto:hello@javlin.space" className="font-semibold text-brand-blue hover:underline">
                   hello@javlin.space
                 </a>
-                . Operator legal name: <Ph>[LEGAL ENTITY NAME — REQUIRED BEFORE PUBLICATION]</Ph>.
+                . Operator legal name: <Ph>[LEGAL ENTITY NAME · REQUIRED BEFORE PUBLICATION]</Ph>.
                 Address for notices: <Ph>[VERIFY REGISTERED/NOTICE ADDRESS]</Ph>.
               </p>
             </Section>

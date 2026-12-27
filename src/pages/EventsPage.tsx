@@ -165,7 +165,7 @@ export default function EventsPage() {
       description="Fests, workshops and cultural nights from colleges across India."
       backgroundPreset="opportunities"
     >
-      <section className="events-hub feed-band bg-brand-blue-pale/60 backdrop-blur-[2px] border-b border-surface-border pt-3 pb-5 sm:pt-4 sm:pb-6">
+      <section className="events-hub feed-band bg-surface-soft border-b border-surface-border pt-3 pb-5 sm:pt-4 sm:pb-6">
         <div className="container-px max-w-7xl mx-auto">
           {events.length > 0 && <div className="chip-row">
             <button

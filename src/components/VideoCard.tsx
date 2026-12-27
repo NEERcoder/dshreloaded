@@ -10,7 +10,7 @@ export default function VideoCard({ category, title, duration, accent }: VideoCa
   return (
     <div className={`card ${accentBorder} hover:shadow-lift overflow-hidden group flex flex-col`}>
       <div className={`relative aspect-video bg-gradient-to-br ${accentBg} flex items-center justify-center`}>
-        <div className={`h-14 w-14 rounded-full bg-white shadow-card flex items-center justify-center ${accentRing} transition-transform group-hover:scale-110`}>
+        <div className={`h-14 w-14 rounded-full bg-white shadow-card flex items-center justify-center ${accentRing} transition-transform `}>
           <Icon name="play" className="h-7 w-7" />
         </div>
         <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded-md bg-ink-900/80 text-white text-xs font-medium">

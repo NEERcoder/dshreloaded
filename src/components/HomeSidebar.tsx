@@ -83,7 +83,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                 >
                   {itemGlyph(item, false)}
                   <span className="min-w-0">{item.label}</span>
-                  <span className="ml-auto rounded-full bg-surface-soft px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-ink-500">
+                  <span className="ml-auto rounded-full bg-surface-soft px-1.5 py-0.5 text-[12px] font-black uppercase tracking-wider text-ink-500">
                     Soon
                   </span>
                 </span>
@@ -114,7 +114,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           <span className="min-w-0 flex-1">{SIDEBAR_DASHBOARD.label}</span>
           <Icon
             name="arrow"
-            className="h-4 w-4 shrink-0 -rotate-45 transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+            className="h-4 w-4 shrink-0 -rotate-45 transition-transform duration-200 group-hover:translate-x-0.5"
           />
         </Link>
       </div>

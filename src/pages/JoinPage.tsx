@@ -19,34 +19,28 @@ function JoinIntro({ openRoleCount }: { openRoleCount: number | null }) {
   const campusCorrespondentUrl = roleApplicationUrls["campus-correspondent"] || "https://forms.gle/oqqLTmm45NEtvjV49";
 
   return (
-    <section className="bg-brand-blue-pale/60 backdrop-blur-[2px] border-b border-surface-border pt-8 pb-10 sm:pt-16 sm:pb-20">
+    <section className="bg-surface-soft border-b border-surface-border pt-8 pb-10 sm:pt-16 sm:pb-20">
       <div className="container-px max-w-7xl mx-auto">
         <div className="max-w-3xl">
-          <p className="eyebrow">JOIN JAVLIN</p>
           <h1 className="page-title font-display mt-3">
-            Want to build JAVLIN with us?
+            Join the JAVLIN team
           </h1>
-          <p className="mt-4 text-[15px] sm:text-lg leading-relaxed text-ink-600 font-medium">
-            We're building the student platform we wish existed — and the team behind it is students
-            helping students discover real information, authentic campus perspectives, and
-            career-defining opportunities.
+          <p className="mx-auto mt-4 max-w-[60ch] text-base sm:text-lg text-pretty leading-relaxed text-ink-600 font-medium">
+            Represent your college, share campus news or help students find internships and competitions.
           </p>
         </div>
 
         {/* TWO VERY CLEAR PATHWAYS */}
-        <div className="mt-10 grid gap-6 md:grid-cols-2">
+        <div className="mt-7 grid gap-6 md:grid-cols-[1.2fr_1fr]">
           {/* Pathway 1: Represent Your College */}
           <TiltCard className="h-full">
-            <div className="card card-hover p-6 sm:p-10 h-full flex flex-col justify-between bg-white border-2 border-brand-red/40 shadow-lift group">
+            <div className="card card-hover p-5 sm:p-7 h-full flex flex-col justify-between bg-white group">
               <div>
-                <span className="chip chip-accent">
-                  REPRESENT YOUR COLLEGE
-                </span>
-                <h2 className="mt-6 font-display text-2xl sm:text-3xl font-black text-ink-900 group-hover:text-brand-red-ink transition-colors leading-snug">
-                  Become the voice of your campus.
+                <h2 className="font-display text-2xl sm:text-3xl font-black text-ink-900 group-hover:text-brand-red-ink transition-colors leading-snug">
+                  Report on your campus
                 </h2>
                 <p className="mt-3 text-base leading-relaxed text-ink-600">
-                  Cover college stories, society festivals, research achievements, and real student experiences directly from your campus.
+                  Cover society events, research and student life.
                 </p>
               </div>
               <div className="mt-8 pt-6 border-t border-surface-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -66,16 +60,13 @@ function JoinIntro({ openRoleCount }: { openRoleCount: number | null }) {
 
           {/* Pathway 2: Build With Us */}
           <TiltCard className="h-full">
-            <div className="card card-hover p-6 sm:p-10 h-full flex flex-col justify-between group">
+            <div className="card card-hover p-5 sm:p-7 h-full flex flex-col justify-between group">
               <div>
-                <span className="chip chip-brand">
-                  BUILD WITH US
-                </span>
-                <h2 className="mt-6 font-display text-2xl sm:text-3xl font-black text-ink-900 group-hover:text-brand-blue transition-colors leading-snug">
-                  Work with the core team.
+                <h2 className="font-display text-2xl sm:text-3xl font-black text-ink-900 group-hover:text-brand-blue transition-colors leading-snug">
+                  Join the core team
                 </h2>
                 <p className="mt-3 text-base leading-relaxed text-ink-600">
-                  Collaborate directly on visual design, editorial content, growth marketing, and founder's office operations.
+                  Work on design, writing, outreach or operations.
                 </p>
               </div>
               <div className="mt-8 pt-6 border-t border-surface-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
@@ -128,11 +119,10 @@ function GeneralApplication() {
   }
 
   return (
-    <section id="general" className="scroll-mt-24 border-t border-surface-border bg-brand-blue-pale/50 backdrop-blur-[2px] py-10 sm:py-14">
+    <section id="general" className="scroll-mt-24 border-t border-surface-border bg-brand-blue-pale/50 py-10 sm:py-14">
       <div className="container-px">
         <div className="grid gap-10 lg:grid-cols-[1fr_0.85fr] lg:items-start max-w-6xl mx-auto">
           <div>
-            <p className="eyebrow">GENERAL APPLICATION</p>
             <h2 className="section-title font-display mt-3">
               Can’t find the exact role?
             </h2>
@@ -234,7 +224,6 @@ function Collaborate() {
       <div className="container-px max-w-6xl mx-auto">
         <div className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-center">
           <div>
-            <p className="eyebrow">FOR ORGANIZATIONS</p>
             <h2 className="section-title font-display mt-3">Let's Collaborate</h2>
             <p className="mt-4 max-w-xl leading-relaxed text-ink-600">
               For brand deals, sponsorships, events, partnerships, certification listings,
@@ -337,7 +326,6 @@ export default function JoinPage({ roleId }: { roleId?: string }) {
         <div className="container-px max-w-7xl mx-auto">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="eyebrow">OPEN ROLES</p>
               <h2 className="section-title font-display mt-2">
                 Choose your role.
               </h2>
@@ -359,7 +347,7 @@ export default function JoinPage({ roleId }: { roleId?: string }) {
               {[0, 1, 2, 3].map((slot) => (
                 <div
                   key={slot}
-                  className="card h-64 p-6 animate-pulse"
+                  className="card h-64 p-6 "
                 />
               ))}
             </div>
@@ -401,7 +389,7 @@ export default function JoinPage({ roleId }: { roleId?: string }) {
                         </span>
                         {item.isOpen ? (
                           <span
-                            className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"
+                            className="h-2 w-2 rounded-full bg-emerald-500 "
                             title="Actively recruiting"
                             aria-label="Actively recruiting"
                           />
@@ -485,7 +473,7 @@ function RoleDetail({ role }: { role?: RoleCardData }) {
 
   return (
     <PageShell title={`${role.title} | Join JAVLIN`} backgroundPreset="team">
-      <section className="bg-brand-blue-pale/60 backdrop-blur-[2px] border-b border-surface-border">
+      <section className="bg-surface-soft border-b border-surface-border">
         <div className="container-px py-9 sm:py-12">
           <Link href="/join" className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-bold text-brand-blue hover:underline uppercase tracking-wider sm:min-h-0">
             <Icon name="arrow-left" className="h-4 w-4" /> Back to Open Positions

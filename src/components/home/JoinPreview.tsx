@@ -26,12 +26,11 @@ export default function JoinPreview() {
               <Icon name="flag" className="h-6 w-6" />
             </span>
             <div>
-              <p className="eyebrow">JOIN OUR TEAM</p>
               <h2 className="section-title font-display mt-1.5 leading-tight">
                 Want to build JAVLIN with us?
               </h2>
               <p className="section-lede mt-1.5 max-w-xl sm:mt-2 sm:text-base">
-                Design, content, growth, and campus correspondent roles — work with a student-powered team.
+                Apply for design, writing, growth or campus correspondent roles.
               </p>
             </div>
           </div>

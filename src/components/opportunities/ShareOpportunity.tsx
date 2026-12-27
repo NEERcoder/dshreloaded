@@ -62,7 +62,7 @@ export default function ShareOpportunity({ opportunityId, title, organization }:
     }
     try {
       await native.call(navigator, {
-        title: `${title} — JAVLIN`,
+        title: `${title} · JAVLIN`,
         text: `${title}, organised by ${organization}. Register on JAVLIN.`,
         url,
       });
@@ -88,7 +88,7 @@ export default function ShareOpportunity({ opportunityId, title, organization }:
         {state === "copied" && "Link copied"}
         {state === "failed" && (
           <span className="text-brand-red-ink">
-            Couldn’t copy — the address is {url}
+            Copy this address manually {url}
           </span>
         )}
       </span>

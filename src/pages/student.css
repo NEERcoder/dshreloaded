@@ -6,7 +6,7 @@
 .folio-hero {
   isolation:isolate; position:relative; overflow:hidden; display:grid;
   grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:18px;
-  border-radius:21px; padding:24px; color:white; background:linear-gradient(115deg,#071c3c,#123977 58%,#1a66ee);
+  border-radius:21px; padding:24px; color:white; background:#0a2449;
 }
 .folio-lines { position:absolute; height:150%; right:-6%; z-index:-1; pointer-events:none; }
 .folio-photo { width:94px; height:94px; border-radius:50%; padding:3px; background:linear-gradient(135deg,#77d8ff,#fff 44%,#ff8627 80%); }
@@ -29,7 +29,7 @@
 .folio-box small { margin-left:auto; font-size:11px; padding:2px 7px; border-radius:20px; background:#eef3fc; color:#395586; }
 .folio-box strong, .folio-grid .card-title { font-size:14px; line-height:1.35; }
 .folio-box p { color:#526988; font-size:12px; line-height:1.5; }
-.folio-role { border-left:3px solid #a6c9ff; padding-left:11px; margin-top:9px; }
+.folio-role {  padding-left:11px; margin-top:9px; }
 .folio-social, .folio-total { border-top:1px solid #e8edf5; margin-top:10px; padding-top:9px; min-height:32px; }
 .folio-social svg:last-child { margin-left:auto; width:13px; }
 .folio-skills { display:flex; flex-wrap:wrap; gap:6px; }

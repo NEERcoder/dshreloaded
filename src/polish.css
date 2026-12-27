@@ -17,17 +17,16 @@
   :is(.dir-subhead a,.launch-event a,.review-listing,.entry-team,.campus__link):hover>svg:last-child {transform:translateX(2px)}
 }
 @media (hover:hover) {
-  .home-overview__browse-card:hover,.home-overview__quick-actions a:hover {box-shadow:0 4px 14px #0b27531a;border-color:#adcaf8}
-  .home-overview__browse-card:hover .home-overview__browse-title {color:#1056ce}
-  .home-overview__browse-card:hover .home-overview__browse-arrow {opacity:1}
+  .home-overview__quick-actions a:hover {box-shadow:0 4px 14px #0b27531a;border-color:#adcaf8}
+
 }
 @media(max-width:767px){
   .phone-topbar .phone-topbar__btn,.phone-topbar .phone-topbar__bell {min-height:40px;min-width:36px}
   .phone-topbar .phone-topbar__logo img {height:30px}
   .mobile-section-bar a,.mobile-section-bar button {font-weight:680}
-  .home-overview__browse-card .home-overview__browse-glyph {width:19px;height:19px}
+
   .home-overview__quick-actions a {min-height:36px}
-  .home-overview__browse-card .home-overview__browse-description {line-height:1.25}
+
   :where(.card,.campus,.directory,.jv-admin) :is(input[type=text],input[type=search],textarea) {font-size:max(16px,1rem)}
 }
 @media(max-width:360px){.phone-topbar .phone-topbar__logo img{height:25px}}
@@ -42,7 +41,7 @@
 .reviews-heading p:last-child {font-size:11px;letter-spacing:.06em}
 .reviews-directory {padding-bottom:30px}
 .reviews-directory h2 {font-size:19px}
-.reviews-directory>.card:first-child {background:linear-gradient(120deg,#091f42,#10418a);padding:14px;border:0;border-radius:16px}
+.reviews-directory>.card:first-child {background:#0d2e5c;padding:14px;border:0;border-radius:16px}
 .review-controls {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
 .review-controls input.field-input {margin:0;min-width:0;background:#fff;font-size:15px;border-radius:11px;color:#0a2245}
 .review-controls>input,.review-controls>button {height:46px}
@@ -84,7 +83,7 @@
 .events-hub .feed-layout[data-cities=false] {grid-template-columns:minmax(0,1fr)}
 .events-hub .rail-title,.event-empty a,.event-empty button {display:inline-flex;align-items:center;gap:6px}
 .events-hub .rail-title {font-family:inherit;font-weight:700;font-size:14px}
-.event-empty {max-width:610px;margin:clamp(10px,6vh,80px) auto;padding:clamp(22px,4vw,45px);text-align:center;border:1px solid #9cbbff54;border-radius:22px;background:radial-gradient(ellipse at top,#367ee52e,transparent 70%),#ffffff0a}
+.event-empty {max-width:610px;margin:clamp(10px,6vh,80px) auto;padding:clamp(22px,4vw,45px);text-align:center;border:1px solid #9cbbff54;border-radius:22px;background: #133563}
 .event-empty>span {display:inline-grid;place-items:center;padding:16px;background:#dceaff;color:#1453ce;border-radius:19px;box-shadow:0 0 0 9px #649fff17;margin:8px 0 17px;transform:rotate(-6deg)}
 .event-empty>span svg {width:32px;height:32px}
 .event-empty h2 {font:inherit;font-size:22px;font-weight:790;color:inherit;letter-spacing:-.035em}
@@ -107,3 +106,156 @@
 @media (prefers-reduced-motion:reduce) {
   .home-overview *, .directory *, .campus *, .settings-panel *, .reviews-directory * {animation-duration:.01ms!important;transition-duration:.01ms!important}
 }
+
+/* Hierarchy and reading rhythm. Keep dense metadata out of the prose rules. */
+:root {
+  --jv-action: #1057cd;
+  --jv-emphasis: #ff913e;
+  --jv-text: #0b203b;
+  --jv-secondary: #465c76;
+  --jv-divider: #d6e0ec;
+  --jv-display: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
+}
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 100%;
+  line-height: 1.5;
+}
+#root :is(h1, h2, .page-title, .section-tabs-heading, .section-title, .font-display) {
+  font-family: var(--jv-display);
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: -.015em;
+  text-wrap: balance;
+}
+#root :is(h1,h2,h3) { overflow-wrap: anywhere; }
+#root :is(.page-lede,.section-lede,.opp-copy p,.opp-copy li,.round-info p,.entry-summary p,
+  .review-dialog textarea,.campus__block p,.campus__empty p,.review-listing blockquote,
+  .dir-bio,.dir-player p,.dir-mentor>p,.pulse-copy p,.pulse-reader p,.auth-switch,
+  .folio-box p,.circle-person__intro,.circle-banner p,.home-overview__empty,
+  .home-overview__crew p,.settings-panel .card p,.reviews-heading p:first-of-type,
+  .event-empty p,.dash-card p:not([class]),.ax-question,.ax-choice,.ax-banner p,
+  .team-layout .card p:not([class]),.field-help,.legal-copy p,.legal-copy li) {
+  font-size: 1rem;
+  line-height: 1.5;
+}
+#root main :where(p,blockquote,li):not([class]),
+#root main :is(p,blockquote,li):where([class*="leading-relaxed"],[class*="leading-6"],[class*="leading-7"]) {
+  font-size: 1rem;
+  line-height: 1.5;
+}
+#root :is(.opp-copy,.campus__block,.pulse-reader,.prose) :is(p,li,blockquote) { max-width: 70ch; }
+#root :is(.opp-copy,.campus__block,.pulse-reader,.prose) p + p { margin-top: .8em; }
+#root :is(.opp-copy,.campus__block,.pulse-reader,.prose) :is(p,ul) + :is(h2,h3) { margin-top: 1.6rem; }
+#root :is(input:not([type]),input[type=text],input[type=search],input[type=email],input[type=password],textarea) {
+  font-size: 1rem;
+}
+#root :is(input,textarea)::placeholder { color: #42536a; opacity: 1; }
+#root :is(.mobile-section-bar,.phone-topbar,.mobile-search,.section-navy,.on-navy,.navy-canvas) input:where(.bg-transparent)::placeholder {
+  color: inherit;
+}
+#root :is(.dir-search,.auth-body,.field-group,.home-overview__search,.review-controls) input::placeholder {
+  color:#42536a;
+}
+#root .section-search input::placeholder { color: #d2deef; }
+#root .trend-heading { font-size: 1.5rem; line-height:1.15; color:white; }
+#root .home-overview__section-heading h2 { font-size: 1.35rem; }
+#root .home-overview__section-heading > a { font-size: .875rem; }
+.home-overview__browse .home-overview__section-heading { margin-bottom: 10px; }
+#root .home-overview__crew h2 { font-size: 1.15rem; line-height:1.2; }
+#root .home-overview__crew-link { font-size: .875rem; min-height: 42px; }
+#root .home-overview__crew { align-items:center; flex-wrap:wrap; gap:12px; padding:16px; }
+#root .home-overview__crew > div { flex:1 1 13rem; }
+#root .home-overview__crew p { color:var(--jv-secondary); margin-top:6px; }
+#root .home-overview__quick-actions { gap: 8px; padding-top: 10px; border-top: 1px solid var(--jv-divider); }
+#root .home-overview__quick-actions a { font-size: 13px; padding: 4px 0; min-height: 40px; border: 0; color:#104cae; background: none; }
+#root .home-overview__quick-actions a:hover { text-decoration:underline; box-shadow:none; }
+.homepage-carousel-window, .mentor-carousel { overflow-x:auto; scroll-snap-type:x proximity; }
+.homepage-carousel-track > *, .mentor-track > * {scroll-snap-align:start}
+.next-preview {
+  position:absolute; inset-inline-end:4px; top:4px; z-index:3;
+  display:grid; place-items:center; width:36px; height:36px;
+  border:1px solid var(--jv-divider); border-radius:50%; background:white; color:var(--jv-action);
+}
+#root .dir-top nav { border:0; background:none; padding-inline:0; }
+#root .dir-card:not(.dir-video) { background: transparent; border:0; box-shadow:none; border-radius:0; }
+#root .dir-card:not(.dir-video) .dir-photo { border-radius:12px; background:#e5ebf4; }
+#root .dir-card:not(.dir-video) .dir-copy { padding:10px 0 0; }
+#root .dir-card:not(.dir-video) h3 { font-size:16px; line-height:1.3; letter-spacing:-.015em; }
+#root .dir-card:not(.dir-video) p { font-size:13px; color:var(--jv-secondary); }
+#root .dir-card:not(.dir-video):hover h3 { text-decoration: underline; }
+#root .directory .dir-grid { row-gap:24px; }
+#root .reviews-directory .review-listing blockquote { padding:9px 0 0; border-top:1px solid var(--jv-divider); border-radius:0; background:transparent; }
+#root .review-listing h3 { font-size:16px; }
+#root .event-empty { border:0; background:none; padding-block:12px; }
+#root .event-empty > span { display:none; }
+#root .event-empty h2 { font-size:1.75rem; }
+#root .ops-body .card .card, #root .team-layout .card .card,
+#root .dash-card .dash-card, #root .card > .card:not([role=alert]) {
+  box-shadow: none;
+  border: 0;
+  border-top: 1px solid var(--jv-divider);
+  border-radius: 0;
+  padding-inline: 0;
+}
+#root .ops-body .card + .card, #root .team-layout .card + .card {margin-top:14px;}
+#root .ax .ax-card .ax-card {border:0;box-shadow:none;border-radius:0;}
+#root .ax .ax-row.ax-card { padding:14px; }
+#root .ax .ax-row + .ax-row { border-top: 1px solid var(--jv-divider); }
+#root .mobile-section-bar { background:#fff; }
+#root .mobile-section-bar :is(a,button) { min-height:44px; }
+#root :is(a,button,input,select,textarea,summary):focus-visible {
+  outline: 3px solid #3076db;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px white;
+}
+@media (max-width: 600px) {
+  #root .dir-card:not(.dir-video) h3 { font-size: 15px; }
+  #root .directory .dir-grid { row-gap:18px; }
+  #root .home-overview__section-heading h2 {font-size:1.2rem}
+  #root .home-overview__crew { padding:12px; }
+  #root .home-overview__crew > div { flex-basis: 10rem; }
+  #root .home-overview__crew p {display:none}
+  #root .trend-heading {font-size:1.3rem}
+}
+@media (max-width: 360px) {
+  #root .home-overview__quick-actions a svg {display:none}
+}
+@media (prefers-reduced-motion:reduce) {
+  #root *, #root *::before, #root *::after {
+    scroll-behavior:auto !important;
+    animation-duration:.01ms !important;
+    animation-iteration-count:1 !important;
+    transition-duration:.01ms !important;
+  }
+}
+
+#root .glass-nav input[role=combobox] {
+  background: white !important;
+  color: #0b203b !important;
+  border-color:#c5d1e1;
+}
+#root .glass-nav input[role=combobox]::placeholder { color:#42536a !important; }
+#root .glass-nav a[aria-label="JAVLIN home"] {color:white}
+#root .glass-nav .jv-wordmark {color:white}
+#root .launch-footer :is(.launch-logo,.launch-social a,.launch-legal button,.launch-legal > span) {color:#e4edfa;}
+#root .launch-footer .launch-event { border:0; background:transparent; padding:0; }
+#root .launch-footer .launch-event h2 { color:white; }
+#root .launch-footer .launch-intro p { font-family:var(--jv-display); font-style:normal; }
+#root .policy-page {width:min(calc(100% - 36px), 65ch); color:var(--jv-text); overflow-wrap:anywhere;}
+#root .policy-copy :is(p,li,td,th,dd,dt,address) { font-size:1rem; line-height:1.6; text-wrap:pretty; }
+#root .policy-copy h2 { font-size:1.375rem; margin-top:1.6em; }
+#root .policy-copy header h1 {margin-top:0;}
+#root .policy-copy [role=note] {border-radius:0; background:transparent; border-width:1px 0; padding:14px 0;}
+#root main :is(.reviews-directory,.feed-band,.dir-mentor,.dir-empty,.review-dialog,.campus__reviews,.auth-body) p:not([role=status]):not(.review-listing p) {
+  font-size:1rem; line-height:1.48;
+}
+#root :is(.review-dialog,.campus__reviews,.reviews-directory) :is(.line-clamp-3,blockquote) {font-size:1rem}
+#root .directory .dir-copy p {font-size:1rem; line-height:1.4;}
+#root .directory .dir-copy p svg {width:14px;height:14px}
+#root .dir-mentor .dir-person p {font-size:1rem}
+
+#root .jv-rail .jv-rail-search {background:transparent; border-width:0 0 1px; border-radius:0; box-shadow:none}
+#root .jv-rail .jv-option {border-inline:0; border-top:0; box-shadow:none; border-radius:0;}
+#root .jv-rail .jv-option[aria-pressed=true] {background:#e4efff;color:#093e90;}
+#root main p {text-wrap:pretty;}

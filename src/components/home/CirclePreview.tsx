@@ -51,13 +51,13 @@ function ProfileCard({
           <StudentAvatar
             src={student.avatarUrl}
             name={student.fullName}
-            className="h-16 w-16 text-lg ring-2 ring-white transition-transform duration-300 group-hover:scale-[1.03] sm:h-18 sm:w-18"
+            className="h-16 w-16 text-lg ring-2 ring-white transition-transform duration-300 sm:h-18 sm:w-18"
           />
         </span>
 
         <span className="relative mt-2.5 block w-full">
           {student.isPublic && (
-            <span className="absolute -top-5 right-0 inline-flex items-center gap-1 rounded-full bg-surface-soft px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wide text-ink-500">
+            <span className="absolute -top-5 right-0 inline-flex items-center gap-1 rounded-full bg-surface-soft px-1.5 py-0.5 text-[12px] font-extrabold uppercase tracking-wide text-ink-500">
               <Icon name="users" className="h-3 w-3" />
               Public profile
             </span>
@@ -68,7 +68,7 @@ function ProfileCard({
         </span>
       </Link>
 
-      <p className="mt-1.5 px-1 text-[10px] font-semibold leading-snug text-ink-500">
+      <p className="mt-1.5 px-1 text-[12px] font-semibold leading-snug text-ink-500">
         {student.collegeName || "College not listed yet"}
       </p>
 
@@ -194,9 +194,6 @@ export default function CirclePreview() {
     setBusy(null);
   }
 
-  const shouldLoop = students.length > 1;
-  const loopStudents = shouldLoop ? [...students, ...students] : students;
-
   return (
     <section id="circle" className="band pillar-circle scroll-mt-24">
       <div className="container-px py-5 sm:py-6 lg:py-8">
@@ -252,8 +249,8 @@ export default function CirclePreview() {
             />
           ) : (
             <div className="homepage-carousel-window circle-carousel">
-              <div className={`homepage-carousel-track homepage-carousel-fast ${shouldLoop ? "homepage-carousel-animate" : ""}`}>
-                {loopStudents.map((student, index) => (
+              <div className="homepage-carousel-track">
+                {students.map((student, index) => (
                   <ProfileCard
                     key={`${student.userId}-${index}`}
                     student={student}

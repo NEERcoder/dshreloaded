@@ -455,7 +455,7 @@ export default function OpportunityBrowser({
       )}
 
       {/* The section pages carry no generic toolbar: the filters that survive are
-          the wireframe's own chips and rail. What is left is the state readout —
+          the wireframe's own chips and rail. What is left is the state readout ·
           what is narrowing the feed, how many listings that leaves, and the one
           button that puts them back. It sits above the feed layout rather than
           inside the card column so a locked section page keeps it on screen. */}
@@ -486,7 +486,7 @@ export default function OpportunityBrowser({
               </p>
             ) : (
               <>
-                <p className="rail-subtitle mt-2">Selected — remove any one</p>
+                <p className="rail-subtitle mt-2">Selected, remove any one</p>
                 <ul className="mt-1 space-y-1.5">
                   {activeChips.map((activeChip) => (
                     <ChipRow

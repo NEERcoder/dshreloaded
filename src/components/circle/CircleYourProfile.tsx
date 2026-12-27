@@ -54,7 +54,6 @@ export default function CircleYourProfile({
     <div className="circle-col min-w-0">
       <div className="card bg-white p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-2">
-          <p className="eyebrow">Your profile</p>
           <Link
             href="/dashboard"
             className="btn-outline-blue inline-flex min-h-[32px] items-center gap-1.5 px-2.5 py-1 text-[11px]"
@@ -86,7 +85,7 @@ export default function CircleYourProfile({
           <div className="circle-stats">
             <div className="text-center">
               <p className="mark-figure">{mark.competitions}</p>
-              <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-ink-500">
+              <p className="mt-0.5 text-[12px] font-bold uppercase tracking-wider text-ink-500">
                 <span className="sr-only">{mark.competitions === 1 ? "competition" : "competitions"} </span>Entered
               </p>
             </div>
@@ -98,7 +97,7 @@ export default function CircleYourProfile({
             </div>
             <div className="text-center">
               <p className="mark-figure mark-figure--quiet">{connections}</p>
-              <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wider text-ink-500">
+              <p className="mt-0.5 text-[12px] font-bold uppercase tracking-wider text-ink-500">
                 {connections === 1 ? "connection" : "connections"}
               </p>
             </div>
@@ -139,7 +138,7 @@ export default function CircleYourProfile({
             <p className="line-clamp-3 text-[13px] leading-relaxed text-ink-700">{headline}</p>
           ) : (
             <p className="text-[13px] font-semibold text-ink-500">
-              No headline yet —{" "}
+              No headline yet ·{" "}
               <Link href="/dashboard" className="text-brand-blue hover:underline">
                 write one
               </Link>{" "}

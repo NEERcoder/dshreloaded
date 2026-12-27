@@ -428,14 +428,14 @@ export default function SignupPage() {
           </button>
         </form>
 
-        <p className="mt-3 text-center text-[11px] leading-snug text-ink-500">
-          By creating an account, you agree to our{" "}
+        <p className="mt-4 text-center text-base leading-normal text-balance text-ink-600">
+          By signing up, you agree to the{" "}
           <Link href="/terms" className={authLink}>
             Terms
           </Link>{" "}
           and{" "}
           <Link href="/privacy" className={authLink}>
-            Privacy Policy
+            Privacy&nbsp;Policy
           </Link>
           .
         </p>

@@ -194,12 +194,11 @@ export function EventManager({ onSaved }: { onSaved: (message: string) => void }
   if (state === "unavailable") {
     return (
       <div className="card border-dashed p-6 sm:p-8">
-        <p className="eyebrow">Events</p>
         <h2 className="mt-2 text-2xl font-extrabold text-ink-900">No events table on this project yet</h2>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-600">
           This panel is wired to <code className="font-mono text-[12px]">public.events</code>, the table{" "}
           <code className="font-mono text-[12px]">017_college_events.sql</code> proposes. That migration has
-          been written but <strong>not applied</strong>, so nothing can be saved here yet — and no listing has
+          been written but <strong>not applied</strong>, so nothing can be saved here yet, and no listing has
           been invented to make this screen look finished.
         </p>
         {failure && <p className="mt-2 text-xs text-ink-500">The database said: {failure}</p>}
@@ -230,7 +229,6 @@ export function EventManager({ onSaved }: { onSaved: (message: string) => void }
     <div>
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="eyebrow">Content management</p>
           <h2 className="mt-2 text-2xl font-extrabold text-ink-900">Events</h2>
           <p className="mt-1 text-sm text-ink-500">
             Drafts stay invisible to students; only a published row reaches /events.
@@ -389,7 +387,6 @@ export function CircleAdminSection() {
 
   return (
     <div className="card p-5 sm:p-6">
-      <p className="eyebrow">Community</p>
       <h2 className="mt-2 text-2xl font-extrabold text-ink-900">Circle</h2>
       <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-600">
         {count === null
@@ -399,10 +396,7 @@ export function CircleAdminSection() {
             : `${count} student ${count === 1 ? "profile is" : "profiles are"} publicly listed on /circle right now.`}
       </p>
       <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-600">
-        Writing is owner-only everywhere in this area: a student edits their own profile, their own MARK
-        records and their own connections. An admin may <em>read</em> profiles and records for moderation —
-        which is what the count above is — but connection rows are visible only to the two students in them,
-        and no admin row can change that.
+        Students manage their profiles, records and connections. Admins can read profiles and records for moderation. Only the two students in a connection can see it.
       </p>
       <ul className="mt-4 space-y-1.5 text-sm text-ink-600">
         <li className="flex items-center gap-2">
@@ -417,7 +411,7 @@ export function CircleAdminSection() {
         </li>
         <li className="flex items-center gap-2">
           <Icon name="lock" className="h-4 w-4 flex-none text-ink-400" />
-          Flagging a profile for review has no table yet — migration{" "}
+          Flagging a profile for review has no table yet · migration{" "}
           <code className="font-mono text-[11px]">021_profile_moderation.sql</code> proposes one, and it is
           not applied.
         </li>

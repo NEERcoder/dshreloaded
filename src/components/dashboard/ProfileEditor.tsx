@@ -123,7 +123,7 @@ export default function ProfileEditor({
         <div>
           <h2 id="dash-editor-title">{heading}</h2>
           {!profile ? (
-            <p>Your account is ready — just a few details left before you can use the hub.</p>
+            <p>Your account is ready. Add the remaining details before you can use the hub.</p>
           ) : (
             <p>Shown on your profile.</p>
           )}
@@ -155,7 +155,7 @@ export default function ProfileEditor({
         <p className="dash-editor-meter__hint">
           {progress.missing.length
             ? `${progress.filled} of ${progress.total} done · next: ${nextUp}${progress.missing.length > 2 ? ` +${progress.missing.length - 2}` : ""}`
-            : "All profile details complete — save to update your dashboard."}
+            : "All profile details complete. Save to update your dashboard."}
         </p>
       </div>
 
@@ -277,7 +277,7 @@ export default function ProfileEditor({
                 {countHeadlineWords(form.headline)}/60 words
               </span>
             }
-            hint="Required — a short introduction shown on your public profile, up to 60 words."
+            hint="Introduce yourself in up to 60 words. This appears on your public profile."
             error={headlineError}
           >
             <textarea
@@ -298,7 +298,7 @@ export default function ProfileEditor({
               placeholder="e.g. BSc Physics · ML enthusiast"
             />
             <span id="dash-headline-help" className="sr-only">
-              Required. A short introduction shown on your public profile — up to 60 words.
+              Required. A short introduction shown on your public profile, up to 60 words.
             </span>
           </Field>
 
@@ -309,7 +309,7 @@ export default function ProfileEditor({
             optional
             prefix
             done={form.instagramHandle.trim().length > 0}
-            hint="Username only — shown on your public profile."
+            hint="Username only, shown on your public profile."
           >
             <div className="relative">
               <span
@@ -339,7 +339,7 @@ export default function ProfileEditor({
             icon="phone"
             optional
             done={form.phone.trim().length > 0}
-            hint="Never public — only a team captain can see it."
+            hint="Never public. Only a team captain can see it."
           >
             <input
               id="dash-phone"

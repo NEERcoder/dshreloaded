@@ -31,7 +31,7 @@
 .trend__poster img { position: absolute; width: 100%; height: 100%; object-fit: contain; }
 .detail-art { position: relative; height: clamp(184px, 30vh, 280px); overflow: hidden; background: #112945; }
 .detail-art img { position: absolute; width: 100%; height: 100%; object-fit: contain; }
-.trend__poster .trend__bleed, .detail-art .trend__bleed { object-fit: cover; transform: scale(1.25); filter: blur(16px); }
+.trend__poster .trend__bleed, .detail-art .trend__bleed { object-fit: cover; transform: scale(1.25);  }
 .detail-art .trend__bleed { opacity: .48; }
 .detail-art__open {
   position: absolute;
@@ -108,13 +108,13 @@
 }
 .listing-benefit.is-prize, .reward-pill--cash {
   color: #723c00;
-  background: linear-gradient(110deg, #ffe38b, #fff5cd);
+  background: #ffe5b9;
   box-shadow: inset 0 0 0 1px #ecc151;
   font-size: 17px;
 }
 .listing-benefit.is-paid, .reward-pill--pay { color: #005f47; background: #d6f9e9; box-shadow: inset 0 0 0 1px #8bdec2; font-size: 15px; }
 .reward-pill--cash, .reward-pill--pay { font-size: 14px; font-weight: 800; padding: 5px 9px; }
-.listing-benefit small { display: block; font-weight: 800; font-size: 9px; text-transform: uppercase; letter-spacing: .08em; }
+.listing-benefit small { display: block; font-weight: 800; font-size: 12px; text-transform: uppercase; letter-spacing: .08em; }
 .listing-benefit strong { font-weight: 850; }
 .listing-benefit svg { width: 19px; height: 19px; }
 .listing-entry {
@@ -132,7 +132,7 @@
 .jv-btn--primary:not(.is-disabled), .listing-entry .btn-primary:not(:disabled),
 .connect-action:not(:disabled), .home-overview__connect:not(.is-requested):not(:disabled) {
   color: white;
-  background: linear-gradient(115deg, #135ce5, #064acf);
+  background: #1057cd;
   box-shadow: 0 3px 8px #145ae32b, inset 0 1px 1px #ffffff3b;
   border: 1px solid #1252ce;
   font-weight: 750;
@@ -147,7 +147,7 @@
 .jv-card__title, .jv-org-line__name { overflow-wrap: anywhere; }
 .jv-card--competition .jv-poster { width: 84px; flex-basis: 84px; height: 105px; }
 .jv-poster__image { object-fit: contain; }
-.jv-org-dot.org-mark, .org-mark.h-5 { font-size: 9px; }
+.jv-org-dot.org-mark, .org-mark.h-5 { font-size: 12px; }
 @media (max-width: 767px) {
   .jv-card { padding: 11px; gap: 8px; }
   .jv-card__identity { flex-basis: 135px; }
@@ -171,7 +171,7 @@
   justify-content: space-between;
   gap: 8px;
   overflow: hidden;
-  background: linear-gradient(110deg, #12358e, #1264ed 64%, #3642b5);
+  background: #0a2449;
   border-radius: 17px;
   padding: 14px 18px;
   color: white;
@@ -195,7 +195,7 @@
 }
 .circle-stats .mark-tier { min-width: 0; min-height: 44px; border-radius: 12px; padding: 4px; }
 .circle-stats .mark-figure { font-family: inherit; font-size: 19px; font-weight: 800; }
-.circle-stats p:last-child { font-size: 10px; letter-spacing: 0; }
+.circle-stats p:last-child { font-size: 12px; letter-spacing: 0; }
 .circle-panel summary { padding: 10px 12px; color: #ccddfc; font-size: 13px; font-weight: 700; cursor: pointer; }
 .circle-tools { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
 .circle-tools .jv-circle-toolbar { flex: 1; padding: 0; min-width: 0; background: none; box-shadow: none; }
@@ -290,7 +290,7 @@
   }
   .section-heading-row .section-tabs-heading, .jv-shell .section-heading-row .section-tabs-heading { font-size: 30px; }
   .home-overview { padding: 0 24px 1rem; }
-  .home-overview__browse-card { min-height: 90px; padding: 10px; }
+
   .jv-page, .circle-root .circle-panel, .circle-root .circle-results { padding-inline: 24px; }
 }
 @media (max-width: 767px) {
@@ -305,7 +305,7 @@
 }
 @media (max-width: 359px) {
   .home-overview__quick-actions svg, .home-overview__browse-description { display: none; }
-  .home-overview__browse-card { padding-inline: 6px; gap: 5px; }
+
   .home-overview__browse-title { font-size: 11px; }
 }
 
@@ -314,7 +314,7 @@
 .trend-card__link { display:flex; flex-direction:column; width:100%; }
 .trend-card .trend__poster { width:100%; border-radius:0; scroll-snap-align:none; }
 .trend-card__copy { padding:11px 12px 12px; flex:1; display:flex; flex-direction:column; }
-.trend-card__copy small { text-transform:uppercase; color:#1356c2; letter-spacing:.07em; font-size:10px; font-weight:800; }
+.trend-card__copy small { text-transform:uppercase; color:#1356c2; letter-spacing:.07em; font-size: 12px; font-weight:800; }
 .trend-card__copy h3 { margin:3px 0; font-size:15px; font-weight:780; letter-spacing:-.025em; line-height:1.27; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; }
 .trend-card__copy p { font-size:12px; font-weight:550; color:#536683; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .trend-card__bottom { margin-top:auto; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:5px; }
@@ -322,7 +322,7 @@
 .trend-card__bottom span { font-size:11px; font-weight:650; color:#415a78; display:flex; align-items:center; gap:4px; }
 .trend-card__bottom svg { width:13px; height:13px; }
 .trend-value { display:block; background:#eef3ff; color:#214579; border-radius:7px; padding:4px 7px; font-size:13px; line-height:1.35; overflow-wrap:anywhere; }
-.trend-value.is-cash { color:#703600; background:linear-gradient(105deg,#ffda62,#fff1b8); }
+.trend-value.is-cash { color:#703600; background:#ffe5b9; }
 .trend-value.is-pay { color:#006349; background:#d7f9ea; }
 .trend-card .jv-save.listing-bookmark { position:absolute; top:9px; right:9px; width:37px; height:37px; border-radius:50%; box-shadow:0 2px 10px #061d3d27; }
 .trend-card.is-result .trend-card__copy { padding-right:56px; }
@@ -344,7 +344,7 @@
   .trend-card__copy { padding:8px 9px 10px; }
   .trend-card__copy h3 { font-size:13px; }
   .trend-card__copy p,.trend-card__bottom span { font-size:11px; }
-  .trend-card__copy small { font-size:9px; }
+  .trend-card__copy small { font-size: 12px; }
   .trend-value { font-size:12px; }
   .trend-card__bottom:not(:empty) { padding-top:6px; }
   .trend-card .listing-bookmark { width:34px; height:34px; top:7px; right:7px; }
@@ -364,12 +364,12 @@
 .circle-person.folio-card { overflow:hidden; background:#fff; border:0; border-radius:16px; padding:0; box-shadow:0 5px 16px #02102429; }
 .folio-mini {
   display:flex; align-items:center; gap:11px; padding:13px 14px; color:white;
-  background:radial-gradient(ellipse at 95% 0%,#3478e8,transparent 45%),linear-gradient(117deg,#102b53,#0c4196);
+  background: #0d315e;
   position:relative; isolation:isolate; overflow:hidden;
 }
 .folio-mini::before {
   content:""; z-index:-1; position:absolute; width:260px; height:130px; right:-98px; top:-44px; border-radius:50%;
-  transform:rotate(-34deg); background:repeating-radial-gradient(ellipse, transparent 0 11px,#bad6ff35 12px 13px);
+  transform:rotate(-34deg); background: transparent;
 }
 .folio-mini > svg { width:18px; height:18px; flex:none; margin-left:auto; }
 .folio-mini .circle-person__avatar { outline:2px solid #ff9a4c; height:46px; width:46px; }

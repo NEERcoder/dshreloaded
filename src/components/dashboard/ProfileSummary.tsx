@@ -140,7 +140,7 @@ export default function ProfileSummary({
                 ? "Uploading…"
                 : profile.avatarUrl
                   ? "Live on CIRCLE. Square crops best."
-                  : "No photo — showing initials."}
+                  : "No photo, showing initials."}
             </p>
           </div>
         </div>
@@ -175,9 +175,9 @@ export default function ProfileSummary({
                 <Icon name="loader" className="h-3.5 w-3.5 animate-spin" /> Updating…
               </span>
             ) : profile.isPublic ? (
-              <span className="dash-visibility__on">Public — anyone with the link.</span>
+              <span className="dash-visibility__on">Public, anyone with the link.</span>
             ) : (
-              <span className="dash-visibility__off">Private — signed-in students only.</span>
+              <span className="dash-visibility__off">Private · signed-in students only.</span>
             )}
           </p>
         </div>

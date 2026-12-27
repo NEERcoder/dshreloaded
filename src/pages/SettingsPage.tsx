@@ -70,11 +70,10 @@ export default function SettingsPage() {
     <PageShell title="Settings | JAVLIN" description="Manage your JAVLIN account settings.">
       <section className="settings-panel container-px py-5 sm:py-8">
         <div className="mx-auto max-w-xl">
-          <p className="eyebrow">ACCOUNT</p>
           <h1 className="mt-2"><Icon name="settings"/>Settings</h1>
 
           {authLoading || loading ? (
-            <div className="card mt-8 p-6 text-sm font-semibold text-ink-500 animate-pulse">
+            <div className="card mt-8 p-6 text-sm font-semibold text-ink-500 ">
               Loading your settings…
             </div>
           ) : !user ? (

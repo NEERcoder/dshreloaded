@@ -97,7 +97,7 @@ export default function OpportunityCard({ item, progress }: { item: OpportunityR
             </Link>
 
             {/* What a student scans for. The description, eligibility and everything
-                else live on the detail view — a feed of prose cards is not skimmable,
+                else live on the detail view, a feed of prose cards is not skimmable,
                 and this mirrors the homepage's compact card. Values are the record's
                 own text, never a guess, and each token is read by its icon (the same
                 icon set the detail page already uses for these fields). */}

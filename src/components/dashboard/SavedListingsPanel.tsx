@@ -71,7 +71,7 @@ export default function SavedListingsPanel({ items, loading, error, now, onRetry
             if (item.missing) {
               return (
                 <div key={item.id} className="dash-row">
-                  <span className="dash-mono dash-mono--c" aria-hidden="true">—</span>
+                  <span className="dash-mono dash-mono--c" aria-hidden="true">·</span>
                   <div className="dash-row__main">
                     <b>No longer available</b>
                     <span>This listing was removed by its organiser.</span>

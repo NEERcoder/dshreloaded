@@ -1011,7 +1011,7 @@ function Results({ p, back }: { p: Paper; back: () => void }) {
               <span>
                 {x.appealed ? "Appeal · " : ""}
                 {x.incidents ? "⚑ " + x.incidents + " · " : ""}
-                {x.score ?? "—"} {x.decision?.replace("_", " ")} →
+                {x.score ?? "N/A"} {x.decision?.replace("_", " ")} →
               </span>
             </button>
           ))}

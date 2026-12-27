@@ -149,7 +149,7 @@ export const answerText = (q: Question, v: string) =>
         .split(",")
         .map((i) => q.options[Number(i)])
         .join(", ")
-    : v || "—";
+    : v || "N/A";
 export function choose(q: Question, value: string, i: string) {
   if (q.type !== "multi") return i;
   const ids = new Set((value || "").split(",").filter(Boolean));

@@ -1,7 +1,7 @@
 .auth-screen {
   display: grid; place-items: center; padding: clamp(24px, 7vh, 78px) 14px;
   min-height: calc(100svh - 80px);
-  background: radial-gradient(ellipse at 50% 35%, #dce8ff 0%, #f6f9ff 50%, transparent 78%);
+  background: #f3f6fb;
 }
 .auth-panel {
   width: min(100%,402px); min-width: 0; overflow: hidden;
@@ -10,7 +10,7 @@
 }
 .auth-panel > header {
   position: relative; isolation: isolate; overflow: hidden; display: flex; align-items: center; gap: 12px;
-  padding: 21px 24px; background: linear-gradient(120deg,#071b34,#113778);
+  padding: 21px 24px; background: #0a2449;
 }
 .auth-panel > header::before, .auth-panel > header::after {
   content: ""; position: absolute; z-index: -1; border: 1px solid #8ab9ff4d;

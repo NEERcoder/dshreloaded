@@ -140,14 +140,14 @@ export function StudentCardSkeleton() {
   return (
     <div className="card p-4 sm:p-5">
       <div className="flex items-center gap-3">
-        <div className="h-11 w-11 shrink-0 animate-pulse rounded-full bg-surface-soft" />
+        <div className="h-11 w-11 shrink-0 rounded-full bg-surface-soft" />
         <div className="min-w-0 flex-1 space-y-2">
-          <div className="h-3.5 w-2/3 animate-pulse rounded bg-surface-soft" />
-          <div className="h-3 w-1/2 animate-pulse rounded bg-surface-soft" />
+          <div className="h-3.5 w-2/3 rounded bg-surface-soft" />
+          <div className="h-3 w-1/2 rounded bg-surface-soft" />
         </div>
       </div>
-      <div className="mt-4 h-3 w-3/4 animate-pulse rounded bg-surface-soft" />
-      <div className="mt-2 h-3 w-1/3 animate-pulse rounded bg-surface-soft" />
+      <div className="mt-4 h-3 w-3/4 rounded bg-surface-soft" />
+      <div className="mt-2 h-3 w-1/3 rounded bg-surface-soft" />
     </div>
   );
 }

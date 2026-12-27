@@ -100,7 +100,7 @@ export default function CircleDirectorySearch({
         <Icon name="filter" className="h-3.5 w-3.5" />
         Filters
         {selectCount > 0 && (
-          <span className="inline-flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-brand-blue px-1 text-[10px] font-black text-white">
+          <span className="inline-flex h-4 min-w-[1rem] items-center justify-center rounded-full bg-brand-blue px-1 text-[12px] font-black text-white">
             {selectCount}
           </span>
         )}

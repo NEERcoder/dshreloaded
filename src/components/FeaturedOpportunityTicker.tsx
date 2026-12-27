@@ -27,7 +27,6 @@ function ListingCard({ item, saved, toggle, compact = false, onBroken }: {
       <Link className="trend-card__link" href={item.href} aria-label={`${item.title} by ${item.organization}`}>
         {!compact && item.image && (
           <div className="trend__poster">
-            <img className="trend__bleed" src={item.image} alt="" aria-hidden="true" loading="lazy" />
             <img src={item.image} alt={`${item.title} poster`} decoding="async" loading="lazy"
               onError={() => onBroken?.(item.href)} />
           </div>
@@ -57,7 +56,6 @@ function PosterStrip({ items, loading, expanded, overflow, onOverflow, onBroken,
   onBroken: (href: string) => void;
 }) {
   const track = useRef<HTMLDivElement>(null);
-  const lastInteraction = useRef(0);
 
   function step(direction: number) {
     const row = track.current;
@@ -68,7 +66,6 @@ function PosterStrip({ items, loading, expanded, overflow, onOverflow, onBroken,
     if (direction > 0 && row.scrollLeft >= end - 2) left = 0;
     if (direction < 0 && row.scrollLeft <= 2) left = end;
     row.scrollTo({ left, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-    lastInteraction.current = Date.now();
   }
 
   useEffect(() => {
@@ -76,18 +73,13 @@ function PosterStrip({ items, loading, expanded, overflow, onOverflow, onBroken,
     if (!row || expanded || loading) return;
     const resize = new ResizeObserver(() => onOverflow(row.scrollWidth > row.clientWidth + 2));
     resize.observe(row);
-    const timer = window.setInterval(() => {
-      if (document.hidden || matchMedia("(prefers-reduced-motion: reduce)").matches ||
-          row.parentElement?.matches(":hover, :focus-within") || Date.now() - lastInteraction.current < 4000) return;
-      if (row.scrollWidth > row.clientWidth + 2) step(1);
-    }, 5000);
-    return () => { resize.disconnect(); window.clearInterval(timer); };
+    return () => resize.disconnect();
   }, [items.length, expanded, loading, onOverflow]);
 
   return (
     <div className="trend" data-swipe-ignore>
       <div ref={track} className={`trend__row no-scrollbar${expanded ? " is-expanded" : ""}`}
-        aria-busy={loading} onScroll={() => { lastInteraction.current = Date.now(); }}>
+        aria-busy={loading}>
         {loading ? Array.from({ length: 5 }, (_, i) =>
           <div key={i} className="trend__poster skeleton-shimmer" aria-hidden="true" />
         ) : items.map((item) => (
@@ -164,8 +156,7 @@ export default function FeaturedOpportunityTicker({ searchTerm = "" }: { searchT
   return (
     <section className="on-navy tone-dark" aria-label={searching ? "Search results" : "Trending opportunities"}>
       <div className="mb-2 flex items-center justify-between gap-2">
-        <h2 className="eyebrow flex items-center gap-2">
-          <span className="live-dot" aria-hidden="true" />
+        <h2 className="trend-heading">
           {searching ? "Search results" : "Trending now"}
         </h2>
         {!searching && !loading && (overflow || expanded) && (

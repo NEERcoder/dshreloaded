@@ -256,7 +256,7 @@ export default function TeamPage({ teamId }: { teamId: string }) {
   if (authLoading || (!user && !authLoading)) {
     return (
       <PageShell title="Team | JAVLIN" backgroundPreset="explore">
-        <div className="container-px py-10 text-center text-sm font-semibold text-ink-500 animate-pulse">
+        <div className="container-px py-10 text-center text-sm font-semibold text-ink-500 ">
           Loading…
         </div>
       </PageShell>
@@ -266,7 +266,7 @@ export default function TeamPage({ teamId }: { teamId: string }) {
   if (loading) {
     return (
       <PageShell title="Team | JAVLIN" backgroundPreset="explore">
-        <div className="container-px py-10 text-center text-sm font-semibold text-ink-500 animate-pulse">
+        <div className="container-px py-10 text-center text-sm font-semibold text-ink-500 ">
           Loading team…
         </div>
       </PageShell>
@@ -375,7 +375,7 @@ export default function TeamPage({ teamId }: { teamId: string }) {
                   Pending Join Requests {requests.length > 0 ? `(${requests.length})` : ""}
                 </h2>
                 {requestsLoading ? (
-                  <p className="mt-3 text-sm text-ink-500 animate-pulse">Loading requests…</p>
+                  <p className="mt-3 text-sm text-ink-500 ">Loading requests…</p>
                 ) : requestsError ? (
                   <div className="mt-3 rounded-xl border border-brand-red/20 bg-brand-red-soft px-3 py-3">
                     <p className="text-sm font-semibold text-brand-red-ink">
@@ -422,7 +422,7 @@ export default function TeamPage({ teamId }: { teamId: string }) {
                 {myRequestStatus === "pending" ? (
                   <div className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-brand-blue-soft px-3 py-2 text-sm font-semibold text-brand-blue">
                     <Icon name="clock" className="h-4 w-4 shrink-0" />
-                    Request sent — waiting for captain approval.
+                    Request sent. Waiting for captain approval.
                   </div>
                 ) : myRequestStatus === "rejected" ? (
                   <div className="mt-3 space-y-3">
@@ -615,7 +615,7 @@ function JoinRequestRow({
           </span>
         ) : (
           <>
-            <button disabled={full} onClick={onApprove} className="disabled:bg-slate-100 disabled:text-slate-600 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 text-white hover:bg-emerald-700 transition-colors">
+            <button disabled={full} onClick={onApprove} className="disabled:bg-slate-100 disabled:text-ink-700 px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-700 text-white hover:bg-emerald-800 transition-colors">
               {full ? "Team full" : "Approve"}
             </button>
             <button onClick={onReject} className="px-3 py-1.5 rounded-lg text-xs font-bold bg-surface-soft text-brand-red-ink hover:bg-brand-red-soft transition-colors">
@@ -633,7 +633,7 @@ function ConfirmDialog({ title, description, confirmLabel, onConfirm, onCancel }
 }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
-      <div className="absolute inset-0 bg-ink-900/40 backdrop-blur-sm" onClick={onCancel} />
+      <div className="absolute inset-0 bg-ink-900/40" onClick={onCancel} />
       <div className="relative z-10 w-full max-w-sm rounded-2xl bg-white p-6 shadow-lift animate-fade-up">
         <h3 className="text-lg font-extrabold text-ink-900">{title}</h3>
         <p className="mt-2 text-sm text-ink-600">{description}</p>

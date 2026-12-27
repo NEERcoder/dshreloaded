@@ -48,7 +48,6 @@ export default function DuCampusNetwork() {
       <div className="container-px relative z-10">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
           <div>
-            <span className="eyebrow">Interactive Campus Network</span>
             <h2 className="mt-2 text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-ink-900">
               The Campus Constellation.
             </h2>
@@ -77,7 +76,7 @@ export default function DuCampusNetwork() {
         </div>
 
         {/* Abstract Network Graph */}
-        <div className="mt-10 relative min-h-[420px] sm:min-h-[500px] rounded-3xl border border-surface-border bg-white/70 backdrop-blur-md shadow-card overflow-hidden p-6 sm:p-10 flex items-center justify-center">
+        <div className="mt-10 relative min-h-[420px] sm:min-h-[500px] rounded-3xl border border-surface-border bg-white shadow-card overflow-hidden p-6 sm:p-10 flex items-center justify-center">
           {/* Subtle constellation lines */}
           <svg className="absolute inset-0 h-full w-full pointer-events-none opacity-25" aria-hidden="true">
             <line x1="28%" y1="24%" x2="38%" y2="18%" stroke="#1769FF" strokeWidth="1.5" strokeDasharray="3 3" />
@@ -109,7 +108,7 @@ export default function DuCampusNetwork() {
                 <div
                   key={college.slug}
                   className={`absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer z-10 transition-all duration-300 ${
-                    hoveredCollege && !isHovered ? "opacity-35 scale-90" : "opacity-100"
+                    hoveredCollege && !isHovered ? "opacity-60" : "opacity-100"
                   }`}
                   style={{ left: `${college.x}%`, top: `${college.y}%` }}
                   onMouseEnter={() => setHoveredCollege(college)}
@@ -124,7 +123,7 @@ export default function DuCampusNetwork() {
                     <div className="relative">
                       <div
                         className={`h-4 w-4 sm:h-5 sm:w-5 rounded-full border-2 border-white shadow-soft transition-all duration-300 ${
-                          isHovered ? "scale-150 ring-4 ring-brand-blue/30" : "group-hover:scale-125"
+                          isHovered ? "ring-2 ring-brand-blue" : ""
                         }`}
                         style={{ backgroundColor: nodeColor }}
                       />
@@ -136,7 +135,7 @@ export default function DuCampusNetwork() {
                       className={`text-[11px] sm:text-xs font-bold transition-all truncate max-w-[110px] sm:max-w-[140px] px-2 py-0.5 rounded-md ${
                         isHovered
                           ? `${nodeBg} shadow-card ring-1 ring-black/5 scale-105`
-                          : "text-ink-700 bg-white/90 group-hover:text-brand-blue border border-surface-border/60"
+                          : "text-ink-700 bg-white group-hover:text-brand-blue border border-surface-border/60"
                       }`}
                     >
                       {college.name}
@@ -149,7 +148,7 @@ export default function DuCampusNetwork() {
             {/* Hover Card Detail Overlay */}
             {hoveredCollege && (
               <div
-                className="absolute z-30 pointer-events-none animate-fade-in bottom-4 left-4 right-4 sm:right-auto sm:max-w-xs card p-4 bg-white/95 backdrop-blur-md shadow-lift border border-surface-border"
+                className="absolute z-30 pointer-events-none animate-fade-in bottom-4 left-4 right-4 sm:right-auto sm:max-w-xs card p-4 bg-white shadow-lift border border-surface-border"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="rounded-full bg-brand-blue-soft px-2.5 py-0.5 text-[11px] font-bold text-brand-blue uppercase tracking-wider">
