@@ -612,9 +612,10 @@
   gap: 0.55rem;
   min-height: 38px;
   padding: 0 0.65rem;
-  border-radius: 10px;
-  border: 1px solid var(--jv-line);
-  background: #fff;
+  border-radius: 0;
+  border: 0;
+  border-bottom: 1px solid var(--jv-line);
+  background: transparent;
   color: var(--jv-ink);
   font-size: 0.86rem;
   font-weight: 600;

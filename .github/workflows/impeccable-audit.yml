@@ -30,7 +30,7 @@ jobs:
           for page in / /colleges /college-reviews /login /signup /events /pulse /circle /opportunities/competitions /crew /privacy /terms /explore /explore/acharya-narendra-dev-college /opportunities/internships /join; do
             echo "SCREEN $page"
             npx --yes impeccable@4.13.21 detect --json "http://127.0.0.1:4173$page" > "$RUNNER_TEMP/check" || test $? -eq 2
-            node -e 'let x=JSON.parse(require("fs").readFileSync(process.env.RUNNER_TEMP+"/check","utf8"));let seen=0;function visit(v){if(!v||typeof v!=="object")return;if((v.rule||v.ruleId||v.id)&&v.message){if(seen++<15)console.log("ISSUE",JSON.stringify(v,(k,x)=>typeof x==="string"?x.slice(0,100):x).slice(0,670));return}Object.values(v).forEach(visit)};visit(x);console.log("RESULT",seen,JSON.stringify(x).slice(0,200))'
+            node -e 'let x=JSON.parse(require("fs").readFileSync(process.env.RUNNER_TEMP+"/check","utf8"));for(let v of x.slice(0,16))console.log("ISSUE",JSON.stringify(v,(k,x)=>k==="description"||k==="fix"?undefined:x).slice(0,900)); console.log("RESULT",x.length)'
           done
       - name: Check the deployed homepage
         if: always()

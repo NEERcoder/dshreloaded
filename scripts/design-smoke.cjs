@@ -29,6 +29,10 @@ const {chromium} = require(process.env.RUNNER_TEMP + '/node_modules/playwright-c
      }
      return {contrast:[...lows].slice(0,8),width:document.documentElement.scrollWidth,heading:document.querySelector("h1,h2")?.textContent?.slice(0,45),small,topics:document.querySelectorAll('.topic-links a').length}
    });
+   if ((width===390 && ["/","/colleges","/opportunities/competitions"].includes(route)) || (width===1280 && route==="/")){
+     const shot=(await page.screenshot({type:"jpeg",quality:65})).toString("base64");
+     for(let i=0; i<shot.length;i+=6000) console.log("LAYOUT",width,route,shot.slice(i,i+6000));
+   }
    console.log("SIZE",width,route,JSON.stringify(data));
  }
  console.log("BROWSER_ERRORS",width,JSON.stringify(errors));await page.close();

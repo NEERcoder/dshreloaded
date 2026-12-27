@@ -25,7 +25,7 @@ function JoinIntro({ openRoleCount }: { openRoleCount: number | null }) {
           <h1 className="page-title font-display mt-3">
             Join the JAVLIN team
           </h1>
-          <p className="mt-4 text-[15px] sm:text-lg leading-relaxed text-ink-600 font-medium">
+          <p className="mx-auto mt-4 max-w-[60ch] text-base sm:text-lg text-pretty leading-relaxed text-ink-600 font-medium">
             Represent your college, share campus news or help students find internships and competitions.
           </p>
         </div>
@@ -40,7 +40,7 @@ function JoinIntro({ openRoleCount }: { openRoleCount: number | null }) {
                   Report on your campus
                 </h2>
                 <p className="mt-3 text-base leading-relaxed text-ink-600">
-                  Report on society events, research projects and student life at your college.
+                  Cover society events, research and student life.
                 </p>
               </div>
               <div className="mt-8 pt-6 border-t border-surface-border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">

@@ -41,7 +41,7 @@
 .reviews-heading p:last-child {font-size:11px;letter-spacing:.06em}
 .reviews-directory {padding-bottom:30px}
 .reviews-directory h2 {font-size:19px}
-.reviews-directory>.card:first-child {background:linear-gradient(120deg,#091f42,#10418a);padding:14px;border:0;border-radius:16px}
+.reviews-directory>.card:first-child {background:#0d2e5c;padding:14px;border:0;border-radius:16px}
 .review-controls {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
 .review-controls input.field-input {margin:0;min-width:0;background:#fff;font-size:15px;border-radius:11px;color:#0a2245}
 .review-controls>input,.review-controls>button {height:46px}
@@ -253,5 +253,8 @@ body {
 #root .directory .dir-copy p {font-size:1rem; line-height:1.4;}
 #root .directory .dir-copy p svg {width:14px;height:14px}
 #root .dir-mentor .dir-person p {font-size:1rem}
-#root .jv-shell .jv-filters :is(.jv-search,.jv-filter-group) { box-shadow:none; background:none; border-radius:0; }
-#root .jv-card :is(.jv-panel,.jv-card__inset) {border:0; padding-inline:0; background:none;box-shadow:none;}
+
+#root .jv-rail .jv-rail-search {background:transparent; border-width:0 0 1px; border-radius:0; box-shadow:none}
+#root .jv-rail .jv-option {border-inline:0; border-top:0; box-shadow:none; border-radius:0;}
+#root .jv-rail .jv-option[aria-pressed=true] {background:#e4efff;color:#093e90;}
+#root main p {text-wrap:pretty;}

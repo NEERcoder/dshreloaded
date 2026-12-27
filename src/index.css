@@ -2944,6 +2944,7 @@ table td {
 }
 
 .section-tab.is-active {
+  background: white;
   color: #071a33;
 }
 
@@ -3417,6 +3418,7 @@ table td {
   background: rgba(23, 105, 255, 0.16);
 }
 .navy-canvas .section-tab.is-active {
+  background: white;
   color: #071a33;
 }
 .homepage-canvas .section-tabs-bar {
