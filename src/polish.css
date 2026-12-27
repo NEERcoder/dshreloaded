@@ -157,6 +157,7 @@ body {
 #root :is(.dir-search,.auth-body,.field-group,.home-overview__search,.review-controls) input::placeholder {
   color:#42536a;
 }
+#root .section-search input::placeholder { color: #d2deef; }
 #root .trend-heading { font-size: 1.5rem; line-height:1.15; color:white; }
 #root .home-overview__section-heading h2 { font-size: 1.35rem; }
 #root .home-overview__section-heading > a { font-size: .875rem; }
