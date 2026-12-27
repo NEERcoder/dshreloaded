@@ -1,0 +1,30 @@
+name: JAVLIN design audit
+on:
+  push:
+    branches: [design/impeccable-audit]
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Impeccable for Codex in this project
+        run: npx --yes impeccable@4.13.21 install --scope=project --providers=codex -y
+      - name: Detect source issues
+        if: always()
+        run: |
+          npx --yes impeccable@4.13.21 detect . || test $? -eq 2
+      - name: Detect production issues
+        if: always()
+        run: |
+          npx --yes impeccable@4.13.21 detect https://javlin.space || test $? -eq 2
+      - name: Check the app
+        if: always()
+        run: |
+          npm ci
+          npm run build
+          npm run test:ux
