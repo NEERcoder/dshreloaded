@@ -107,6 +107,8 @@ The mobile screenshot review caught a dark placeholder introduced by the shared 
 
 The [first production check](https://github.com/NEERcoder/dshreloaded/actions/runs/52086824126) flagged the introductory text on `/college-reviews` during loading. At [src/polish.css lines 42 and 72](https://github.com/NEERcoder/dshreloaded/blob/2b97b94fa34da48740100342f42437422d0a64f9/src/polish.css#L42) the last paragraph took the count style even when the count was still loading. This introduced 0.06em letter spacing on desktop and hid the description on phones. A sibling selector now limits the compact treatment to the count and keeps the introduction visible.
 
+The [repeat production scan](https://github.com/NEERcoder/dshreloaded/actions/runs/52087526884) saw the loaded posters and flagged two cards touching the start of the Trending scroller. [src/discovery.css lines 3–13](https://github.com/NEERcoder/dshreloaded/blob/2b97b94fa34da48740100342f42437422d0a64f9/src/discovery.css#L3) now give the first and last cards the same clearance as the gap between cards, with matching scroll padding for snapping. The row extends into the existing page gutter to preserve poster widths and arrow alignment.
+
 ## Verification before publication
 
 [Final branch checks](https://github.com/NEERcoder/dshreloaded/actions/runs/52086302422) covered the production build, 50 UX tests and 59 security checks. The source scan and the 16 local rendered scans returned no findings or advisories.

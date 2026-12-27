@@ -3,6 +3,10 @@
 .trend__row {
   --per-row: 2;
   --gap: 10px;
+  /* Allow room at each end without changing the poster widths or arrow positions. */
+  margin-inline: calc(-1 * var(--gap));
+  padding-inline: var(--gap);
+  scroll-padding-inline: var(--gap);
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: calc((100% + var(--gap)) / var(--per-row) - var(--gap));
