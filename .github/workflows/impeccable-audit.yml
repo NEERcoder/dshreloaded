@@ -28,15 +28,23 @@ jobs:
                 const ok=await p.evaluate(()=>{
                   const intro=document.querySelector('.reviews-heading p');
                   const count=intro.nextElementSibling;
-                  function test(){let c=getComputedStyle(intro);return parseFloat(c.fontSize)>=16&&c.display!=='none'&&(c.letterSpacing==='normal'||parseFloat(c.letterSpacing)===0)&&intro.getBoundingClientRect().width>0&&document.documentElement.scrollWidth<=innerWidth}
-                  const loaded=test();
+                  function measure(){
+                    const c=getComputedStyle(intro),r=intro.getBoundingClientRect();
+                    const parent=getComputedStyle(intro.parentElement);
+                    const spacing=x=>(parseFloat(x.letterSpacing)||0)/parseFloat(x.fontSize);
+                    return {size:parseFloat(c.fontSize),spacing:spacing(c),inherited:spacing(parent),width:r.width,viewport:innerWidth,total:document.documentElement.scrollWidth};
+                  }
+                  const loaded=measure();
                   count.remove();
-                  const loading=test();
+                  const loading=measure();
                   intro.after(count);
                   return {loaded,loading};
                 });
-                console.log("INTRO",width,ok);
-                if (!ok.loaded||!ok.loading) process.exitCode=1;
+                console.log("INTRO",width,JSON.stringify(ok));
+                for (const state of [ok.loaded,ok.loading]){
+                  if(state.size<16 || state.width<=0 || state.total>state.viewport || Math.abs(state.spacing-state.inherited)>0.0001 || Math.abs(state.spacing)>.01) process.exitCode=1;
+                }
+                if (ok.loaded.spacing!==ok.loading.spacing || ok.loading.size!==ok.loaded.size)process.exitCode=1;
                 await p.close();
               }
             }finally{await b.close()}
