@@ -13,10 +13,40 @@ jobs:
         with:
           ref: main
           persist-credentials: false
+      - name: Verify review introductions before and after the count appears
+        run: |
+          npm install --prefix "$RUNNER_TEMP" --no-audit --no-fund playwright-core@1.56.1
+          node <<'CHECK'
+          const {chromium}=require(process.env.RUNNER_TEMP+'/node_modules/playwright-core');
+          (async()=>{
+            const b=await chromium.launch({channel:'chrome',headless:true});
+            try {
+              for(const width of [320,390,1280]){
+                const p=await b.newPage({viewport:{width,height:850}});
+                await p.goto('https://javlin.space/college-reviews',{waitUntil:'domcontentloaded'});
+                await p.waitForSelector('.reviews-heading p + p',{state:'attached',timeout:22000});
+                const ok=await p.evaluate(()=>{
+                  const intro=document.querySelector('.reviews-heading p');
+                  const count=intro.nextElementSibling;
+                  function test(){let c=getComputedStyle(intro);return parseFloat(c.fontSize)>=16&&c.display!=='none'&&(c.letterSpacing==='normal'||parseFloat(c.letterSpacing)===0)&&intro.getBoundingClientRect().width>0&&document.documentElement.scrollWidth<=innerWidth}
+                  const loaded=test();
+                  count.remove();
+                  const loading=test();
+                  intro.after(count);
+                  return {loaded,loading};
+                });
+                console.log("INTRO",width,ok);
+                if (!ok.loaded||!ok.loading) process.exitCode=1;
+                await p.close();
+              }
+            }finally{await b.close()}
+          })().catch(e=>{console.error(e.message);process.exitCode=1})
+          CHECK
       - name: Scan shipped project and live application
+        if: always()
         run: |
           git rev-parse HEAD
-          test "$(git rev-parse HEAD)" = 610747715f6fb3c4442d0da17021108a5b5abf4b
+          test "$(git rev-parse HEAD)" = 57778d846a10aac0233f4289be4388cbfe057072
           npx --yes impeccable@4.13.21 detect . || test $? -eq 2
           npx --yes impeccable@4.13.21 detect https://javlin.space || test $? -eq 2
           for page in / /colleges /college-reviews /opportunities/competitions /opportunities/internships /signup /circle /pulse /events /login /explore; do
