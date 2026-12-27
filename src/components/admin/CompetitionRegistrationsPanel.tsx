@@ -171,7 +171,7 @@ export default function CompetitionRegistrationsPanel({ competitions, onSaved }:
           >
             {competitions.map((item) => (
               <option key={item.id} value={item.id}>
-                {item.title} — {item.organization}
+                {item.title} · {item.organization}
               </option>
             ))}
           </select>
@@ -293,10 +293,10 @@ export default function CompetitionRegistrationsPanel({ competitions, onSaved }:
                       <td className="py-3 pr-3 text-ink-600">
                         {record.contestantEmail && <p className="break-all">{record.contestantEmail}</p>}
                         {record.contestantPhone && <p>{record.contestantPhone}</p>}
-                        {!record.contestantEmail && !record.contestantPhone && <span className="text-ink-500">—</span>}
+                        {!record.contestantEmail && !record.contestantPhone && <span className="text-ink-500">·</span>}
                       </td>
                       <td className="py-3 pr-3 capitalize text-ink-600">{record.registrationType}</td>
-                      <td className="py-3 pr-3 text-ink-600">{record.teamName || "—"}</td>
+                      <td className="py-3 pr-3 text-ink-600">{record.teamName || "N/A"}</td>
                       <td className="py-3 pr-3 text-ink-600">
                         {record.roster.length > 0 ? (
                           <ol className="space-y-0.5">
@@ -308,7 +308,7 @@ export default function CompetitionRegistrationsPanel({ competitions, onSaved }:
                             ))}
                           </ol>
                         ) : (
-                          "—"
+                          "N/A"
                         )}
                       </td>
                       <td className="py-3 pr-3">
@@ -318,7 +318,7 @@ export default function CompetitionRegistrationsPanel({ competitions, onSaved }:
                           <span className="jv-status" data-progress={record.status}>{progressLabel[record.status]}</span>
                         )}
                       </td>
-                      <td className="py-3 text-xs text-ink-500">{record.status === "incomplete" ? "—" : new Date(record.registeredAt).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})}</td>
+                      <td className="py-3 text-xs text-ink-500">{record.status === "incomplete" ? "N/A" : new Date(record.registeredAt).toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})}</td>
                     </tr>
                   ))}
                 </tbody>

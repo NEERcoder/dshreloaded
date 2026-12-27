@@ -366,7 +366,7 @@ export default function ProfileRecordManager() {
             </p>
           </div>
           <p className="mt-1 text-sm leading-relaxed text-ink-500">
-            What you've done outside JAVLIN — internships, projects, certifications, awards. Public records
+            What you've done outside JAVLIN · internships, projects, certifications, awards. Public records
             show on your CIRCLE profile once you've made that profile public.
           </p>
 
@@ -472,7 +472,7 @@ export default function ProfileRecordManager() {
                     value={recordForm.description}
                     onChange={(e) => setRecordForm({ ...recordForm, description: e.target.value })}
                     className="field-input resize-y disabled:opacity-60 disabled:cursor-not-allowed"
-                    placeholder="One or two lines — scope, your role, the outcome."
+                    placeholder="One or two lines · scope, your role, the outcome."
                   />
                 </div>
 
@@ -536,7 +536,7 @@ export default function ProfileRecordManager() {
               <div className="rounded-2xl border border-dashed border-surface-border bg-surface-soft/60 p-6 text-center">
                 <p className="text-sm font-bold text-ink-700">{EMPTY_RECORD_COPY}</p>
                 <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-ink-500">
-                  Record an internship, a project, a certification — you choose whether each one is public.
+                  Record an internship, a project, a certification. You choose whether each one is public.
                 </p>
                 {!formOpen && (
                   <button

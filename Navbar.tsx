@@ -77,8 +77,8 @@ export default function Navbar() {
       <header
         className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
           scrolled
-            ? "bg-white/95 backdrop-blur-md border-b border-surface-border shadow-soft py-0"
-            : "bg-white/75 backdrop-blur-sm border-b border-transparent py-1 sm:py-2"
+            ? "bg-white border-b border-surface-border shadow-soft py-0"
+            : "bg-white/75 border-b border-transparent py-1 sm:py-2"
         }`}
       >
         <nav
@@ -106,7 +106,7 @@ export default function Navbar() {
                 src="/brand/javlin-logo.png"
                 alt="JAVLIN"
                 className={`h-10 sm:h-12 w-auto max-w-[11rem] object-contain transition-transform duration-300 ${
-                  eggActive ? "scale-110 -rotate-2" : "group-hover:scale-[1.02]"
+                  eggActive ? "scale-110 -rotate-2" : ""
                 }`}
                 width={506}
                 height={229}
@@ -116,7 +116,7 @@ export default function Navbar() {
             {/* Hidden playful easter egg toast */}
             {eggActive && (
               <div className="absolute left-0 -bottom-10 z-50 animate-fade-up pointer-events-none whitespace-nowrap rounded-full bg-brand-blue text-white px-3 py-1 text-[11px] font-extrabold shadow-lift border border-white/20 flex items-center gap-1.5">
-                <span className="animate-bounce">🐘</span>
+                <span className="">🐘</span>
                 <span>JAVLIN · Built for the grind</span>
               </div>
             )}
@@ -125,7 +125,7 @@ export default function Navbar() {
           {/* Nav Links with Animated Gliding Active Indicator */}
           <div
             ref={navContainerRef}
-            className="relative hidden lg:flex items-center gap-1.5 p-1 rounded-2xl bg-surface-soft/80 border border-surface-border/60 backdrop-blur-sm"
+            className="relative hidden lg:flex items-center gap-1.5 p-1 rounded-2xl bg-surface-soft/80 border border-surface-border/60"
           >
             {/* Smooth Gliding Active Indicator Pill */}
             {indicatorStyle && (
@@ -167,12 +167,12 @@ export default function Navbar() {
                 href="/admin"
                 className={`px-3.5 py-2 text-xs font-black uppercase tracking-wider rounded-xl transition-all duration-200 inline-flex items-center gap-1.5 shadow-sm ${
                   path === "/admin"
-                    ? "bg-brand-red text-white"
+                    ? "bg-brand-red-ink text-white"
                     : "text-brand-red bg-brand-red-soft hover:bg-brand-red hover:text-white"
                 }`}
                 title="Admin Dashboard"
               >
-                <span className="h-1.5 w-1.5 rounded-full bg-current animate-pulse" />
+                <span className="h-1.5 w-1.5 rounded-full bg-current " />
                 Admin
               </Link>
             )}
@@ -192,7 +192,7 @@ export default function Navbar() {
                     </Link>
                     <button
                       onClick={handleSignOut}
-                      className="px-3 py-2 text-xs font-extrabold uppercase tracking-wider rounded-xl text-ink-600 hover:text-brand-red transition-colors duration-200"
+                      className="px-3 py-2 text-xs font-extrabold uppercase tracking-wider rounded-xl text-ink-600 hover:text-brand-red-ink transition-colors duration-200"
                     >
                       Logout
                     </button>

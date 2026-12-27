@@ -131,7 +131,7 @@ export default function ResetPasswordPage() {
         <div className="mx-auto max-w-md animate-fade-up">
           {mode === "verifying" && (
             <div className="card p-8 text-center">
-              <p className="text-sm font-semibold text-ink-500 animate-pulse">Verifying your reset link…</p>
+              <p className="text-sm font-semibold text-ink-500 ">Verifying your reset link…</p>
             </div>
           )}
 
@@ -158,7 +158,6 @@ export default function ResetPasswordPage() {
 
           {mode === "request" && (
             <>
-              <p className="eyebrow">RESET PASSWORD</p>
               <h1 className="page-title mt-3">
                 Forgot your password?
               </h1>
@@ -211,7 +210,6 @@ export default function ResetPasswordPage() {
 
           {mode === "update" && (
             <>
-              <p className="eyebrow">RESET PASSWORD</p>
               <h1 className="page-title mt-3">
                 Set a new password.
               </h1>

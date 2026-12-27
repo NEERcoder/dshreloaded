@@ -25,19 +25,19 @@
 .entry-team svg:last-child {margin-left:auto}
 .entry-withdraw {justify-self:start;min-height:32px}
 .entry-withdraw:hover {color:#ae2539}
-.opp-page .entry-form {border-top:3px solid #2368da;overflow-wrap:anywhere}
+.opp-page .entry-form {overflow-wrap:anywhere}
 .opp-page .entry-form:has([data-progress=incomplete]) {border-top-color:#cf324d}
 .opp-page .entry-form:has([data-progress=registered]) {border-top-color:#0c9f6e}
 .opp-page .entry-form h2 {font-size:17px;line-height:1.3}
 .entry-form input {min-width:0}
-.entry-form .eyebrow {font-size:10px}
+.entry-form .eyebrow {font-size: 12px}
 .round-track .round-info {padding-top:5px}
 .round-track .round-info .jv-status {font-size:11px}
 .jv-team.container-px {max-width:1000px;padding-block:22px 42px}
 .jv-team nav {margin-bottom:14px;color:#2357b0;font-weight:720;font-size:13px}
 .jv-team nav a {min-height:36px}
 .team-hero,.ops-hero {position:relative;overflow:hidden;isolation:isolate;background:linear-gradient(114deg,#071a39,#103d81 73%,#1557b6);color:white;border-radius:20px}
-.team-hero:after,.ops-hero:after {content:"";position:absolute;z-index:-1;width:600px;height:380px;right:-180px;top:-170px;transform:rotate(-32deg);background:repeating-radial-gradient(ellipse,#9bceff36 0 1px,transparent 2px 15px)}
+.team-hero:after,.ops-hero:after {content:"";position:absolute;z-index:-1;width:600px;height:380px;right:-180px;top:-170px;transform:rotate(-32deg);background: transparent}
 .team-hero {display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,36%);align-items:center;gap:18px;padding:23px}
 .team-hero h1,.ops-hero h2 {font-size:clamp(23px,3vw,34px);font-weight:830;letter-spacing:-.045em;line-height:1.12;margin:5px 0 13px;color:white;overflow-wrap:anywhere}
 .team-hero small,.ops-hero small {color:#cedff9;font-size:12px;font-weight:650}
@@ -81,7 +81,7 @@
 .ops-head,.ops-right,.ops-head :is(a,button),.ops-nav :is(a,button,label),.ops-stats,.ops-deadlines a,.ops-alert {display:flex;align-items:center;gap:9px}
 .ops-head {margin-bottom:16px;gap:16px}
 .ops-head h1 {font-size:clamp(22px,3vw,30px);letter-spacing:-.045em;font-weight:820;line-height:1.15}
-.ops-head small,.ops-nav small,.ops-hero small {font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.13em}
+.ops-head small,.ops-nav small,.ops-hero small {font-size: 12px;font-weight:800;text-transform:uppercase;letter-spacing:.13em}
 .ops-head small,.ops-nav small {color:#647591}
 .ops-right {margin-left:auto}
 .ops-head :is(a,button) {background:white;min-height:40px;min-width:40px;justify-content:center;border:1px solid #dae3f2;border-radius:11px;color:#244675;font-weight:750;font-size:13px}
@@ -115,7 +115,7 @@
 .ops-shortcuts>*:nth-child(2) svg {background:#e0f7ef;color:#00815c}
 .ops-shortcuts>*:nth-child(3) svg {background:#fff0de;color:#b94804}
 .ops-shortcuts>*:nth-child(4) svg {background:#f3eaff;color:#7137a7}
-.ops-shortcuts>*:hover {transform:translateY(-2px);box-shadow:0 6px 15px #0b357010;border-color:#a9c6fb}
+.ops-shortcuts>*:hover {box-shadow:0 6px 15px #0b357010;border-color:#a9c6fb}
 .ops-deadlines {padding:18px}
 .ops-deadlines h2 {font-size:16px;font-weight:800;margin-bottom:10px}
 .ops-deadlines a {border-top:1px solid #e5ecf6;padding:12px 0;font-size:14px}
@@ -173,7 +173,7 @@ footer.launch-footer {margin-top:26px;background:#071a32;color:#d1e0f5;isolation
 .launch-grid {display:grid;grid-template-columns:1.3fr repeat(3,minmax(112px,1fr)) minmax(190px,1.25fr);gap:22px;padding-block:34px 26px}
 .launch-intro,.launch-grid nav {display:flex;flex-direction:column;align-items:flex-start;min-width:0}
 .launch-footer .launch-logo img {height:47px;width:132px;object-fit:contain;object-position:left;box-shadow:none}
-.launch-footer .launch-intro p {font-size:clamp(18px,2vw,25px);font-style:italic;font-weight:850;letter-spacing:-.05em;margin:4px 0 12px;color:white}
+.launch-footer .launch-intro p {font-size:clamp(18px,2vw,25px);font-style:italic;font-weight:850;letter-spacing: -.035em;margin:4px 0 12px;color:white}
 .launch-intro p span {color:#ff9840}
 .launch-social,.launch-legal,.launch-event a,.jv-sound {display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .launch-social a,.launch-legal button {display:inline-flex;align-items:center;justify-content:center}
@@ -182,7 +182,7 @@ footer.launch-footer {margin-top:26px;background:#071a32;color:#d1e0f5;isolation
 .launch-grid h2 {font-size:14px;color:white;font-weight:760;margin-bottom:9px;letter-spacing:-.01em}
 .launch-grid nav a,.launch-legal a {display:flex;align-items:center;min-height:31px;color:#bfcee3;font-weight:560;font-size:13px}
 .launch-grid nav a:hover,.launch-legal a:hover,.launch-social a:hover {color:white;text-decoration:underline;text-underline-offset:4px}
-.launch-event {background:linear-gradient(145deg,#13325e,#113f95);border:1px solid #284c80;border-radius:18px;padding:15px;align-self:start;overflow:hidden;position:relative;isolation:isolate}
+.launch-event {background:#0b3671;border:1px solid #284c80;border-radius:18px;padding:15px;align-self:start;overflow:hidden;position:relative;isolation:isolate}
 .launch-event svg[viewBox="0 0 180 100"] {display:block;width:100%;height:88px;color:#559af6}
 .launch-event h2 {font-size:16px}
 .launch-footer .launch-event a {background:#ff9d50;color:#311900;min-height:40px;padding:9px 11px;border-radius:10px;font-size:12px;font-weight:800;justify-content:space-between;gap:3px}

@@ -48,7 +48,6 @@ export default function TermsPage() {
 
         <article className="card p-6 sm:p-10">
           <header className="border-b border-surface-border pb-6">
-            <p className="eyebrow">Legal</p>
             <h1 className="mt-2 text-3xl sm:text-4xl font-extrabold tracking-tight text-ink-900">
               Terms &amp; Conditions
             </h1>
@@ -84,7 +83,7 @@ export default function TermsPage() {
               <p>
                 These Terms govern your access to and use of JAVLIN, including its website and the
                 features described below. JAVLIN is operated by{" "}
-                <Ph>[LEGAL ENTITY NAME — REQUIRED BEFORE PUBLICATION]</Ph>. Using the platform means
+                <Ph>[LEGAL ENTITY NAME · REQUIRED BEFORE PUBLICATION]</Ph>. Using the platform means
                 you accept these Terms and our <Link href="/privacy" className="font-semibold text-brand-blue hover:underline">Privacy Policy</Link>. If you do not
                 accept them, do not use the platform.
               </p>
@@ -120,7 +119,7 @@ export default function TermsPage() {
             <Section n={4} title="Third-party opportunities and organizers">
               <p>
                 Listings may be submitted by organizers (including through a third-party submission
-                form) or sourced from elsewhere. Unless expressly stated, the organizer — not JAVLIN —
+                form) or sourced from elsewhere. Unless expressly stated, the organizer, not JAVLIN,
                 is responsible for an opportunity&apos;s accuracy, eligibility, deadlines, selection,
                 fees, prizes and delivery. Verify important details with the organizer before applying
                 or sharing information. A listing is not an endorsement or guarantee by JAVLIN.
@@ -214,7 +213,7 @@ export default function TermsPage() {
                 <a href="mailto:hello@javlin.space" className="font-semibold text-brand-blue hover:underline">
                   hello@javlin.space
                 </a>
-                . Operator legal name: <Ph>[LEGAL ENTITY NAME — REQUIRED BEFORE PUBLICATION]</Ph>.
+                . Operator legal name: <Ph>[LEGAL ENTITY NAME · REQUIRED BEFORE PUBLICATION]</Ph>.
                 Address for notices: <Ph>[VERIFY REGISTERED/NOTICE ADDRESS]</Ph>.
               </p>
             </Section>

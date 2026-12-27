@@ -311,7 +311,6 @@ const mapVideo = (row: Record<string, unknown>): VideoRecord => ({
   updatedAt: row.updated_at ? String(row.updated_at) : undefined,
 });
 
-
 /** IST is a fixed +05:30; kept here so the deadline derivation reads clearly. */
 const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
 
@@ -2291,7 +2290,7 @@ export async function updateProfile(input: ProfileInput): Promise<DataResult<Pro
     // update path, not on createProfile: sign-up shares createProfile and must
     // never be blocked by a profile detail.
     if (!normalizeHeadline(input.headline)) {
-      return failure(null, new Error("Add a headline before saving — it is shown on your public profile."));
+      return failure(null, new Error("Add a headline before saving. It appears on your public profile."));
     }
 
     // user_id is intentionally omitted from the payload — it can never be changed.
@@ -2344,7 +2343,7 @@ export async function updateProfile(input: ProfileInput): Promise<DataResult<Pro
       console.error("Headline could not be saved.");
       return failure(
         refreshed.data ?? null,
-        new Error("Couldn't save your headline. Your other changes were saved — please try the headline again."),
+        new Error("Couldn't save your headline. Your other changes were saved. Please try the headline again."),
       );
     }
     if (refreshed.error) return failure(null, refreshed.error);

@@ -70,7 +70,7 @@ export default function PushBroadcastPanel() {
       <p className="mt-1 text-sm leading-relaxed text-ink-500">
         Send a push notification to every registered device that has the chosen category enabled.
         Students who turned the category (or all push) off are skipped automatically. Limited to
-        5 broadcasts per hour — use sparingly.
+        5 broadcasts per hour. Use sparingly.
       </p>
 
       <form onSubmit={handleSubmit} className="mt-5 space-y-4">
@@ -101,7 +101,7 @@ export default function PushBroadcastPanel() {
             required
             rows={3}
             className="field-input mt-1.5"
-            placeholder="Registrations are open — check the listing before the deadline."
+            placeholder="Registrations are open. Check the listing before the deadline."
           />
         </div>
         <div className="grid gap-4 sm:grid-cols-2">

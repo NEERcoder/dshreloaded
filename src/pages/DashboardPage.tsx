@@ -397,14 +397,14 @@ export default function DashboardPage() {
       return headlineValidation;
     }
     if (!normalizeHeadline(form.headline)) {
-      const message = "Add a headline — it is the one line shown on your public profile.";
+      const message = "Add a headline for your public profile.";
       setHeadlineError(message);
       return message;
     }
     setHeadlineError(null);
 
     if (form.instagramHandle.trim() && !normalizeInstagramHandle(form.instagramHandle)) {
-      return "Instagram should be just your username, like neer_singh — no @ and no link.";
+      return "Instagram should be just your username, like neer_singh, without @ or a link.";
     }
     if (form.phone.trim() && !normalizePhoneNumber(form.phone)) {
       return "Enter a valid phone number, or leave it blank.";
@@ -485,7 +485,7 @@ export default function DashboardPage() {
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
-      setAvatarError("Choose an image file — PNG, JPG or WebP.");
+      setAvatarError("Choose a PNG, JPG or WebP image.");
       return;
     }
     if (file.size > 2 * 1024 * 1024) {
@@ -819,15 +819,15 @@ export default function DashboardPage() {
                         <dl className="dash-profile__stats">
                           <div>
                             <dt>Applied</dt>
-                            <dd>{applicationsLoading ? "—" : applications.length}</dd>
+                            <dd>{applicationsLoading ? "N/A" : applications.length}</dd>
                           </div>
                           <div>
                             <dt>Entries</dt>
-                            <dd>{registrationsError ? "—" : myRegistrations.length}</dd>
+                            <dd>{registrationsError ? "N/A" : myRegistrations.length}</dd>
                           </div>
                           <div>
                             <dt>Connections</dt>
-                            <dd>{connectionSummary ? connectionSummary.connections : "—"}</dd>
+                            <dd>{connectionSummary ? connectionSummary.connections : "N/A"}</dd>
                           </div>
                         </dl>
                       </div>

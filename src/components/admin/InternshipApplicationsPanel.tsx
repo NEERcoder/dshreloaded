@@ -46,13 +46,12 @@ export default function InternshipApplicationsPanel({ onMessage }: { onMessage: 
 
   return (
     <div>
-      <p className="eyebrow">Internships</p>
       <h2 className="mt-2 text-2xl font-extrabold text-ink-900">Applications</h2>
       <p className="mt-1 max-w-2xl text-sm text-ink-500">
-        Applications submitted through “Apply with JAVLIN”. Internships that apply on the company website are not applications here — JAVLIN does not record those clicks.
+        Applications submitted through “Apply with JAVLIN”. Internships that apply on the company website are outside JAVLIN. We don’t record those clicks.
       </p>
       {error && <p role="alert" className="mt-4 rounded-lg bg-brand-red-soft px-3 py-2 text-[13px] text-brand-red-ink">{error}</p>}
-      {loading ? <div className="mt-6 h-32 animate-pulse rounded-xl bg-surface-pale" aria-busy="true" /> : stats.length === 0 && !error ? (
+      {loading ? <div className="mt-6 h-32 rounded-xl bg-surface-pale" aria-busy="true" /> : stats.length === 0 && !error ? (
         <div className="card mt-6 p-8 text-center text-sm text-ink-600">No internship uses “Apply with JAVLIN” yet. Choose that application method when editing an internship.</div>
       ) : (
         <div className="mt-6 overflow-x-auto rounded-xl border border-surface-border bg-white">
@@ -278,7 +277,7 @@ function DetailModal({ app, history, onClose, onChanged }: { app: ApplicationRec
         {history.length > 0 && (
           <details className="mt-3 text-[12.5px] text-ink-700"><summary className="cursor-pointer font-bold">Status history ({history.length})</summary>
             <ul className="mt-1.5 grid gap-1">{history.map((h) => (
-              <li key={h.id}>{fmt(h.changedAt)} — {h.fromStatus ? `${statusLabel(h.fromStatus)} → ` : ""}{statusLabel(h.toStatus)} <span className="text-ink-500">({h.changedByRole})</span>{h.note ? ` — “${h.note}”` : ""}</li>
+              <li key={h.id}>{fmt(h.changedAt)} · {h.fromStatus ? `${statusLabel(h.fromStatus)} → ` : ""}{statusLabel(h.toStatus)} <span className="text-ink-500">({h.changedByRole})</span>{h.note ? ` · “${h.note}”` : ""}</li>
             ))}</ul>
           </details>
         )}

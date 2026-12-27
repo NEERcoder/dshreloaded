@@ -40,7 +40,7 @@ export default function ReviewSnippetCard({
         {excerpt}
         <span className="font-display text-lg leading-none text-brand-blue">&rdquo;</span>
       </p>
-      <p className="mt-auto pt-4 text-[11px] font-bold text-ink-500">— {authorName}</p>
+      <p className="mt-auto pt-4 text-[11px] font-bold text-ink-500">By {authorName}</p>
     </Link>
   );
 }

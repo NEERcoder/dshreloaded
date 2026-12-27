@@ -88,8 +88,8 @@ export default function CollegeReviewsPage() {
 
   return (
     <PageShell
-      title="College Reviews — Hear From Students | JAVLIN"
-      description="Real reviews from students who've lived it — academics, campus life, and everything in between."
+      title="College Reviews · Hear From Students | JAVLIN"
+      description="Read student reviews of courses, facilities and campus life."
       backgroundPreset="college"
     >
       <section className="reviews-heading">
@@ -167,7 +167,7 @@ export default function CollegeReviewsPage() {
                     ) : <span className="review-be-first">Be the first to review</span>}
                   </div>
                   <Icon name="chevron-right"/>
-                  {latest && <blockquote>“{latest.review}” <span>— {latest.name}</span></blockquote>}
+                  {latest && <blockquote>“{latest.review}” <span>By {latest.name}</span></blockquote>}
                 </Link>
               ))}
             </div>

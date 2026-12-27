@@ -49,7 +49,7 @@ const SECTIONS: Record<OpportunitySectionId, SectionSpec> = {
     countNoun: { one: "open internship", many: "open internships" },
     metaTitle: "Internships | JAVLIN",
     metaDescription:
-      "Browse open internships for students across India — role, organisation, stipend, duration and deadline.",
+      "Compare internship roles, stipends, durations and application deadlines across India.",
     categories: ["internship"],
     layout: "wide",
     sidebar: "location",
@@ -105,7 +105,7 @@ const SECTIONS: Record<OpportunitySectionId, SectionSpec> = {
     countNoun: { one: "open hackathon", many: "open hackathons" },
     metaTitle: "Hackathons | JAVLIN",
     metaDescription:
-      "Hackathons open to students — build format, team size, deadline and prize, from the organisers' own listings.",
+      "Hackathons open to students, build format, team size, deadline and prize, from the organisers' own listings.",
     categories: ["competition"],
     layout: "hackathon",
     sidebar: "location",
@@ -161,7 +161,7 @@ export default function OpportunitySectionPage({ section }: { section: Opportuni
 
   return (
     <PageShell title={spec.metaTitle} description={spec.metaDescription} backgroundPreset="opportunities">
-      <section className="feed-band bg-brand-blue-pale/60 backdrop-blur-[2px] border-b border-surface-border pt-3 pb-5 sm:pt-4 sm:pb-6">
+      <section className="feed-band bg-surface-soft border-b border-surface-border pt-3 pb-5 sm:pt-4 sm:pb-6">
         <div className="container-px max-w-7xl mx-auto">
           {section === "internships" && <ResumeEntryStrip />}
           <OpportunityBrowser

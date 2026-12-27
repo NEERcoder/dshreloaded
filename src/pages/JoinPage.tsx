@@ -19,17 +19,14 @@ function JoinIntro({ openRoleCount }: { openRoleCount: number | null }) {
   const campusCorrespondentUrl = roleApplicationUrls["campus-correspondent"] || "https://forms.gle/oqqLTmm45NEtvjV49";
 
   return (
-    <section className="bg-brand-blue-pale/60 backdrop-blur-[2px] border-b border-surface-border pt-8 pb-10 sm:pt-16 sm:pb-20">
+    <section className="bg-surface-soft border-b border-surface-border pt-8 pb-10 sm:pt-16 sm:pb-20">
       <div className="container-px max-w-7xl mx-auto">
         <div className="max-w-3xl">
-          <p className="eyebrow">JOIN JAVLIN</p>
           <h1 className="page-title font-display mt-3">
-            Want to build JAVLIN with us?
+            Join the JAVLIN team
           </h1>
           <p className="mt-4 text-[15px] sm:text-lg leading-relaxed text-ink-600 font-medium">
-            We're building the student platform we wish existed — and the team behind it is students
-            helping students discover real information, authentic campus perspectives, and
-            career-defining opportunities.
+            Represent your college, share campus news or help students find internships and competitions.
           </p>
         </div>
 
@@ -128,11 +125,10 @@ function GeneralApplication() {
   }
 
   return (
-    <section id="general" className="scroll-mt-24 border-t border-surface-border bg-brand-blue-pale/50 backdrop-blur-[2px] py-10 sm:py-14">
+    <section id="general" className="scroll-mt-24 border-t border-surface-border bg-brand-blue-pale/50 py-10 sm:py-14">
       <div className="container-px">
         <div className="grid gap-10 lg:grid-cols-[1fr_0.85fr] lg:items-start max-w-6xl mx-auto">
           <div>
-            <p className="eyebrow">GENERAL APPLICATION</p>
             <h2 className="section-title font-display mt-3">
               Can’t find the exact role?
             </h2>
@@ -234,7 +230,6 @@ function Collaborate() {
       <div className="container-px max-w-6xl mx-auto">
         <div className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-center">
           <div>
-            <p className="eyebrow">FOR ORGANIZATIONS</p>
             <h2 className="section-title font-display mt-3">Let's Collaborate</h2>
             <p className="mt-4 max-w-xl leading-relaxed text-ink-600">
               For brand deals, sponsorships, events, partnerships, certification listings,
@@ -337,7 +332,6 @@ export default function JoinPage({ roleId }: { roleId?: string }) {
         <div className="container-px max-w-7xl mx-auto">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="eyebrow">OPEN ROLES</p>
               <h2 className="section-title font-display mt-2">
                 Choose your role.
               </h2>
@@ -359,7 +353,7 @@ export default function JoinPage({ roleId }: { roleId?: string }) {
               {[0, 1, 2, 3].map((slot) => (
                 <div
                   key={slot}
-                  className="card h-64 p-6 animate-pulse"
+                  className="card h-64 p-6 "
                 />
               ))}
             </div>
@@ -401,7 +395,7 @@ export default function JoinPage({ roleId }: { roleId?: string }) {
                         </span>
                         {item.isOpen ? (
                           <span
-                            className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"
+                            className="h-2 w-2 rounded-full bg-emerald-500 "
                             title="Actively recruiting"
                             aria-label="Actively recruiting"
                           />
@@ -485,7 +479,7 @@ function RoleDetail({ role }: { role?: RoleCardData }) {
 
   return (
     <PageShell title={`${role.title} | Join JAVLIN`} backgroundPreset="team">
-      <section className="bg-brand-blue-pale/60 backdrop-blur-[2px] border-b border-surface-border">
+      <section className="bg-surface-soft border-b border-surface-border">
         <div className="container-px py-9 sm:py-12">
           <Link href="/join" className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-bold text-brand-blue hover:underline uppercase tracking-wider sm:min-h-0">
             <Icon name="arrow-left" className="h-4 w-4" /> Back to Open Positions

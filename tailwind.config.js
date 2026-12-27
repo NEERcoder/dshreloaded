@@ -10,9 +10,9 @@ export default {
           "red-dark": "#E5671A",
           // Ink variant for orange that carries meaning as text or an icon: #FF7A30
           // only reaches 2.6:1 on white, this clears AA and matches --javlin-orange-ink.
-          "red-ink": "#C24A08",
+          "red-ink": "#A73E05",
           "red-soft": "#FFF1E8",
-          blue: "#1769FF",
+          blue: "#1057CD",
           "blue-dark": "#0F53D6",
           "blue-soft": "#E6EEFF",
           "blue-pale": "#F3F7FF",
@@ -23,8 +23,8 @@ export default {
           800: "#1B2C42",
           700: "#33445C",
           600: "#475569",
-          500: "#64748B",
-          400: "#94A3B8",
+          500: "#50627A",
+          400: "#5C6B80",
           300: "#CBD5E1",
         },
         surface: {
@@ -35,9 +35,9 @@ export default {
         },
       },
       fontFamily: {
-        // Playfair Display is the JAVLIN brand/display face; the sans stack is UI/body only.
-        sans: ["Inter", "ui-sans-serif", "system-ui", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "sans-serif"],
-        display: ['"Playfair Display"', "serif"],
+        // Barlow Semi Condensed is the JAVLIN brand/display face; the sans stack is UI/body only.
+        sans: ["ui-sans-serif", "system-ui", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "sans-serif"],
+        display: ['"Barlow Semi Condensed"', "system-ui", "sans-serif"],
       },
       borderRadius: {
         xl: "0.875rem",

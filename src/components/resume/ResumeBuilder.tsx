@@ -390,7 +390,7 @@ export default function ResumeBuilder({ initial, onSaved, onCancel }: ResumeBuil
 
             {step === "experience" && (
               <div className="grid gap-3">
-                <p className="text-[13px] text-ink-600">Optional. Skip this if you have not worked yet — projects and skills carry a fresher resume.</p>
+                <p className="text-[13px] text-ink-600">Optional. Skip this if you have not worked yet, projects and skills carry a fresher resume.</p>
                 {content.experience.map((x, i) => {
                   const set = (patchObj: Partial<typeof x>) => patch((c) => ({ ...c, experience: c.experience.map((y) => (y.id === x.id ? { ...y, ...patchObj } : y)) }));
                   return (
@@ -508,7 +508,7 @@ export default function ResumeBuilder({ initial, onSaved, onCancel }: ResumeBuil
                 </div>
                 <div className="grid gap-3">
                   <h3 className="text-[13px] font-extrabold uppercase tracking-wider text-ink-500">Achievements <span className="font-semibold normal-case tracking-normal">(optional)</span></h3>
-                  <p className="-mt-1 text-[12.5px] text-ink-600">Awards, competitions, rankings — one line each.</p>
+                  <p className="-mt-1 text-[12.5px] text-ink-600">Awards, competitions, rankings, one line each.</p>
                   {content.achievements.map((a, i) => (
                     <div key={a.id} className="flex items-start gap-2">
                       <input
@@ -555,7 +555,7 @@ export default function ResumeBuilder({ initial, onSaved, onCancel }: ResumeBuil
       )}
 
       {/* Actions */}
-      <div className="sticky bottom-0 z-10 -mx-4 mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-surface-border bg-white/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
+      <div className="sticky bottom-0 z-10 -mx-4 mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-surface-border bg-white px-4 py-3 sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
         <button type="button" onClick={onCancel} className="btn-ghost min-h-[44px] text-[13px] font-bold">Cancel</button>
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={download} disabled={empty} className="btn-outline-blue min-h-[44px] text-[13px] font-bold disabled:opacity-50">

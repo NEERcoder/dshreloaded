@@ -144,7 +144,7 @@ export default function ResumesPage() {
   );
 
   if (authLoading || loading) {
-    return shell(<div className="mt-6 h-40 animate-pulse rounded-2xl bg-surface-pale" aria-busy="true" aria-label="Loading resumes" />);
+    return shell(<div className="mt-6 h-40 rounded-2xl bg-surface-pale" aria-busy="true" aria-label="Loading resumes" />);
   }
 
   if (!user) {

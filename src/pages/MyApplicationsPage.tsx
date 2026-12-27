@@ -63,7 +63,7 @@ export default function MyApplicationsPage() {
     </PageShell>
   );
 
-  if (authLoading || loading) return shell(<div className="mt-6 h-32 animate-pulse rounded-2xl bg-surface-pale" aria-busy="true" />);
+  if (authLoading || loading) return shell(<div className="mt-6 h-32 rounded-2xl bg-surface-pale" aria-busy="true" />);
   if (!user) return shell(<div className="card mt-6 p-6 text-center"><Link href="/login?next=%2Fapplications" className="btn-primary inline-flex min-h-[44px] px-5 text-sm font-bold">Log in to see your applications</Link></div>);
   if (setupMissing) return shell(<div className="card mt-6 p-6 text-sm text-ink-600">Applications are not switched on for this JAVLIN project yet.</div>);
 

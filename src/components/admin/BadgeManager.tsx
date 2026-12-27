@@ -228,7 +228,6 @@ export default function BadgeManager({ onSaved }: { onSaved: (msg: string) => vo
   if (state === "unavailable") {
     return (
       <div className="card border-dashed p-6 sm:p-8">
-        <p className="eyebrow">Badges</p>
         <h2 className="section-title mt-2 text-xl text-ink-900">Badges aren't enabled on this project yet.</h2>
         <p className="mt-2 max-w-2xl text-sm leading-relaxed text-ink-600">
           Apply <code className="rounded bg-surface-soft px-1.5 py-0.5 font-mono text-xs">supabase/migrations/023_badges.sql</code>{" "}
@@ -246,7 +245,6 @@ export default function BadgeManager({ onSaved }: { onSaved: (msg: string) => vo
   if (state === "error") {
     return (
       <div className="card border-dashed p-6 sm:p-8">
-        <p className="eyebrow">Badges</p>
         <h2 className="section-title mt-2 text-xl text-ink-900">Badges couldn't load.</h2>
         <p className="mt-1 text-sm text-brand-red-ink">{failure}</p>
         <button type="button" className="btn-ghost mt-4 text-xs font-bold" onClick={load}>
@@ -261,12 +259,11 @@ export default function BadgeManager({ onSaved }: { onSaved: (msg: string) => vo
       <section className="card p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="eyebrow">Badges</p>
             <h2 className="section-title mt-1 text-xl text-ink-900">
               {editingId ? "Edit badge" : "Add a badge"}
             </h2>
             <p className="mt-1 text-sm text-ink-600">
-              Combine any activity counts into one rule — every condition or at least one. A student earns the
+              Combine any activity counts into one rule, every condition or at least one. A student earns the
               badge the moment their activity meets it; progress shows on their dashboard.
             </p>
           </div>

@@ -388,7 +388,7 @@ export default function CirclePage() {
 
   return (
     <PageShell
-      title="CIRCLE — Student Directory | JAVLIN"
+      title="CIRCLE · Student Directory | JAVLIN"
       description="Students, interests and people building things."
       backgroundPreset="directory"
     >
@@ -541,7 +541,7 @@ export default function CirclePage() {
 
             <div>
               {students.length === 0 ? (
-                <div className="w-full rounded-2xl border-2 border-dashed border-surface-border bg-white/80 px-6 py-10 sm:py-12 text-center">
+                <div className="w-full rounded-2xl border-2 border-dashed border-surface-border bg-white px-6 py-10 sm:py-12 text-center">
                   <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-brand-blue-soft text-brand-blue">
                     <Icon name="users" className="h-6 w-6" />
                   </div>
@@ -555,7 +555,7 @@ export default function CirclePage() {
                   </Link>
                 </div>
               ) : visible.length === 0 ? (
-                <div className="w-full rounded-2xl border-2 border-dashed border-surface-border bg-white/80 px-6 py-10 sm:py-12 text-center">
+                <div className="w-full rounded-2xl border-2 border-dashed border-surface-border bg-white px-6 py-10 sm:py-12 text-center">
                   <h2 className="text-base font-extrabold text-ink-900">No students match your search</h2>
                   <p className="mx-auto mt-1.5 max-w-md text-sm leading-relaxed text-ink-500">
                     Try another college, course or year.

@@ -3,9 +3,9 @@ import { canonicalizePath } from "./javlinRoute.ts";
 export const SITE_NAME = "JAVLIN";
 export const SITE_URL = "https://javlin.space";
 export const THEME_COLOR = "#071A33";
-export const DEFAULT_TITLE = "JAVLIN — Shoot Your Shot.";
+export const DEFAULT_TITLE = "JAVLIN | Shoot Your Shot.";
 export const DEFAULT_DESCRIPTION =
-  "Opportunities, competitions, teams, learning and your college journey — all in one place.";
+  "Find internships, enter competitions, meet teammates and compare colleges on JAVLIN.";
 export const SITE_LOGO_PATH = "/brand/javlin-logo.png";
 
 export type PageMeta = {
@@ -16,7 +16,7 @@ export type PageMeta = {
 export const PAGE_META: Record<string, PageMeta> = {
   "/opportunities/internships": {
     title: "Internships for Students in India | JAVLIN",
-    description: "Browse open internships for students across India — role, organisation, stipend, duration and deadline.",
+    description: "Compare internship roles, stipends, durations and application deadlines across India.",
   },
   "/opportunities/certifications": {
     title: "Certifications for Students | JAVLIN",
@@ -24,14 +24,14 @@ export const PAGE_META: Record<string, PageMeta> = {
   },
   "/opportunities/competitions": {
     title: "Competitions for Students | JAVLIN",
-    description: "Discover competitions open to students — organiser, eligibility, prize and registration deadline.",
+    description: "Check competition eligibility, prizes and registration deadlines.",
   },
   "/opportunities/research": {
     title: "Research Opportunities for Students | JAVLIN",
     description: "Browse research assistantships, lab projects and fellowships open to students, by area and institution.",
   },
   "/circle": {
-    title: "Circle — Student Directory | JAVLIN",
+    title: "Circle · Student Directory | JAVLIN",
     description: "Discover students, shared interests and people building something alongside you.",
   },
 };

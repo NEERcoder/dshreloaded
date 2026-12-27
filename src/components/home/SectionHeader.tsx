@@ -13,7 +13,6 @@ type SectionHeaderProps = {
 };
 
 export default function SectionHeader({
-  eyebrow,
   title,
   description,
   viewAllHref,
@@ -33,7 +32,7 @@ export default function SectionHeader({
     >
       <div className="flex max-w-2xl items-center gap-2.5 sm:gap-4">
         {iconSrc && (
-          <span className="icon-well h-11 w-11 shrink-0 p-1.5 sm:h-14 sm:w-14">
+          <span className="h-7 w-7 shrink-0">
             <img
               src={iconSrc}
               alt=""
@@ -46,7 +45,6 @@ export default function SectionHeader({
           </span>
         )}
         <div>
-          <p className="eyebrow">{eyebrow}</p>
           <h2 className="section-title font-display mt-1.5 sm:mt-2">{title}</h2>
           {description ? <p className="section-lede mt-1.5 sm:mt-2">{description}</p> : null}
         </div>

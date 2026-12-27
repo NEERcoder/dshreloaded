@@ -53,13 +53,12 @@ export default function HomeChoices() {
   return (
     <>
       {/* =====================================================
-          SECTION 1 — OPPORTUNITIES (PRIMARY / DOMINANT)
+          SECTION 1 / OPPORTUNITIES (PRIMARY / DOMINANT)
           ===================================================== */}
       <section className="pb-16 sm:pb-24">
         <div className="container-px max-w-7xl mx-auto">
           {/* Section heading */}
           <div className="mb-8 sm:mb-10">
-            <p className="eyebrow text-brand-red">OPPORTUNITY RADAR</p>
             <div className="mt-3 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
               <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-ink-900 leading-[1.1]">
                 Find things worth<br className="hidden sm:block" /> applying for.
@@ -72,7 +71,7 @@ export default function HomeChoices() {
               </Link>
             </div>
             <p className="mt-3 text-base text-ink-500 max-w-2xl">
-              Internships, competitions, research positions and certifications — verified and curated for Delhi University students.
+              Internships, competitions, research positions and certifications, verified and curated for Delhi University students.
             </p>
           </div>
 
@@ -111,10 +110,10 @@ export default function HomeChoices() {
 
                       <div>
                         <div className="flex items-center justify-between gap-2">
-                          <span className={`inline-block rounded-lg px-3 py-1 text-[11px] font-black uppercase tracking-wider ${isRed ? "bg-brand-red text-white" : "bg-brand-blue text-white"}`}>
+                          <span className={`inline-block rounded-lg px-3 py-1 text-[11px] font-black uppercase tracking-wider ${isRed ? "bg-brand-red-ink text-white" : "bg-brand-blue text-white"}`}>
                             {cat.tag}
                           </span>
-                          <div className={`h-10 w-10 rounded-xl flex items-center justify-center transition-all duration-300 ${isHovered ? (isRed ? "bg-brand-red text-white scale-110" : "bg-brand-blue text-white scale-110") : isRed ? "bg-brand-red-soft text-brand-red" : "bg-brand-blue-soft text-brand-blue"}`}>
+                          <div className={`h-10 w-10 rounded-xl flex items-center justify-center transition-all duration-300 ${isHovered ? (isRed ? "bg-brand-red-ink text-white scale-110" : "bg-brand-blue text-white scale-110") : isRed ? "bg-brand-red-soft text-brand-red" : "bg-brand-blue-soft text-brand-blue"}`}>
                             <Icon name={cat.icon} className="h-5 w-5" />
                           </div>
                         </div>
@@ -128,7 +127,7 @@ export default function HomeChoices() {
                         <span className={`text-xs font-extrabold uppercase tracking-wider ${isRed ? "text-brand-red" : "text-brand-blue"}`}>
                           Explore →
                         </span>
-                        <div className={`h-8 w-8 rounded-xl flex items-center justify-center transition-all duration-300 ${isHovered ? (isRed ? "bg-brand-red text-white translate-x-1" : "bg-brand-blue text-white translate-x-1") : "bg-surface-soft text-ink-500"}`}>
+                        <div className={`h-8 w-8 rounded-xl flex items-center justify-center transition-all duration-300 ${isHovered ? (isRed ? "bg-brand-red-ink text-white translate-x-1" : "bg-brand-blue text-white translate-x-1") : "bg-surface-soft text-ink-500"}`}>
                           <Icon name="arrow" className="h-3.5 w-3.5" />
                         </div>
                       </div>
@@ -142,12 +141,11 @@ export default function HomeChoices() {
       </section>
 
       {/* =====================================================
-          SECTION 2 — EXPLORE DU (SECONDARY)
+          SECTION 2 / EXPLORE DU (SECONDARY)
           ===================================================== */}
       <section className="pb-16 sm:pb-24 border-t border-surface-border pt-16 sm:pt-24 bg-brand-blue-pale/40">
         <div ref={exploreRef} className="container-px max-w-7xl mx-auto">
           <div className="mb-8">
-            <p className="eyebrow text-brand-blue">EXPLORE DU</p>
             <div className="mt-3 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
               <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-ink-900">
                 Know your university.
@@ -195,20 +193,20 @@ export default function HomeChoices() {
               >
                 <div className="flex items-center gap-4">
                   <div className="h-12 w-12 rounded-2xl bg-brand-red-soft flex items-center justify-center shrink-0 group-hover:bg-brand-red transition-colors">
-                    <Icon name="star" className="h-6 w-6 text-brand-red group-hover:text-white transition-colors" />
+                    <Icon name="star" className="h-6 w-6 text-brand-red-ink group-hover:text-white transition-colors" />
                   </div>
                   <div>
-                    <span className="text-[11px] font-black uppercase tracking-wider text-brand-red">STUDENT REVIEWS</span>
+                    <span className="text-[11px] font-black uppercase tracking-wider text-brand-red-ink">STUDENT REVIEWS</span>
                     <h3 className="mt-0.5 text-xl font-extrabold text-ink-900 group-hover:text-brand-blue transition-colors">
                       College Reviews
                     </h3>
                   </div>
                 </div>
                 <p className="text-sm text-ink-500 leading-relaxed">
-                  Real experiences from students across DU campuses — academics, facilities, faculty and culture.
+                  Real experiences from students across DU campuses · academics, facilities, faculty and culture.
                 </p>
                 <div className="mt-auto pt-4 border-t border-surface-border flex items-center justify-between">
-                  <span className="text-xs font-extrabold uppercase tracking-wider text-brand-red">Read reviews →</span>
+                  <span className="text-xs font-extrabold uppercase tracking-wider text-brand-red-ink">Read reviews →</span>
                 </div>
               </Link>
             </TiltCard>
@@ -217,17 +215,17 @@ export default function HomeChoices() {
       </section>
 
       {/* =====================================================
-          SECTION 3 — JOIN OUR TEAM (COMPACT / TERTIARY)
+          SECTION 3 / JOIN OUR TEAM (COMPACT / TERTIARY)
           ===================================================== */}
       <section className="py-12 sm:py-16 border-t border-surface-border">
         <div className="container-px max-w-7xl mx-auto">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-2xl border border-surface-border bg-white p-4 sm:p-5 shadow-soft">
             <div className="flex items-center gap-5">
               <div className="h-12 w-12 rounded-2xl bg-brand-red-soft flex items-center justify-center shrink-0">
-                <Icon name="users" className="h-6 w-6 text-brand-red" />
+                <Icon name="users" className="h-6 w-6 text-brand-red-ink" />
               </div>
               <div>
-                <p className="text-[11px] font-black uppercase tracking-wider text-brand-red">JOIN OUR TEAM</p>
+                <p className="text-[11px] font-black uppercase tracking-wider text-brand-red-ink">JOIN OUR TEAM</p>
                 <h3 className="mt-0.5 text-lg font-extrabold text-ink-900">Want to represent your college?</h3>
                 <p className="mt-0.5 text-sm text-ink-500">
                   Join the JAVLIN student network and help build the platform.

@@ -62,7 +62,7 @@ export default function ApplicationMethodEditor({
             Students choose a saved resume (JAVLIN resume or a link), answer these, review and submit. Submitted applications keep their own copy of each
             question and answer, so editing or deleting questions later never changes them.
           </p>
-          {loadingQuestions ? <div className="h-16 animate-pulse rounded-lg bg-surface-pale" aria-busy="true" /> : questionLoadError ? (
+          {loadingQuestions ? <div className="h-16 rounded-lg bg-surface-pale" aria-busy="true" /> : questionLoadError ? (
             <div className="rounded-lg border border-brand-red-ink/20 bg-brand-red-soft/40 p-3" role="alert">
               <p className="text-[12.5px] text-brand-red-ink">Questions were not loaded: {questionLoadError}</p>
               <button type="button" disabled={!onRetryQuestions} onClick={onRetryQuestions} className="btn-outline-blue mt-2 min-h-[36px] px-3 text-[12px] font-bold">

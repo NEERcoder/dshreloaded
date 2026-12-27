@@ -56,7 +56,7 @@ export default function PosterFrame({
       ) : (
         <span aria-hidden="true" className="poster-empty flex h-full w-full flex-col items-center justify-center gap-1.5">
           <CategoryGlyph category={item.category} size="large" className="h-9 w-9" />
-          <span className="text-[10px] font-extrabold uppercase tracking-[0.16em]">{item.category}</span>
+          <span className="text-[12px] font-extrabold uppercase tracking-[0.16em]">{item.category}</span>
         </span>
       )}
     </div>

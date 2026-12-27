@@ -161,7 +161,7 @@ export default function AdminPage() {
   if (loading) {
     return (
       <PageShell title="Admin | JAVLIN" backgroundPreset="admin">
-        <div className="container-px py-10 text-center text-sm font-semibold text-ink-500 animate-pulse">
+        <div className="container-px py-10 text-center text-sm font-semibold text-ink-500 ">
           Verifying credentials…
         </div>
       </PageShell>
@@ -222,7 +222,6 @@ function AdminLogin() {
     <PageShell title="Admin sign in | JAVLIN" backgroundPreset="admin">
       <section className="container-px py-10 sm:py-14">
         <div className="mx-auto max-w-md">
-          <p className="eyebrow">PROTECTED WORKSPACE</p>
           <h1 className="page-title mt-3">Admin sign in</h1>
           <p className="mt-4 text-sm leading-relaxed text-ink-500">
             Use your authorised JAVLIN account to manage the platform.
@@ -1258,7 +1257,6 @@ function ReviewManager({ reviews, onUpdated }: { reviews: ReviewRecord[]; onUpda
     <div>
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="eyebrow">Moderation</p>
           <h2 className="mt-2 text-2xl font-extrabold text-ink-900">Student Reviews</h2>
         </div>
         <span className="text-sm text-ink-500">{reviews.length} total</span>
@@ -1384,7 +1382,6 @@ function MentorManager({
     <div>
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="eyebrow">Community</p>
           <h2 className="mt-2 text-2xl font-extrabold text-ink-900">Mentors & Seniors</h2>
         </div>
         <span className="text-sm text-ink-500">{mentors.length} total</span>
@@ -1564,7 +1561,6 @@ function VideoManager({
     <div>
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="eyebrow">Media</p>
           <h2 className="mt-2 text-2xl font-extrabold text-ink-900">College Videos</h2>
         </div>
         <span className="text-sm text-ink-500">{videos.length} total</span>
@@ -1749,7 +1745,6 @@ function TeamRoleManager({ roles, onSaved }: { roles: TeamRoleRecord[]; onSaved:
     <div>
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="eyebrow">Hiring</p>
           <h2 className="mt-2 text-2xl font-extrabold text-ink-900">Team Positions</h2>
         </div>
         <span className="text-sm text-ink-500">{roles.length} total</span>
@@ -1876,7 +1871,6 @@ function TeamMemberManager({ members, onSaved }: { members: TeamMemberRecord[]; 
     <div>
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="eyebrow">Team</p>
           <h2 className="mt-2 text-2xl font-extrabold text-ink-900">Contributors & Team</h2>
         </div>
         <span className="text-sm text-ink-500">{members.length} total</span>
@@ -1981,7 +1975,6 @@ function HomepageAnimationManager({
     <div>
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="eyebrow">Homepage Media</p>
           <h2 className="mt-2 text-2xl font-extrabold text-ink-900">Homepage Animation</h2>
         </div>
         <span className="text-sm text-ink-500">{items.length} uploaded</span>
@@ -2005,7 +1998,7 @@ function HomepageAnimationManager({
                 <p className="truncate font-bold text-sm text-ink-900">{active.title}</p>
                 <p className="mt-0.5 truncate font-mono text-xs text-ink-500">{active.filePath.split("/").pop()}</p>
                 <p className="mt-1 flex items-center gap-1.5 text-xs font-bold text-emerald-600">
-                  <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" /> Live on the homepage
+                  <span className="h-2 w-2 rounded-full bg-emerald-500 " /> Live on the homepage
                 </p>
               </div>
             </div>
@@ -2130,7 +2123,6 @@ function CollegeImageManager({ colleges, onSaved }: { colleges: CollegeRecord[];
     <div>
       <div className="flex items-center justify-between gap-3">
         <div>
-          <p className="eyebrow">College Media</p>
           <h2 className="mt-2 text-2xl font-extrabold text-ink-900">College Images</h2>
         </div>
         <span className="text-sm text-ink-500">{colleges.length} colleges</span>

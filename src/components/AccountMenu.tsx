@@ -123,17 +123,17 @@ export default function AccountMenu({
                 <StudentAvatar src={profile?.avatarUrl ?? null} name={displayName} className="h-12 w-12 shrink-0 text-base ring-2 ring-white" />
                 <div className="min-w-0">
                   <p className="truncate text-sm font-bold text-ink-900">{displayName}</p>
-                  <p className="truncate text-xs font-medium text-ink-500">{user.email ?? "—"}</p>
+                  <p className="truncate text-xs font-medium text-ink-500">{user.email ?? "N/A"}</p>
                 </div>
               </div>
               <div className="flex items-center gap-2 px-2.5 pb-2.5 text-[11px] font-bold">
                 <span className="inline-flex items-center gap-1 rounded-full bg-brand-blue-pale px-2 py-0.5 text-brand-blue-dark">
                   <Icon name="trophy" className="h-3 w-3" />
-                  {tier?.tierLabel ?? "—"}
+                  {tier?.tierLabel ?? "N/A"}
                 </span>
                 <span className="inline-flex items-center gap-1 rounded-full bg-surface-soft px-2 py-0.5 text-ink-600">
                   <Icon name="users" className="h-3 w-3" />
-                  {connections != null ? `${connections} connection${connections === 1 ? "" : "s"}` : "—"}
+                  {connections != null ? `${connections} connection${connections === 1 ? "" : "s"}` : "N/A"}
                 </span>
               </div>
               <div className="my-1 h-px bg-surface-border" />
@@ -158,7 +158,7 @@ export default function AccountMenu({
               >
                 <Icon name="star" className="h-4 w-4 shrink-0" />
                 My Certificates
-                <span className="ml-auto rounded-full bg-surface-soft px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider text-ink-500">Soon</span>
+                <span className="ml-auto rounded-full bg-surface-soft px-1.5 py-0.5 text-[12px] font-black uppercase tracking-wider text-ink-500">Soon</span>
               </span>
               <Link href="/settings" role="menuitem" onClick={() => setOpen(false)} className={`${itemClass} text-ink-900 hover:bg-brand-blue-soft hover:text-brand-blue`}>
                 <PackIcon name="settings" size={20} className="shrink-0" />

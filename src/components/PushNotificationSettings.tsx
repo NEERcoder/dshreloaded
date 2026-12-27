@@ -142,7 +142,7 @@ export default function PushNotificationSettings() {
       </p>
 
       {loading ? (
-        <div className="mt-4 flex items-center gap-2 text-sm font-semibold text-ink-500 animate-pulse">
+        <div className="mt-4 flex items-center gap-2 text-sm font-semibold text-ink-500 ">
           <Icon name="loader" className="h-4 w-4 animate-spin" /> Checking this device…
         </div>
       ) : (
@@ -238,7 +238,7 @@ export default function PushNotificationSettings() {
 
           <p className="mt-5 text-xs leading-relaxed text-ink-500">
             Push may be unavailable in private browsing windows, and turning notifications off here
-            doesn't change your in-app notification centre — it stays the full record.
+            doesn't change your in-app notification centre. It stays the full record.
           </p>
         </>
       )}

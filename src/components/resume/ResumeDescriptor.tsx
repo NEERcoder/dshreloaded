@@ -9,5 +9,5 @@ export function resumeTypeLabel(r: Pick<ResumeRecord, "kind" | "template" | "ext
 }
 
 export function DefaultBadge() {
-  return <span className="rounded-full bg-brand-red-soft px-2 py-0.5 text-[10.5px] font-extrabold uppercase tracking-wider text-brand-red-ink">Default</span>;
+  return <span className="rounded-full bg-brand-red-soft px-2 py-0.5 text-[12px] font-extrabold uppercase tracking-wider text-brand-red-ink">Default</span>;
 }

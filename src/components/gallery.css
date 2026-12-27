@@ -1,7 +1,7 @@
 /* Campus photography */
 .campus .campus__hero {
   display:grid; grid-template-columns:minmax(0,1fr) 47%; align-items:stretch;
-  background:radial-gradient(ellipse at 55% 120%,#164891,transparent 60%),#081d3d;
+  background: #081d3d;
   box-shadow:0 5px 20px #14335910;
 }
 .campus__hero .campus__identity {width:auto; align-self:center; grid-area:1/1; padding:clamp(17px,2.2vw,26px)}
@@ -9,7 +9,7 @@
 .campus__identity .campus__meta {display:flex;align-items:center;gap:5px;max-width:none}
 .campus__meta svg {width:15px;height:15px;flex:none}
 .cg-strip,.cg-empty {grid-area:1/2;min-height:222px;position:relative;overflow:hidden;background:#123866}
-.cg-empty {display:grid;place-items:center;background:repeating-radial-gradient(ellipse at 75% 85%,transparent 0 12px,#ffffff10 13px 14px)}
+.cg-empty {display:grid;place-items:center;background: #0e3158}
 .cg-empty svg {width:88px;height:88px;color:#b1d2ff}
 .cg-strip,.cg-stage {touch-action:pan-y pinch-zoom}
 .cg-open,.cg-open:after {position:absolute;inset:0;width:100%;height:100%}
@@ -18,7 +18,7 @@
 .cg-open img {width:100%;height:100%;object-fit:cover}
 .cg-open span,.cg-prev,.cg-next,.cg-modal header button,.cg-caption a {display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .cg-open span,.cg-prev,.cg-next,.cg-modal header button {
-  color:white;background:#06152dbd;border:1px solid #fff4;border-radius:99px;backdrop-filter:blur(8px)
+  color:white;background:#06152dbd;border:1px solid #fff4;border-radius:99px;
 }
 .cg-open span,.cg-prev,.cg-next {position:absolute;z-index:1}
 .cg-open .cg-expand {right:12px;top:12px;width:32px;height:32px}
@@ -29,7 +29,7 @@
 .cg-strip svg,.cg-modal svg {height:18px;width:18px;flex:none}
 .cg-strip .cg-total svg,.cg-caption svg {height:15px;width:15px}
 .cg-modal {padding:0;margin:auto;background:#08172a;color:white;width:min(94vw,1010px);max-height:94dvh;overscroll-behavior:contain;border:1px solid #ffffff29;border-radius:20px}
-.cg-modal::backdrop {background:#010812dc;backdrop-filter:blur(8px)}
+.cg-modal::backdrop {background:#010812dc;}
 .cg-modal header,.cg-caption {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 16px}
 .cg-modal header button {width:40px;height:40px;flex:none}
 .cg-stage {position:relative;background:#030d1b}

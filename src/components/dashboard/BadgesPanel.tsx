@@ -164,7 +164,7 @@ function BadgeDetail({ badge, earnedCount, totalCount, isNew, detailId, onClose 
 
         <div className="badge-pop__stage">
           {badge.earned ? <BadgePopper /> : null}
-          <span className="badge-pop__halo" aria-hidden="true" />
+
           <span className="badge-pop__medal" aria-hidden="true">
             <BadgeArt badge={badge} large />
           </span>

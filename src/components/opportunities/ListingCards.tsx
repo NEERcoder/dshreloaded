@@ -111,7 +111,7 @@ export function WideListingCard({ item }: { item: OpportunityRecord }) {
             />
           ) : (
             <span className="poster-empty flex aspect-[3/4] w-full items-center justify-center px-1 text-center">
-              <span className="text-[10px] font-extrabold uppercase tracking-[0.14em]">
+              <span className="text-[12px] font-extrabold uppercase tracking-[0.14em]">
                 {item.organization}
               </span>
             </span>

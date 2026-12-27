@@ -83,7 +83,7 @@ export default function CollegePage({ slug }: { slug: string }) {
       cancelled = true;
     };
   }, [slug]);
-  
+
   const [activeTab, setActiveTab] = useState("reviews");
   const [writing, setWriting] = useState(false);
   const [limit, setLimit] = useState(4);
@@ -114,7 +114,6 @@ export default function CollegePage({ slug }: { slug: string }) {
             <Icon name="arrow-left" className="h-4 w-4" /> Back to College Directory
           </Link>
           <div className="mt-8 max-w-2xl">
-            <p className="eyebrow">COLLEGE PROFILE</p>
             <h1 className="page-title font-display mt-3">
               This college profile is coming soon.
             </h1>
@@ -157,7 +156,7 @@ export default function CollegePage({ slug }: { slug: string }) {
   return (
     <PageShell
       title={`${college.name} | JAVLIN`}
-      description={`Explore ${college.name} — courses, reviews, student experiences and opportunities on JAVLIN.`}
+      description={`Explore ${college.name} · courses, reviews, student experiences and opportunities on JAVLIN.`}
       backgroundPreset="college"
     >
       <div className="campus">

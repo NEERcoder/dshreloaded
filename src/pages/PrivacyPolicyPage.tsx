@@ -49,7 +49,6 @@ export default function PrivacyPolicyPage() {
 
         <article className="card p-6 sm:p-10">
           <header className="border-b border-surface-border pb-6">
-            <p className="eyebrow">Legal</p>
             <h1 className="mt-3 text-3xl sm:text-4xl font-extrabold tracking-tight text-ink-900">
               Privacy Policy
             </h1>

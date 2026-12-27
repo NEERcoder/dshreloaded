@@ -1,4 +1,4 @@
-import { type CSSProperties, FormEvent, useState } from "react";
+import { FormEvent, useState } from "react";
 import { Link } from "../../lib/router";
 import Icon from "../Icon";
 import PackIcon from "../ui/Icon";
@@ -8,12 +8,12 @@ import HomePulsePreview from "./HomePulsePreview";
 import { useSectionSearch } from "../../context/SectionSearchContext";
 
 const BROWSE_CATEGORIES = [
-  { label: "Internships", description: "Find a role", href: "/opportunities/internships", pack: "internships", tone: "blue" },
-  { label: "Certifications", description: "Build skills", href: "/opportunities/certifications", pack: "certifications", tone: "orange" },
-  { label: "Competitions", description: "Solo and team", href: "/opportunities/competitions", pack: "competitions", tone: "navy" },
-  { label: "Research", description: "Join a lab", href: "/opportunities/research", pack: "research", tone: "blue" },
-  { label: "Events", description: "Campus events", href: "/events", pack: "events", tone: "orange" },
-  { label: "Circle", description: "Meet students", href: "/circle", pack: "circle", tone: "navy" },
+  { label: "Internships", description: "Compare openings", href: "/opportunities/internships", pack: "internships" },
+  { label: "Competitions", description: "Solo or team entries", href: "/opportunities/competitions", pack: "competitions" },
+  { label: "Certifications", description: "Build skills", href: "/opportunities/certifications", pack: "certifications" },
+  { label: "Research", description: "Join a lab", href: "/opportunities/research", pack: "research" },
+  { label: "Events", description: "Campus events", href: "/events", pack: "events" },
+  { label: "Circle", description: "Meet students", href: "/circle", pack: "circle" },
 ] as const;
 
 export default function HomeOverview() {
@@ -55,27 +55,16 @@ export default function HomeOverview() {
 
         <section className="home-overview__section home-overview__browse" aria-labelledby="browse-by-type">
           <div className="home-overview__section-heading">
-            <h2 id="browse-by-type">Browse by type</h2>
+            <h2 id="browse-by-type">Explore opportunities</h2>
           </div>
-          <div className="home-overview__browse-grid">
+          <nav className="topic-links" aria-labelledby="browse-by-type">
             {BROWSE_CATEGORIES.map((category, index) => (
-              <Link
-                key={category.label}
-                href={category.href}
-                className={`home-overview__browse-card home-overview__browse-card--${category.tone}`}
-                style={{ "--browse-index": index } as CSSProperties}
-              >
-                <span className="home-overview__browse-icon">
-                  <PackIcon name={category.pack} size={21} className="home-overview__browse-glyph" />
-                </span>
-                <span className="home-overview__browse-copy">
-                  <span className="home-overview__browse-title">{category.label}</span>
-                  <span className="home-overview__browse-description">{category.description}</span>
-                </span>
-                <Icon name="arrow" className="home-overview__browse-arrow h-4 w-4 shrink-0" />
+              <Link key={category.href} href={category.href} className={index < 2 ? "topic-primary" : undefined}>
+                <PackIcon name={category.pack} size={22} />
+                <span>{category.label}{index < 2 && <small>{category.description}</small>}</span>
               </Link>
             ))}
-          </div>
+          </nav>
 
           <nav className="home-overview__quick-actions" aria-label="Quick actions">
             <Link href="/explore"><Icon name="building" className="h-4 w-4" />Colleges</Link>
@@ -90,7 +79,7 @@ export default function HomeOverview() {
             <aside className="home-overview__crew">
               <div>
                 <h2>Looking for teammates?</h2>
-                <p>Find teammates for your next competition.</p>
+                <p>Join an open team or invite classmates.</p>
               </div>
               <Link href="/crew" className="home-overview__crew-link">
                 Find teams <Icon name="arrow" className="h-4 w-4" />

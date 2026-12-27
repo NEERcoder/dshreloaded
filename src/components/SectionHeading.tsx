@@ -11,7 +11,6 @@ type SectionHeadingProps = {
 };
 
 export default function SectionHeading({
-  eyebrow,
   title,
   subtitle,
   description,
@@ -26,7 +25,6 @@ export default function SectionHeading({
         align === "center" ? "mx-auto text-center" : "text-left"
       } max-w-2xl ${className}`}
     >
-      {eyebrow && <p className="eyebrow mb-3">{eyebrow}</p>}
       <h2 className="font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-balance">
         {title}
       </h2>

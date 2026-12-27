@@ -138,7 +138,6 @@ export default function CompetitionRegistration({ opportunity, roundJump, onRegi
     <section id="registration" className="entry-form" aria-label="Registration">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p className="eyebrow">Registration</p>
           <h2 className="mt-1.5 text-lg font-extrabold text-ink-900">
             {registration ? registration.teamName || "Individual entry" : open ? "Choose how to enter" : "Registration closed"}
           </h2>
@@ -367,7 +366,7 @@ export default function CompetitionRegistration({ opportunity, roundJump, onRegi
               </ul>
             )}
             <p className="mt-2 text-[11px] text-ink-500">
-              Only the team name and how many places are left are shown — a roster is never public.
+              Only the team name and remaining places are public. The roster is private.
             </p>
           </div>
 

@@ -110,7 +110,7 @@
   overflow: hidden;
   isolation: isolate;
   color: white;
-  background: linear-gradient(110deg, #071b35, #0c3675 68%, #1558d3);
+  background: #0a2449;
   padding: 23px;
   border: none;
   gap: 8px;
@@ -124,11 +124,7 @@
   right: -128px;
   top: -96px;
   border-radius: 50%;
-  background: repeating-radial-gradient(
-    ellipse,
-    #bedbff33 0px 1px,
-    transparent 2px 15px
-  );
+  background: transparent;
   transform: rotate(-28deg);
 }
 .ax-banner p,
@@ -506,7 +502,7 @@
 .ax-device svg {width:44px;height:44px;color:#1654c5;padding:10px;background:#dceaff;border-radius:14px}
 .ax-equipment .ax-actions button {flex:auto}
 .ax-equipment video {max-height:32vh}
-.ax .ax-timer {background:linear-gradient(115deg,#081e40,#103b81);padding:11px 16px}
+.ax .ax-timer {background:#0a2449;padding:11px 16px}
 .ax-timer b {flex:none;color:#b2fbe3}
 .ax .ax-completion {font-size:12px;gap:10px;flex-wrap:wrap}
 .ax-completion span {color:#546985}
@@ -523,12 +519,12 @@
 .ax .ax-close-grid {display:none}
 .ax .ax-confirm {padding:20px;bottom: max(24px,env(safe-area-inset-bottom))}
 .ax .ax-confirm button {flex:auto}
-.ax .ax-receipt {background:linear-gradient(124deg,#063b3c,#0a6557 80%,#167c6a)}
+.ax .ax-receipt {background:#07574e}
 .ax .ax-receipt :is(p,small) {color:#d5fff3}
 .ax-received {color:#00563e;background:#bcffe7;gap:7px;border-radius:20px;padding:6px 12px;width:fit-content;font-weight:800;font-size:13px;margin-bottom:6px}
 .ax-received svg {width:17px;height:17px}
 .ax .ax-return a {min-height:42px;padding:8px 15px;font-size:13px;border:1px solid #c8d9ee;border-radius:11px;background:white}
-.ax-inline .ax-row.ax-card {padding:13px 16px;gap:10px;border-left:4px solid var(--blue)}
+.ax-inline .ax-row.ax-card {padding:13px 16px;gap:10px;}
 .ax-inline .ax-row.ax-card span {flex:1 1 185px}
 .ax .ax-paper-row {grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:5px 12px}
 .ax-paper-row :is(small,p,h2) {grid-column:1}

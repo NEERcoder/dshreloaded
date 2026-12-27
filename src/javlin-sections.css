@@ -12,9 +12,7 @@
   --jv-orange: #FF7A30;
   --jv-orange-soft: #fff1e7;
   min-height: 100vh;
-  background:
-    radial-gradient(1100px 420px at 85% -80px, rgba(31, 107, 255, 0.22), transparent 65%),
-    var(--jv-navy);
+  background: var(--jv-navy);
   color: #eaf1fb;
 }
 
@@ -29,8 +27,7 @@
 /* ---------- Header (64px, navy, visible wordmark) ---------- */
 .jv-shell .glass-nav {
   background: rgba(7, 26, 51, 0.92);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+
   border-bottom-color: rgba(255, 255, 255, 0.08);
   color: #fff;
 }

@@ -4,18 +4,17 @@ import OpportunityBrowser from "../components/opportunities/OpportunityBrowser";
 export default function FieldPage() {
   return (
     <PageShell
-      title="FIELD — Competitions & Challenges | JAVLIN"
+      title="FIELD · Competitions & Challenges | JAVLIN"
       description="Hackathons, case competitions and contests worth entering. Find the challenge that fits you."
       backgroundPreset="opportunities"
     >
       <section className="page-hero pillar-field tone-dark">
         <div className="container-px">
-          <p className="eyebrow">FIELD</p>
           <h1 className="page-title font-display mt-2">
-            Pick your challenge.
+            Student competitions
           </h1>
           <p className="page-lede mt-3 max-w-2xl">
-            Hackathons, case competitions and contests.
+            Compare deadlines, team sizes and prizes before you register.
           </p>
         </div>
       </section>

@@ -19,7 +19,7 @@
   isolation: isolate;
   overflow: hidden;
   border-radius: 20px;
-  background: linear-gradient(110deg, #071c40 20%, #154995 80%);
+  background: #0a2449;
   color: white;
 }
 .campus__identity { padding: 24px; width: 66%; }
@@ -127,7 +127,7 @@ body:has(.review-dialog[open]) { overflow: hidden; }
   color: #112442;
   box-shadow: 0 24px 80px #0003;
 }
-.review-dialog::backdrop { background: #031229a8; backdrop-filter: blur(5px); }
+.review-dialog::backdrop { background: #031229a8;  }
 .review-dialog form { display: grid; grid-template-columns: minmax(0,1fr); gap: 12px; padding: 20px; }
 .review-dialog form > header { border-bottom: 1px solid #e2e9f4; padding-bottom: 12px; }
 .review-dialog header h2 { font-size: 21px; font-weight: 820; letter-spacing: -.03em; }
