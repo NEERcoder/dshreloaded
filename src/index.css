@@ -3713,7 +3713,7 @@ table td {
 }
 
 .home-overview__search input::placeholder {
-  color: #758195;
+  color: #465c76;
 }
 
 .home-overview__search button {
@@ -3900,12 +3900,12 @@ table td {
   align-items: center;
   justify-content: flex-start;
   gap: 0.25rem;
-  border: 1px solid #e7ebf1;
-  border-radius: 10px;
-  background: #ffffff;
+  border-inline-end: 1px solid #d6e0ec;
   padding: 0.5rem 0.375rem;
   text-align: center;
 }
+
+.home-overview__person-card:last-child { border-inline-end: 0; }
 
 .home-overview__person-link {
   display: flex;
@@ -3924,7 +3924,7 @@ table td {
   width: 100%;
   overflow: hidden;
   color: #071a33;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 800;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -4063,22 +4063,26 @@ table td {
   min-width: 0;
   align-items: center;
   gap: 0.625rem;
-  border: 1px solid #e6ebf2;
-  border-radius: 10px;
-  background: #ffffff;
-  padding: 0.625rem;
+  border-top: 1px solid #d6e0ec;
+  padding: 0.625rem 0 0.25rem;
   color: inherit;
   text-decoration: none;
 }
 
+.home-overview__pulse-story:hover .home-overview__pulse-title {
+  color: #104cae;
+  text-decoration: underline;
+}
 .home-overview__pulse-story.is-featured {
   display: block;
+  border-top: none;
   overflow: hidden;
   padding: 0;
 }
 
 .home-overview__pulse-image {
   display: flex;
+  border-radius: 10px;
   width: 100%;
   aspect-ratio: 16 / 9;
   align-items: center;
@@ -4102,7 +4106,7 @@ table td {
 }
 
 .home-overview__pulse-story.is-featured .home-overview__pulse-copy {
-  padding: 0.75rem;
+  padding: 0.6rem 0 0;
 }
 
 .home-overview__pulse-category {
@@ -4117,25 +4121,29 @@ table td {
   display: -webkit-box;
   overflow: hidden;
   color: #071a33;
-  font-size: 11px;
+  font-size: 1rem;
   font-weight: 800;
   line-height: 1.35;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
 
+.home-overview__pulse-story.is-featured .home-overview__pulse-title {
+  font: 700 1.25rem/1.2 var(--jv-display);
+  -webkit-line-clamp: 3;
+}
 .home-overview__pulse-summary {
   display: -webkit-box;
   overflow: hidden;
   color: #50627a;
-  font-size: 12px;
+  font-size: 1rem;
   line-height: 1.45;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
 
 .home-overview__pulse-date {
-  color: #758195;
+  color: #465c76;
   font-size: 12px;
   font-weight: 650;
 }
@@ -4197,7 +4205,7 @@ table td {
   }
 
   .home-overview__person-name {
-    font-size: 11px;
+    font-size: 14px;
   }
 
   .home-overview__person-meta {
@@ -4210,9 +4218,6 @@ table td {
     font-size: 11px;
   }
 
-  .home-overview__pulse-title {
-    font-size: 12px;
-  }
 }
 
 @media (min-width: 1024px) {
@@ -4230,10 +4235,13 @@ table td {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
-  .home-overview__pulse-layout {
-    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
-    align-items: stretch;
+  .home-overview__pulse-story.is-featured {
+    display: grid;
+    grid-template-columns: 37% minmax(0,1fr);
+    align-items: start;
   }
+  .home-overview__pulse-image { aspect-ratio: 5 / 4; }
+  .home-overview__pulse-story.is-featured .home-overview__pulse-copy { padding:0; }
 
   .home-overview__pulse-list {
     align-content: start;
@@ -4450,7 +4458,7 @@ table td {
     gap: 0.5rem;
   }
   .home-overview__pulse-story.is-featured .home-overview__pulse-copy {
-    padding: 0.5rem 0.55rem;
+    padding: 0.6rem 0 0;
   }
   .home-overview__pulse-image {
     aspect-ratio: 16 / 7;
@@ -4467,7 +4475,7 @@ table td {
 /* ---------- Phone: compact section rail, search and top bar ---------- */
 @media (max-width: 767px) {
   :root {
-    --phone-fs-body: 13px;
+    --phone-fs-body: 16px;
     --phone-fs-meta: 11px;
     --phone-fs-title: 14px;
     --phone-card-pad: 0.65rem;
