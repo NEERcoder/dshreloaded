@@ -103,6 +103,10 @@ The mobile screenshot review caught a dark placeholder introduced by the shared 
 | [src/polish.css](https://github.com/NEERcoder/dshreloaded/blob/2b97b94fa34da48740100342f42437422d0a64f9/src/polish.css#L45) | 45, 51, 73 | Review search contrast and spacing |
 | [src/pages/JoinPage.tsx](https://github.com/NEERcoder/dshreloaded/blob/2b97b94fa34da48740100342f42437422d0a64f9/src/pages/JoinPage.tsx#L30) | 30, 75 | Join page heading and paragraph wrapping |
 
+### Live review page check
+
+The [first production check](https://github.com/NEERcoder/dshreloaded/actions/runs/52086824126) flagged the introductory text on `/college-reviews` during loading. At [src/polish.css lines 42 and 72](https://github.com/NEERcoder/dshreloaded/blob/2b97b94fa34da48740100342f42437422d0a64f9/src/polish.css#L42) the last paragraph took the count style even when the count was still loading. This introduced 0.06em letter spacing on desktop and hid the description on phones. A sibling selector now limits the compact treatment to the count and keeps the introduction visible.
+
 ## Verification before publication
 
 [Final branch checks](https://github.com/NEERcoder/dshreloaded/actions/runs/52086302422) covered the production build, 50 UX tests and 59 security checks. The source scan and the 16 local rendered scans returned no findings or advisories.

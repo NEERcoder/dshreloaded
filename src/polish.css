@@ -38,7 +38,7 @@
 .reviews-heading h1,.reviews-directory h2,.settings-panel h1 {font-family:inherit;font-weight:800;letter-spacing:-.035em;color:#0a2142}
 .reviews-heading h1,.settings-panel h1 {font-size:clamp(24px,2.5vw,31px);line-height:1.2}
 .reviews-heading p {margin-top:6px;color:#51698b}
-.reviews-heading p:last-child {font-size:11px;letter-spacing:.06em}
+.reviews-heading p + p {font-size:13px;letter-spacing:normal;text-transform:none}
 .reviews-directory {padding-bottom:30px}
 .reviews-directory h2 {font-size:19px}
 .reviews-directory>.card:first-child {background:#0d2e5c;padding:14px;border:0;border-radius:16px}
@@ -68,7 +68,7 @@
 @media(max-width:650px){
   .review-list {grid-template-columns:1fr;gap:8px}
   .reviews-heading {padding:13px 0 10px}
-  .reviews-heading p:last-child {display:none}
+  .reviews-heading p + p {display:none}
   .reviews-directory>.card:first-child {padding:10px}
   .review-controls {gap:7px}
   .review-controls .btn-primary {padding-inline:10px;font-size:12px}
