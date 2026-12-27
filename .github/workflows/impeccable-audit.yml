@@ -13,7 +13,7 @@ jobs:
         with:
           ref: main
           persist-credentials: false
-      - name: Verify review introductions before and after the count appears
+      - name: Check review introduction, phone widths and Trending poster spacing
         run: |
           npm install --prefix "$RUNNER_TEMP" --no-audit --no-fund playwright-core@1.56.1
           node <<'CHECK'
@@ -45,6 +45,18 @@ jobs:
                   if(state.size<16 || state.width<=0 || state.total>state.viewport || Math.abs(state.spacing-state.inherited)>0.0001 || Math.abs(state.spacing)>.01) process.exitCode=1;
                 }
                 if (ok.loaded.spacing!==ok.loading.spacing || ok.loading.size!==ok.loaded.size)process.exitCode=1;
+                await p.goto('https://javlin.space/',{waitUntil:'domcontentloaded'});
+                const seen=await p.waitForSelector('.trend__row > .trend-card',{timeout:7500}).catch(()=>null);
+                if(seen){
+                  const trend=await p.evaluate(()=>{
+                    const row=document.querySelector('.trend__row');
+                    const first=row.querySelector('.trend-card');
+                    const style=getComputedStyle(row);
+                    return {width:document.documentElement.scrollWidth,padding:parseFloat(style.paddingInlineStart),snap:parseFloat(style.scrollPaddingInlineStart),gap:parseFloat(style.columnGap),inset:first.getBoundingClientRect().left-row.getBoundingClientRect().left};
+                  });
+                  console.log("POSTERS",width,JSON.stringify(trend));
+                  if(trend.width>width||trend.inset<9||trend.snap!==trend.gap||trend.padding!==trend.snap)process.exitCode=1;
+                } else console.log("No featured poster in this response",width);
                 await p.close();
               }
             }finally{await b.close()}
@@ -54,7 +66,7 @@ jobs:
         if: always()
         run: |
           git rev-parse HEAD
-          test "$(git rev-parse HEAD)" = 57778d846a10aac0233f4289be4388cbfe057072
+          test "$(git rev-parse HEAD)" = f6234192bd7700825cca0fe8a3665c085c4b3c93
           npx --yes impeccable@4.13.21 detect . || test $? -eq 2
           npx --yes impeccable@4.13.21 detect https://javlin.space || test $? -eq 2
           for page in / /colleges /college-reviews /opportunities/competitions /opportunities/internships /signup /circle /pulse /events /login /explore; do
