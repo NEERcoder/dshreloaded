@@ -32,3 +32,23 @@ button.setup-clear {display:grid; place-items:center; color:#435974; width:36px;
  .dir-card .college-identity {flex-wrap:wrap;gap:6px}
  .dir-card .college-identity h3 {flex:1 0 100%;width:100%}
 }
+
+.campus__identity .college-identity {margin-block:12px 16px}
+.campus__identity .college-credit {margin:-7px 0 15px; color:#d7e6f9}
+#root .directory .dir-search:focus-within input:focus-visible {outline:none!important;box-shadow:none!important}
+#root .directory .dir-search:focus-within {outline:3px solid #91bfff;outline-offset:2px;box-shadow:none}
+#root .directory .dir-grid>.dir-card:not(.dir-video):only-child {
+  grid-column:span 2; display:grid; grid-template-columns:37% minmax(0,1fr);
+  gap:14px; align-items:center;
+}
+#root .directory .dir-grid>.dir-card:not(.dir-video):only-child .dir-copy {padding:0; gap:9px}
+#root .directory .dir-grid>.dir-card:not(.dir-video):only-child .dir-photo {aspect-ratio:1.35; align-self:center}
+#root .directory .dir-grid>.dir-card:not(.dir-video):only-child h3 {display:block; overflow:visible}
+@media (max-width:540px) {
+  .campus__identity .college-identity {margin-block:10px 13px}
+  .campus__identity .jv-college-logo {width:50px!important;height:50px!important}
+  #root .directory .dir-grid>.dir-card:not(.dir-video):only-child {grid-template-columns:32% minmax(0,1fr); gap:12px}
+  #root .directory .dir-grid>.dir-card:not(.dir-video):only-child .dir-photo {aspect-ratio:1}
+  .dir-grid>.dir-card:only-child .college-identity {flex-wrap:nowrap;gap:9px}
+  .dir-grid>.dir-card:only-child .college-identity h3 {flex:1 1 auto}
+}
