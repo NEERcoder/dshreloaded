@@ -1,3 +1,5 @@
+import FieldProblem, { fieldHelp, useFieldProblem } from "../components/auth/FieldProblem";
+import DialogLayer from "../components/DialogLayer";
 import { FormEvent, useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import PageShell from "../components/PageShell";
@@ -39,6 +41,7 @@ function ErrorNote({ children }: { children: React.ReactNode }) {
 }
 
 export default function LoginPage() {
+  const fields=useFieldProblem();
   const { user, loading } = useAuth();
   const { navigate, search } = useLocation();
 
@@ -100,25 +103,6 @@ export default function LoginPage() {
     return () => window.clearTimeout(timer);
   }, [resendCooldown]);
 
-  useEffect(() => {
-    if (!forgotOpen) return;
-
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape" && !recoveryLoading) {
-        setForgotOpen(false);
-      }
-    }
-
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    document.addEventListener("keydown", handleKeyDown);
-
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [forgotOpen, recoveryLoading]);
-
   async function handleLogin(event: FormEvent) {
     event.preventDefault();
     setError(null);
@@ -134,11 +118,11 @@ export default function LoginPage() {
     if (method === "email") {
       const cleanEmail = email.trim().toLowerCase();
       if (!isValidEmail(cleanEmail)) {
-        setError("Please enter a valid email address.");
+        fields.report("login-email","Enter an email address like name@example.com.");
         return;
       }
       if (!password) {
-        setError("Please enter your password.");
+        fields.report("login-password","Enter your password or choose Forgot password.");
         return;
       }
 
@@ -166,11 +150,11 @@ export default function LoginPage() {
 
     const phoneResult = buildE164Phone(dialCode, phone);
     if (!phoneResult.ok) {
-      setError(phoneResult.error);
+      fields.report("login-phone",phoneResult.error);
       return;
     }
     if (!password) {
-      setError("Please enter your password.");
+      fields.report("login-password","Enter your password or choose Forgot password.");
       return;
     }
 
@@ -215,6 +199,7 @@ export default function LoginPage() {
   }
 
   function openForgotPassword() {
+    fields.clear();
     setRecoveryMethod(method);
     setRecoveryEmail(email);
     setRecoveryPhone(phone);
@@ -247,7 +232,7 @@ export default function LoginPage() {
 
     const cleanEmail = recoveryEmail.trim().toLowerCase();
     if (!isValidEmail(cleanEmail)) {
-      setRecoveryError("Please enter a valid email address.");
+      fields.report("recovery-email","Enter an email address like name@example.com.");
       return;
     }
 
@@ -280,7 +265,7 @@ export default function LoginPage() {
 
     const phoneResult = buildE164Phone(recoveryDialCode, recoveryPhone);
     if (!phoneResult.ok) {
-      setRecoveryError(phoneResult.error);
+      fields.report("recovery-phone",phoneResult.error);
       return;
     }
 
@@ -311,11 +296,11 @@ export default function LoginPage() {
       return;
     }
     if (recoveryOtp.length !== 6) {
-      setRecoveryError("Enter the 6-digit code from the SMS.");
+      fields.report("recovery-otp","Enter the six digits we sent by text.");
       return;
     }
     if (newPassword.length < 8) {
-      setRecoveryError("Choose a new password with at least 8 characters.");
+      fields.report("recovery-new-password","Use at least 8 characters for your new password.");
       return;
     }
 
@@ -381,15 +366,16 @@ export default function LoginPage() {
 
   return (
     <PageShell
-      title="Log in | JAVLIN"
-      description="Log in to your JAVLIN student account."
+      title="Sign in | JAVLIN"
+      description="Sign in to your JAVLIN student account."
       backgroundPreset="explore"
     >
       <AuthFrame title="Welcome back">
           <MethodTabs
               value={method}
               onChange={(next) => {
-                setMethod(next);
+                fields.clear();
+              setMethod(next);
                 setError(null);
                 setInfoMessage(null);
                 setShowResendConfirmation(false);
@@ -397,7 +383,7 @@ export default function LoginPage() {
               disabled={submitting}
           />
 
-          <form onSubmit={handleLogin} noValidate>
+          <form onInput={fields.clearInput} onSubmit={handleLogin} noValidate>
             {error && <ErrorNote>{error}</ErrorNote>}
             {infoMessage && (
               <div
@@ -425,7 +411,7 @@ export default function LoginPage() {
                   Email
                 </label>
                 <input
-                  id="login-email"
+                  id="login-email" {...fieldHelp("login-email",fields.forField("login-email"))}
                   autoCapitalize="none"
                   spellCheck={false}
                   type="email"
@@ -437,11 +423,12 @@ export default function LoginPage() {
                   className="field-input disabled:opacity-60 disabled:cursor-not-allowed"
                   placeholder="you@example.com"
                 />
+                <FieldProblem id="login-email" problem={fields.forField("login-email")} />
               </div>
             ) : (
               <div className="mt-4">
                 <PhoneField
-                  id="login-phone"
+                  id="login-phone" problem={fields.forField("login-phone")}
                   dialCode={dialCode}
                   onDialCodeChange={setDialCode}
                   value={phone}
@@ -453,7 +440,7 @@ export default function LoginPage() {
 
             <div className="mt-4">
               <PasswordField
-                id="login-password"
+                id="login-password" problem={fields.forField("login-password")}
                 required
                 value={password}
                 onChange={setPassword}
@@ -476,12 +463,13 @@ export default function LoginPage() {
               disabled={submitting}
               className="btn-primary mt-6 w-full justify-center disabled:opacity-60"
             >
-              {submitting ? "Logging in…" : "Log in"}
+              {submitting ? "Signing in…" : "Sign in"}
             </button>
           </form>
 
           {forgotOpen &&
             createPortal(
+              <DialogLayer labelledBy="forgot-password-title" initial="input" dismiss={closeForgotPassword}>
               <div
                 className="fixed inset-0 z-[60] flex items-end justify-center bg-brand-navy/50 p-4 animate-fade-in sm:items-center"
                 onMouseDown={(event) => {
@@ -489,9 +477,6 @@ export default function LoginPage() {
                 }}
               >
                 <div
-                  role="dialog"
-                  aria-modal="true"
-                  aria-labelledby="forgot-password-title"
                   className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-[1.75rem] border border-surface-border bg-white p-6 shadow-lift sm:p-8"
                 >
                   <div className="flex items-start justify-between gap-4">
@@ -535,6 +520,7 @@ export default function LoginPage() {
                         <button
                           type="button"
                           onClick={() => {
+                            fields.clear();
                             setRecoveryMethod(recoveryMethod === "email" ? "phone" : "email");
                             setRecoveryError(null);
                             setRecoveryInfo(null);
@@ -556,14 +542,15 @@ export default function LoginPage() {
                       )}
 
                       {recoveryMethod === "email" ? (
-                        <form onSubmit={handleSendEmailReset} className="mt-4 space-y-4" noValidate>
+                        <form onInput={fields.clearInput} onSubmit={handleSendEmailReset} className="mt-4 space-y-4" noValidate>
                           <div>
                             <label className="field-label" htmlFor="recovery-email">
                               Email
                             </label>
                             <input
-                              id="recovery-email"
+                              id="recovery-email" {...fieldHelp("recovery-email",fields.forField("recovery-email"))}
                               type="email"
+                              required
                               autoComplete="email"
                               value={recoveryEmail}
                               onChange={(event) => setRecoveryEmail(event.target.value)}
@@ -572,6 +559,7 @@ export default function LoginPage() {
                               className="field-input disabled:cursor-not-allowed disabled:opacity-60"
                               placeholder="you@example.com"
                             />
+                            <FieldProblem id="recovery-email" problem={fields.forField("recovery-email")} />
                           </div>
                           <button
                             type="submit"
@@ -582,9 +570,9 @@ export default function LoginPage() {
                           </button>
                         </form>
                       ) : (
-                        <form onSubmit={handleSendPhoneReset} className="mt-4 space-y-4" noValidate>
+                        <form onInput={fields.clearInput} onSubmit={handleSendPhoneReset} className="mt-4 space-y-4" noValidate>
                           <PhoneField
-                            id="recovery-phone"
+                            id="recovery-phone" problem={fields.forField("recovery-phone")}
                             dialCode={recoveryDialCode}
                             onDialCodeChange={setRecoveryDialCode}
                             value={recoveryPhone}
@@ -606,7 +594,7 @@ export default function LoginPage() {
                   )}
 
                   {recoveryStep === "verify" && (
-                    <form onSubmit={handleVerifyPhoneReset} className="mt-6 space-y-4" noValidate>
+                    <form onInput={fields.clearInput} onSubmit={handleVerifyPhoneReset} className="mt-6 space-y-4" noValidate>
                       {recoveryError && <ErrorNote>{recoveryError}</ErrorNote>}
                       {recoveryInfo && (
                         <div
@@ -617,7 +605,7 @@ export default function LoginPage() {
                         </div>
                       )}
                       <OtpCodeInput
-                        id="recovery-otp"
+                        id="recovery-otp" problem={fields.forField("recovery-otp")}
                         value={recoveryOtp}
                         onChange={setRecoveryOtp}
                         disabled={recoveryLoading}
@@ -625,7 +613,7 @@ export default function LoginPage() {
                         helperText={`Sent to ${recoveryPhoneE164}`}
                       />
                       <PasswordField
-                        id="recovery-new-password"
+                        id="recovery-new-password" problem={fields.forField("recovery-new-password")}
                         label="New password"
                         value={newPassword}
                         onChange={setNewPassword}
@@ -676,7 +664,8 @@ export default function LoginPage() {
                     </div>
                   )}
                 </div>
-              </div>,
+              </div>
+              </DialogLayer>,
               document.body
             )}
 

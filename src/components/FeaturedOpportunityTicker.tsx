@@ -25,10 +25,10 @@ function ListingCard({ item, saved, toggle, compact = false, onBroken }: {
   const remaining = deadlinePillState(item.deadline, now);
   return (
     <article className={compact ? "trend-card is-result" : "trend-card"}>
-      <Link className="trend-card__link" href={item.href} aria-label={`${item.title} by ${item.organization}`}>
+      <Link className="trend-card__link" href={item.href}>
         {!compact && item.image && (
           <div className="trend__poster">
-            <img src={item.image} alt={`${item.title} poster`} decoding="async" loading="lazy"
+            <img src={item.image} alt="" decoding="async" loading="lazy"
               onError={() => onBroken?.(item.href)} />
           </div>
         )}
@@ -140,6 +140,7 @@ export default function FeaturedOpportunityTicker({ searchTerm = "" }: { searchT
   const saves = useSavedListings();
   const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
+  const [attempt, setAttempt] = useState(0);
   const [failed, setFailed] = useState(false);
   const [paused, setPaused] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
   useEffect(() => {
@@ -191,7 +192,7 @@ export default function FeaturedOpportunityTicker({ searchTerm = "" }: { searchT
       }).catch(() => { if (!cancelled) setFailed(true); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [searching]);
+  }, [searching,attempt]);
 
   const words = searchWords(query);
   const items = listings.filter((item) => searching
@@ -202,7 +203,7 @@ export default function FeaturedOpportunityTicker({ searchTerm = "" }: { searchT
   return (
     <section className="on-navy tone-dark" aria-label={searching ? "Search results" : "Trending opportunities"}>
       <div className="mb-2 flex items-center justify-between gap-2">
-        <h2 className="trend-heading">
+        <h2 className="trend-heading" tabIndex={-1}>
           {searching ? "Opportunities and events" : "Trending now"}
         </h2>
         {!searching && !loading && (overflow || expanded) && (
@@ -218,7 +219,11 @@ export default function FeaturedOpportunityTicker({ searchTerm = "" }: { searchT
           </div>
         )}
       </div>
-      {failed && <p role="alert" className="py-2 text-sm">Some opportunities couldn't load. Please try again later.</p>}
+      {failed && <p role="alert" className="py-2 text-sm">Some listings couldn’t load.{" "}
+        <button type="button" onClick={event => {
+          event.currentTarget.closest("section")?.querySelector<HTMLElement>(".trend-heading")?.focus();
+          setAttempt(n => n + 1);
+        }} className="min-h-[44px] px-2 font-bold underline">Retry listings</button></p>}
       {searching ? (
         <div className="grid gap-2 sm:grid-cols-2" aria-live="polite">
           {loading ? "Searching…" : !items.length && !failed ? "No matching opportunities or events." : items.map((item) => (

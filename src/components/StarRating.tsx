@@ -19,7 +19,7 @@ export default function StarRating({
     <span
       className={`inline-flex items-center gap-0.5 ${className}`}
       role="img"
-      aria-label={`${filled} out of ${max} stars`}
+      aria-label={`${Math.max(0,Math.min(max,value))} out of ${max} stars`}
     >
       {Array.from({ length: max }, (_, index) => (
         <Icon

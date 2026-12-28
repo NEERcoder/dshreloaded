@@ -1,4 +1,5 @@
-﻿import { lazy, Suspense, useEffect, useState } from "react";
+﻿import { lazy, Suspense, useContext, useEffect, useState } from "react";
+import { RouteFocus, SkipLink } from "./components/NavigationAccess";
 import { RouterProvider, useLocation } from "./lib/router";
 import { CursorProvider } from "./context/CursorContext";
 import { AuthProvider, useAuth } from "./context/AuthContext";
@@ -90,6 +91,8 @@ function HomeFeed() {
  * homepage feed so the shell and the standalone router never disagree.
  */
 function RouteContent({ path }: { path: string }) {
+  const inShell = useContext(SectionShellContext);
+  const loading = <div className="container-px mx-auto max-w-5xl py-10 text-base text-ink-700" role="status">Loading page…</div>;
   let page: React.ReactNode;
 
   if (path === "/assessments" || path === "/admin/assessments" || path.startsWith("/assessment/")) page = <AssessmentPage key={path} path={path} />;
@@ -140,26 +143,14 @@ function RouteContent({ path }: { path: string }) {
   else if (path.startsWith("/apply/")) {
     // Apply with JAVLIN: only internships an admin set to that mode ever link here.
     const id = path.replace("/apply/", "").replace(/\/$/, "");
-    page = (
-      <Suspense fallback={null}>
-        <InternshipApplyPage key={id} internshipId={id} />
-      </Suspense>
-    );
-  } else if (path === "/applications") {
-    page = (
-      <Suspense fallback={null}>
-        <MyApplicationsPage />
-      </Suspense>
-    );
-  } else if (path === "/resumes") page = (
-    <Suspense fallback={null}>
-      <ResumesPage />
-    </Suspense>
-  );
+    page = <InternshipApplyPage key={id} internshipId={id} />;
+  } else if (path === "/applications") page = <MyApplicationsPage />;
+  else if (path === "/resumes") page = <ResumesPage />;
   else page = <HomeFeed />;
 
   return (
-    <Suspense fallback={<div className="container-px mx-auto max-w-5xl py-10 text-sm text-ink-500" aria-busy="true">Loading page…</div>}>
+    <Suspense fallback={inShell ? loading : <main id="main-content" tabIndex={-1}>{loading}</main>}>
+      <RouteFocus path={path} />
       {page}
     </Suspense>
   );
@@ -203,7 +194,7 @@ function SectionShell({ path }: { path: string }) {
         }${hasTabs ? " shell-row" : ""}`}
       >
         {sidebarOpen && <HomeSidebar />}
-        <main className={`min-w-0 flex-1${navySection ? " section-navy" : ""}`}>
+        <main id="main-content" tabIndex={-1} className={`min-w-0 flex-1${navySection ? " section-navy" : ""}`}>
           <SectionSearchProvider path={path}>
             {hasTabs ? <SectionTabs /> : null}
             <PageTransition variant="section">
@@ -239,6 +230,7 @@ export default function App() {
       <AuthProvider>
         <CursorProvider>
           <NotificationProvider>
+            <SkipLink />
             <PushForeground />
             <AppRouter />
             <MobileSectionBar />

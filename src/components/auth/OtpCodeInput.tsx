@@ -1,3 +1,4 @@
+import FieldProblem, { fieldHelp } from "./FieldProblem";
 type OtpCodeInputProps = {
   id: string;
   label?: string;
@@ -7,6 +8,7 @@ type OtpCodeInputProps = {
   autoFocus?: boolean;
   length?: number;
   helperText?: string;
+  problem?: string;
 };
 
 /**
@@ -23,6 +25,7 @@ export default function OtpCodeInput({
   autoFocus,
   length = 6,
   helperText,
+  problem,
 }: OtpCodeInputProps) {
   function handleChange(raw: string) {
     const digits = raw.replace(/\D/g, "").slice(0, length);
@@ -36,6 +39,8 @@ export default function OtpCodeInput({
       </label>
       <input
         id={id}
+        required
+        {...fieldHelp(id,problem,helperText)}
         type="text"
         inputMode="numeric"
         autoComplete="one-time-code"
@@ -46,7 +51,8 @@ export default function OtpCodeInput({
         placeholder={"•".repeat(length)}
         className="field-input mt-0 text-center text-lg font-bold tracking-[0.5em] placeholder:tracking-[0.3em] disabled:cursor-not-allowed disabled:opacity-60"
       />
-      {helperText ? <p className="mt-1 meta">{helperText}</p> : null}
+      <FieldProblem id={id} problem={problem}/>
+      {helperText ? <p id={id+"-hint"} className="auth-assist">{helperText}</p> : null}
     </div>
   );
 }

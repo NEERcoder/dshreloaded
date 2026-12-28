@@ -1,5 +1,6 @@
+import DialogLayer from "../../DialogLayer";
 import { useCompetitionProgress } from "../../../hooks/useCompetitionProgress";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Icon from "../../Icon";
 import {
   getOpportunities,
@@ -94,7 +95,6 @@ export default function JavlinOpportunityBrowser({
   const [search, setSearch] = useSectionSearch(searchPlaceholder);
   const [streamEnabled, setStreamEnabled] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
-  const sheetCloseRef = useRef<HTMLButtonElement>(null);
   const { isSaved, toggle: toggleSaved } = useSavedListings();
 
   const categoriesKey = categories.join("|");
@@ -136,16 +136,6 @@ export default function JavlinOpportunityBrowser({
       cancelled = true;
     };
   }, []);
-
-  useEffect(() => {
-    if (!sheetOpen) return;
-    sheetCloseRef.current?.focus();
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setSheetOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [sheetOpen]);
 
   const owned = useMemo(
     () => (belongs ? items.filter((item) => belongs(item)) : items),
@@ -394,18 +384,15 @@ export default function JavlinOpportunityBrowser({
       </div>
 
       {sheetOpen && (
+        <DialogLayer label={sidebar === "filters" ? "Filters" : "Location filters"} dismiss={()=>setSheetOpen(false)}>
         <div className="jv-sheet-backdrop" onClick={() => setSheetOpen(false)}>
           <div
             className="jv-sheet"
-            role="dialog"
-            aria-modal="true"
-            aria-label={sidebar === "filters" ? "Filters" : "Location filters"}
             onClick={(event) => event.stopPropagation()}
           >
             <div className="jv-sheet__head">
               <h2 className="jv-sheet__title">{sidebar === "filters" ? "Filters" : "Location"}</h2>
               <button
-                ref={sheetCloseRef}
                 type="button"
                 className="jv-sheet__close"
                 aria-label="Close filters"
@@ -424,6 +411,7 @@ export default function JavlinOpportunityBrowser({
             </button>
           </div>
         </div>
+        </DialogLayer>
       )}
     </div>
   );

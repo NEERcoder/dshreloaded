@@ -104,6 +104,7 @@ export default function CollegePage({ slug }: { slug: string }) {
   if (loading) {
     return (
       <PageShell title="Loading college profile | JAVLIN">
+        <h1 className="sr-only">Loading college profile</h1>
         <SkeletonCollegePage />
       </PageShell>
     );

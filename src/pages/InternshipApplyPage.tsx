@@ -42,6 +42,19 @@ export default function InternshipApplyPage({ internshipId }: { internshipId: st
   const [answers, setAnswers] = useState<AnswerMap>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [step, setStep] = useState<Step>("resume");
+  const previousStep = useRef(step);
+  useEffect(() => {
+    if (previousStep.current === step) return;
+    previousStep.current = step;
+    const invalid = document.querySelector<HTMLElement>('section[aria-label="Application questions"] [aria-invalid="true"]');
+    if (!invalid) document.querySelector<HTMLElement>("[data-step-heading]")?.focus();
+  }, [step]);
+  function focusProblem() {
+    requestAnimationFrame(() => {
+      const field = document.querySelector<HTMLElement>('section[aria-label="Application questions"] [aria-invalid="true"]');
+      (field?.querySelector("input") ?? field)?.focus();
+    });
+  }
   const [preview, setPreview] = useState<ResumeRecord | null>(null);
   const [profile, setProfile] = useState<{ name: string; college: string; course: string; year: number | null; phone: string | null } | null>(null);
   const [sharePhone, setSharePhone] = useState(false);
@@ -123,7 +136,7 @@ export default function InternshipApplyPage({ internshipId }: { internshipId: st
   if (!user) {
     return shell(
       <div className="card mt-6 p-6 text-center">
-        <h1 className="text-xl font-extrabold text-ink-900">Log in to apply</h1>
+        <h1 className="text-xl font-extrabold text-ink-900">Sign in to apply</h1>
         <p className="mx-auto mt-2 max-w-sm text-sm text-ink-600">Applications through JAVLIN are saved to your account so you can track their status.</p>
         <Link href={`/login?next=${encodeURIComponent(path)}`} className="btn-primary mt-4 inline-flex min-h-[44px] justify-center px-5 text-sm font-bold">Log in</Link>
       </div>
@@ -171,7 +184,7 @@ export default function InternshipApplyPage({ internshipId }: { internshipId: st
     const v = validateAnswers(questions, answers);
     setErrors(v.errors);
     if (Object.keys(v.errors).length) {
-      document.getElementById(`q-${Object.keys(v.errors)[0]}`)?.focus();
+      focusProblem();
       return;
     }
     setStep("review");
@@ -180,7 +193,11 @@ export default function InternshipApplyPage({ internshipId }: { internshipId: st
   async function submit() {
     if (!selected || inFlight.current) return; // second click while the first is running: ignored
     const v = validateAnswers(questions, answers);
-    if (Object.keys(v.errors).length) { setErrors(v.errors); setStep("questions"); return; }
+    if (Object.keys(v.errors).length) { setErrors(v.errors); setStep("questions"); focusProblem(); return; }
+    if (!navigator.onLine) {
+      setSubmitError("You’re offline. Keep this tab open. Reconnect and submit your application again.");
+      return;
+    }
     inFlight.current = true;
     setSubmitting(true);
     setSubmitError(null);
@@ -190,8 +207,8 @@ export default function InternshipApplyPage({ internshipId }: { internshipId: st
       if (res.data.result !== "already_applied") cue("complete");
       setResult(res.data);
       setStep("done");
-    } catch (error) {
-      setSubmitError(error instanceof Error ? error.message : "Could not submit. Please try again.");
+    } catch {
+      setSubmitError("We couldn’t confirm submission. Check My applications in another tab before trying again.");
     } finally {
       inFlight.current = false;
       setSubmitting(false);
@@ -210,7 +227,7 @@ export default function InternshipApplyPage({ internshipId }: { internshipId: st
         <div className="flex items-start gap-3">
           <Icon name="check-circle" className="mt-0.5 h-6 w-6 shrink-0 text-brand-blue" />
           <div>
-            <h1 className="text-xl font-extrabold text-ink-900">{already ? "You had already applied" : "Application submitted"}</h1>
+            <h1 data-step-heading tabIndex={-1} className="text-xl font-extrabold text-ink-900">{already ? "You had already applied" : "Application submitted"}</h1>
             <p className="mt-1 text-sm text-ink-700">
               {already ? "We kept your original application." : <>Your application for <strong>{form.internship.title}</strong> at {form.internship.organization} has been submitted.</>}
             </p>
@@ -233,9 +250,9 @@ export default function InternshipApplyPage({ internshipId }: { internshipId: st
       <h1 className="mt-4 text-2xl font-extrabold text-ink-900">Apply to {form.internship.title}</h1>
       <p className="text-sm text-ink-600">{form.internship.organization}</p>
 
-      <ol className="mt-4 flex items-center gap-2 text-[12.5px] font-bold" aria-label="Progress">
+      <ol className="mt-4 flex flex-wrap items-center gap-2 text-[12.5px] font-bold" aria-label="Progress">
         {steps.map((label, i) => (
-          <li key={label} aria-current={i === shownIndex ? "step" : undefined} className={`flex items-center gap-2 ${i === shownIndex ? "text-brand-blue" : i < shownIndex ? "text-ink-800" : "text-ink-400"}`}>
+          <li key={label} aria-current={i === shownIndex ? "step" : undefined} className={`flex items-center gap-2 ${i === shownIndex ? "text-brand-blue" : i < shownIndex ? "text-ink-800" : "text-ink-600"}`}>
             <span className={`flex h-6 w-6 items-center justify-center rounded-full text-[11px] ${i <= shownIndex ? "bg-brand-blue text-white" : "bg-surface-pale text-ink-500"}`}>{i + 1}</span>
             {label}{i < steps.length - 1 && <span aria-hidden className="mx-1 text-ink-300">·</span>}
           </li>
@@ -245,7 +262,7 @@ export default function InternshipApplyPage({ internshipId }: { internshipId: st
       <div className="card mt-4 p-4 sm:p-6">
         {step === "resume" && (
           <section aria-label="Choose a resume">
-            <h2 className="text-base font-extrabold text-ink-900">Choose your resume</h2>
+            <h2 data-step-heading tabIndex={-1} className="text-base font-extrabold text-ink-900">Choose your resume</h2>
             <p className="mt-1 text-[13px] text-ink-600">Pick one saved resume. It is copied into your application when you submit.</p>
             {resumes.length === 0 ? (
               <div className="mt-4 grid gap-2 sm:grid-cols-2">
@@ -302,7 +319,7 @@ export default function InternshipApplyPage({ internshipId }: { internshipId: st
 
         {step === "questions" && (
           <section aria-label="Application questions">
-            <h2 className="text-base font-extrabold text-ink-900">A few questions</h2>
+            <h2 data-step-heading tabIndex={-1} className="text-base font-extrabold text-ink-900">Application questions</h2>
             <p className="mb-4 mt-1 text-[13px] text-ink-600">Asked by {form.internship.organization}. Fields marked * are required.</p>
             <ApplicationQuestionsForm questions={questions} answers={answers} errors={errors} onChange={setAnswer} />
             <div className="mt-5 flex justify-between gap-2">
@@ -314,7 +331,7 @@ export default function InternshipApplyPage({ internshipId }: { internshipId: st
 
         {step === "review" && selected && (
           <section aria-label="Review your application">
-            <h2 className="text-base font-extrabold text-ink-900">Review and submit</h2>
+            <h2 data-step-heading tabIndex={-1} className="text-base font-extrabold text-ink-900">Review and submit</h2>
             <dl className="mt-4 grid gap-4 text-[13.5px]">
               <div>
                 <dt className="text-[11.5px] font-extrabold uppercase tracking-wider text-ink-500">Internship</dt>

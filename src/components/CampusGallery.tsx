@@ -74,7 +74,7 @@ export default function CampusGallery({ college }: Props) {
   };
   return <>
     <section className="cg-strip" aria-label="Campus photos" {...gestures}>
-      <button className="cg-open" aria-label={"Enlarge " + label} onClick={(e) => {
+      <button className="cg-open" aria-label={"Enlarge " + college.name + " photo " + (active+1) + " / " + n} onClick={(e) => {
         if (!suppressClick.current || e.detail === 0) show(true);
         suppressClick.current = false;
       }} onPointerDown={() => {suppressClick.current = false;}}>

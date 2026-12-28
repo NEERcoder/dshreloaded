@@ -7,7 +7,7 @@ export default function Page({ path }: { path: string }) {
   const { user, isAdmin, loading } = useAuth();
   const admin = path === "/admin/assessments";
   return (
-    <main className="ax-root">
+    <main id="main-content" tabIndex={-1} className="ax-root">
       <div className="ax">
         <header className="ax-row">
           <img src="/brand/javlin-logo-transparent.png" alt="JAVLIN" />

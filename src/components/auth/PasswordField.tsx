@@ -1,3 +1,4 @@
+import FieldProblem, { fieldHelp } from "./FieldProblem";
 import { useState, type ReactNode } from "react";
 
 type PasswordFieldProps = {
@@ -10,6 +11,7 @@ type PasswordFieldProps = {
   placeholder?: string;
   required?: boolean;
   helperText?: string;
+  problem?: string;
   action?: ReactNode;
 };
 
@@ -28,6 +30,7 @@ export default function PasswordField({
   placeholder = "••••••••",
   required,
   helperText,
+  problem,
   action,
 }: PasswordFieldProps) {
   const [visible, setVisible] = useState(false);
@@ -43,6 +46,7 @@ export default function PasswordField({
       <div className="password-entry relative mt-1.5">
         <input
           id={id}
+          {...fieldHelp(id,problem,helperText)}
           type={visible ? "text" : "password"}
           autoComplete={autoComplete}
           autoCapitalize="none"
@@ -52,7 +56,6 @@ export default function PasswordField({
           value={value}
           onChange={(event) => onChange(event.target.value)}
           placeholder={placeholder}
-          aria-describedby={helperText ? id + "-hint" : undefined}
           className="field-input !mt-0 !pr-16 disabled:cursor-not-allowed disabled:opacity-60"
         />
         <button
@@ -66,7 +69,8 @@ export default function PasswordField({
           {visible ? "Hide" : "Show"}
         </button>
       </div>
-      {helperText && <p className="meta mt-1" id={id + "-hint"}>{helperText}</p>}
+      <FieldProblem id={id} problem={problem}/>
+      {helperText && <p className="auth-assist" id={id + "-hint"}>{helperText}</p>}
     </div>
   );
 }

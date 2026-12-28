@@ -42,7 +42,10 @@ export default function AccountMenu({
       if (wrapRef.current && !wrapRef.current.contains(event.target as Node)) setOpen(false);
     };
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        setOpen(false);
+        wrapRef.current?.querySelector("button")?.focus();
+      }
     };
     document.addEventListener("mousedown", onPointerDown);
     window.addEventListener("keydown", onKeyDown);
@@ -78,11 +81,12 @@ export default function AccountMenu({
     "flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
 
   return (
-    <div ref={wrapRef} className={`relative ${className}`}>
+    <div ref={wrapRef} onBlur={e=>{
+      if(e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+    }} className={`relative ${className}`}>
       <button
         type="button"
-        onClick={() => setOpen((value) => !value)}
-        aria-haspopup="menu"
+       onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-label={user ? "Account menu" : "Account"}
         className={
@@ -114,7 +118,7 @@ export default function AccountMenu({
 
       {open && (
         <div
-          role="menu"
+          role="group" aria-label="Account actions"
           className="glass-card glass-edge absolute right-0 top-[calc(100%+0.5rem)] z-50 w-[280px] max-w-[calc(100vw-20px)] rounded-xl p-1.5 shadow-lift"
         >
           {user ? (
@@ -138,20 +142,20 @@ export default function AccountMenu({
               </div>
               <div className="my-1 h-px bg-surface-border" />
 
-              <Link href={profileHref} role="menuitem" onClick={() => setOpen(false)} className={`${itemClass} text-ink-900 hover:bg-brand-blue-soft hover:text-brand-blue`}>
+              <Link href={profileHref} onClick={() => setOpen(false)} className={`${itemClass} text-ink-900 hover:bg-brand-blue-soft hover:text-brand-blue`}>
                 <PackIcon name="profile" size={20} className="shrink-0" />
                 View Profile
               </Link>
-              <Link href="/resumes" role="menuitem" onClick={() => setOpen(false)} className={`${itemClass} text-ink-900 hover:bg-brand-blue-soft hover:text-brand-blue`}>
+              <Link href="/resumes" onClick={() => setOpen(false)} className={`${itemClass} text-ink-900 hover:bg-brand-blue-soft hover:text-brand-blue`}>
                 <PackIcon name="resume" size={20} className="shrink-0" />
                 My Resumes
               </Link>
-              <Link href="/applications" role="menuitem" onClick={() => setOpen(false)} className={`${itemClass} text-ink-900 hover:bg-brand-blue-soft hover:text-brand-blue`}>
+              <Link href="/applications" onClick={() => setOpen(false)} className={`${itemClass} text-ink-900 hover:bg-brand-blue-soft hover:text-brand-blue`}>
                 <PackIcon name="applications" size={20} className="shrink-0" />
                 My Applications
               </Link>
               <span
-                role="menuitem"
+
                 aria-disabled="true"
                 title="Coming soon"
                 className={`${itemClass} cursor-not-allowed select-none text-ink-400`}
@@ -160,13 +164,13 @@ export default function AccountMenu({
                 My Certificates
                 <span className="ml-auto rounded-full bg-surface-soft px-1.5 py-0.5 text-[12px] font-black uppercase tracking-wider text-ink-500">Soon</span>
               </span>
-              <Link href="/settings" role="menuitem" onClick={() => setOpen(false)} className={`${itemClass} text-ink-900 hover:bg-brand-blue-soft hover:text-brand-blue`}>
+              <Link href="/settings" onClick={() => setOpen(false)} className={`${itemClass} text-ink-900 hover:bg-brand-blue-soft hover:text-brand-blue`}>
                 <PackIcon name="settings" size={20} className="shrink-0" />
                 Settings
               </Link>
 
               <div className="my-1 h-px bg-surface-border" />
-              <button type="button" role="menuitem" onClick={handleSignOut} className={`${itemClass} text-ink-600 hover:bg-brand-red-soft hover:text-brand-red-ink`}>
+              <button type="button" onClick={handleSignOut} className={`${itemClass} text-ink-600 hover:bg-brand-red-soft hover:text-brand-red-ink`}>
                 <Icon name="logout" className="h-4 w-4 shrink-0" />
                 Log Out
               </button>
@@ -174,11 +178,11 @@ export default function AccountMenu({
           ) : (
             <div className="p-1.5">
               <p className="px-2 py-1 text-xs font-semibold text-ink-500">Sign in to view your profile, league and connections.</p>
-              <Link href="/login" role="menuitem" onClick={() => setOpen(false)} className={`${itemClass} mt-1 bg-brand-blue text-white hover:bg-brand-blue-dark`}>
+              <Link href="/login" onClick={() => setOpen(false)} className={`${itemClass} mt-1 bg-brand-blue text-white hover:bg-brand-blue-dark`}>
                 <Icon name="user" className="h-4 w-4 shrink-0" />
                 Log In
               </Link>
-              <Link href="/signup" role="menuitem" onClick={() => setOpen(false)} className={`${itemClass} mt-1 text-brand-blue hover:bg-brand-blue-soft`}>
+              <Link href="/signup" onClick={() => setOpen(false)} className={`${itemClass} mt-1 text-brand-blue hover:bg-brand-blue-soft`}>
                 <Icon name="users" className="h-4 w-4 shrink-0" />
                 Sign Up
               </Link>

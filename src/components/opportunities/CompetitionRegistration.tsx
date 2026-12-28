@@ -2,6 +2,7 @@ import { progressLabel, progressOf, rosterHint, type Progress } from "../../lib/
 import { cue } from "../../lib/feedback";
 import { useEffect, useRef, useState } from "react";
 import Icon from "../Icon";
+import FieldProblem, {fieldHelp, useFieldProblem} from "../auth/FieldProblem";
 import RoundTracker from "./RoundTracker";
 import { Link, useLocation } from "../../lib/router";
 import { useAuth } from "../../context/AuthContext";
@@ -48,6 +49,9 @@ export default function CompetitionRegistration({ opportunity, roundJump, onRegi
   const [mode, setMode] = useState<Mode>("menu");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const fields = useFieldProblem();
+  const [teamsState, setTeamsState] = useState<"loading" | "ready" | "failed">("loading");
+  const [teamsRetry, setTeamsRetry] = useState(0);
   const [teamName, setTeamName] = useState("");
   const [code, setCode] = useState("");
   const [discoverable, setDiscoverable] = useState<DiscoverableCompetitionTeam[]>([]);
@@ -64,11 +68,17 @@ export default function CompetitionRegistration({ opportunity, roundJump, onRegi
 
   async function refreshRegistration() {
     const version = ++revision.current;
-    const [result,count] = await Promise.all([
+    const data = await Promise.all([
       user ? getMyCompetitionRegistration(opportunity.id) : Promise.resolve({data:null,error:null}),
       getCompetitionRegisteredTeamCount(opportunity.id)
-    ]);
+    ]).catch(() => null);
     if (version !== revision.current) return;
+    if (!data) {
+      setRegistrationLoaded(true);
+      setRegistrationError(true);
+      return;
+    }
+    const [result,count] = data;
     setRegistrationError(Boolean(result.error));
     if (!result.error) setRegistration(result.data);
     setRegisteredTeams(count.error ? null : count.data);
@@ -89,15 +99,29 @@ export default function CompetitionRegistration({ opportunity, roundJump, onRegi
   useEffect(() => {
     if (mode !== "join") return;
     let cancelled = false;
+    setTeamsState("loading");
     getDiscoverableCompetitionTeams(opportunity.id).then((result) => {
+      if (cancelled) return;
+      setTeamsState(result.error ? "failed" : "ready");
       // `recruiting` is false once the deadline passes, the team is full or it
       // has withdrawn.
       if (!cancelled) setDiscoverable((result.data ?? []).filter((team) => team.recruiting));
-    });
+    }).catch(() => { if (!cancelled) setTeamsState("failed"); });
     return () => {
       cancelled = true;
     };
-  }, [mode, opportunity.id]);
+  }, [mode, opportunity.id, teamsRetry]);
+
+  function chooseMode(next: Mode) {
+    fields.clear();
+    setNotice(null);
+    setMode(next);
+    requestAnimationFrame(() => {
+      const id = next === "create" ? "team-name" : next === "join" ? "team-code" :
+        next === "solo" ? "solo-entry" : "entry-heading";
+      document.getElementById(id)?.focus();
+    });
+  }
 
   const entered = registration?.status === "registered";
   const progress = registration ? progressOf(registration) : null;
@@ -111,20 +135,30 @@ export default function CompetitionRegistration({ opportunity, roundJump, onRegi
     navigate(`/login?next=${encodeURIComponent(`/opportunities/${opportunity.id}`)}`);
   }
 
+  const uncertain = "We couldn’t confirm this change. Check your entry before trying again.";
   async function run(action: () => Promise<{ error: string | null; data: unknown }>, success: string) {
+    if (busy) return false;
     setBusy(true);
     setNotice(null);
-    const result = await action();
-    if (result.error) {
-      setBusy(false);
-      setNotice(result.error);
+    try {
+      const result = await action();
+      if (result.error) {
+        setNotice(/network|failed to fetch|load failed/i.test(result.error) ? uncertain : result.error);
+        return false;
+      }
+      await refreshRegistration();
+      cue(success.includes("withdrawn") ? "undo" : "complete");
+      setNotice(success);
+      requestAnimationFrame(() => {
+        if (document.activeElement === document.body) document.getElementById("entry-heading")?.focus();
+      });
+      return true;
+    } catch {
+      setNotice(uncertain);
       return false;
+    } finally {
+      setBusy(false);
     }
-    await refreshRegistration();
-    setBusy(false);
-    cue(success.includes("withdrawn") ? "undo" : "complete");
-    setNotice(success==="Team created." || success==="Registration withdrawn." ? success : null);
-    return true;
   }
 
   if (!isCompetition || !options.solo && !options.createTeam && !options.joinTeam) {
@@ -138,7 +172,7 @@ export default function CompetitionRegistration({ opportunity, roundJump, onRegi
     <section id="registration" className="entry-form" aria-label="Registration">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h2 className="mt-1.5 text-lg font-extrabold text-ink-900">
+          <h2 id="entry-heading" tabIndex={-1} className="mt-1.5 text-lg font-extrabold text-ink-900">
             {registration ? registration.teamName || "Individual entry" : open ? "Choose how to enter" : "Registration closed"}
           </h2>
         </div>
@@ -200,20 +234,20 @@ export default function CompetitionRegistration({ opportunity, roundJump, onRegi
         <>
           <button
             type="button"
-            onClick={() => setMode("solo")}
-            disabled={!options.solo}
+            onClick={() => chooseMode("solo")}
+            disabled={busy || !options.solo}
             className="btn-primary mt-4 min-h-[52px] w-full justify-center text-base disabled:hidden"
           >
             Register solo <Icon name="arrow" className="h-4 w-4" />
           </button>
           <div className="mt-3 grid gap-2 sm:grid-cols-2">
             {options.createTeam && (
-              <button type="button" onClick={() => setMode("create")} className="btn-outline-blue min-h-[44px] justify-center text-sm">
+              <button type="button" disabled={busy} onClick={() => chooseMode("create")} className="btn-outline-blue min-h-[44px] justify-center text-sm">
                 <Icon name="plus" className="h-4 w-4" /> Create a Team
               </button>
             )}
             {options.joinTeam && (
-              <button type="button" onClick={() => setMode("join")} className="btn-ghost min-h-[44px] justify-center text-sm font-bold">
+              <button type="button" disabled={busy} onClick={() => chooseMode("join")} className="btn-ghost min-h-[44px] justify-center text-sm font-bold">
                 <Icon name="users" className="h-4 w-4" /> Join a Team
               </button>
             )}
@@ -221,7 +255,7 @@ export default function CompetitionRegistration({ opportunity, roundJump, onRegi
         </>
       ) : mode === "solo" ? (
         <div className="mt-4 rounded-xl border border-surface-border p-4">
-          <p className="text-sm font-bold text-ink-800">Enter as an individual</p>
+          <p id="solo-entry" tabIndex={-1} className="text-sm font-bold text-ink-800">Enter as an individual</p>
           <p className="mt-1 text-sm text-ink-500">
             This registers you on JAVLIN for {opportunity.title}. You can withdraw until the
             deadline.
@@ -236,17 +270,17 @@ export default function CompetitionRegistration({ opportunity, roundJump, onRegi
           >
             {busy ? "Registering…" : "Join Solo"}
           </button>
-          <button type="button" onClick={() => setMode("menu")} className="mt-2 text-xs font-bold text-ink-500 hover:underline">
+          <button type="button" disabled={busy} onClick={() => chooseMode("menu")} className="mt-2 text-xs font-bold text-ink-500 hover:underline">
             Back
           </button>
         </div>
       ) : mode === "create" ? (
-        <form
+        <form noValidate
           className="mt-4 rounded-xl border border-surface-border p-4"
           onSubmit={async (event) => {
             event.preventDefault();
             if (!teamName.trim()) {
-              setNotice("Give the team a name first.");
+              fields.report("team-name", "Enter a team name to continue.");
               return;
             }
             const ok = await run(
@@ -261,33 +295,34 @@ export default function CompetitionRegistration({ opportunity, roundJump, onRegi
         >
           <label className="field-label" htmlFor="team-name">Team name</label>
           <input
-            id="team-name"
+            id="team-name" required {...fieldHelp("team-name", fields.forField("team-name"), "team size")}
             value={teamName}
-            onChange={(event) => setTeamName(event.target.value)}
+            onChange={(event) => { fields.clear(); setTeamName(event.target.value); }}
             className="field-input"
             placeholder="e.g. Quantum Leap"
             maxLength={60}
           />
-          <p className="mt-1 text-xs text-ink-500">
+          <FieldProblem id="team-name" problem={fields.forField("team-name")} />
+          <p className="mt-1 text-xs text-ink-600">
             {opportunity.title} · you become the captain.
             {opportunity.maxTeamSize ? ` Up to ${opportunity.maxTeamSize} members.` : ""}
           </p>
-          <p className="mt-1 text-xs text-ink-600">Registration is automatic at {minSize} {minSize === 1 ? "member" : "members"}, including you.</p>
+          <p id="team-name-hint" className="mt-1 text-xs text-ink-600">Registration is automatic at {minSize} {minSize === 1 ? "member" : "members"}, including you.</p>
           <button type="submit" disabled={busy} className="btn-primary mt-3 min-h-[48px] w-full justify-center">
             {busy ? "Creating…" : "Create Team"}
           </button>
-          <button type="button" onClick={() => setMode("menu")} className="mt-2 text-xs font-bold text-ink-500 hover:underline">
+          <button type="button" disabled={busy} onClick={() => chooseMode("menu")} className="mt-2 text-xs font-bold text-ink-500 hover:underline">
             Back
           </button>
         </form>
       ) : (
         <div className="mt-4 space-y-4">
-          <form
+          <form noValidate
             className="rounded-xl border border-surface-border p-4"
             onSubmit={async (event) => {
               event.preventDefault();
               if (!code.trim()) {
-                setNotice("Enter the team code you were given.");
+                fields.report("team-code", "Enter the code from your team captain.");
                 return;
               }
               const ok = await run(() => joinCompetitionTeamByCode(code.trim(), opportunity.id), "You joined the team.");
@@ -297,13 +332,13 @@ export default function CompetitionRegistration({ opportunity, roundJump, onRegi
               }
             }}
           >
-            <label className="field-label" htmlFor="team-code">Join with Team Code</label>
+            <label className="field-label" htmlFor="team-code">Team code</label>
             <div className="flex gap-2">
               <input
-                id="team-code"
+                id="team-code" required {...fieldHelp("team-code", fields.forField("team-code"), "join rule")}
                 value={code}
-                onChange={(event) => setCode(event.target.value.toUpperCase())}
-                className="field-input flex-1 tracking-widest"
+                onChange={(event) => { fields.clear(); setCode(event.target.value.toUpperCase()); }}
+                className="field-input min-w-0 flex-1 tracking-wide"
                 placeholder="JAVLIN-XXXXX"
                 autoComplete="off"
               />
@@ -311,16 +346,20 @@ export default function CompetitionRegistration({ opportunity, roundJump, onRegi
                 Join
               </button>
             </div>
-            <p className="mt-1.5 text-xs text-ink-500">
+            <FieldProblem id="team-code" problem={fields.forField("team-code")} />
+            <p id="team-code-hint" className="mt-1.5 text-xs text-ink-600">
               A private code adds you immediately. Requests below need captain approval.
             </p>
           </form>
 
           <div>
             <p className="field-label">Teams looking for members</p>
-            {discoverable.length === 0 ? (
+            {teamsState === "loading" ? <p role="status">Checking for teams…</p> :
+            teamsState === "failed" ? <p role="alert">Couldn’t load teams.{" "}
+              <button type="button" className="btn-ghost" onClick={() => setTeamsRetry(n => n + 1)}>Try again</button>
+            </p> : discoverable.length === 0 ? (
               <p className="mt-2 rounded-xl border border-dashed border-surface-border p-4 text-sm text-ink-500">
-                No team for this competition is recruiting right now. Create one instead.
+                No teams are recruiting right now.{options.createTeam && " Go back to create a team."}
               </p>
             ) : (
               <ul className="mt-2 space-y-2">
@@ -338,10 +377,11 @@ export default function CompetitionRegistration({ opportunity, roundJump, onRegi
                         </div>
                         <button
                           type="button"
+                          aria-label={requested ? "Request sent to " + team.name : "Request to join " + team.name}
                           disabled={requested || busy}
                           onClick={async () => {
                             setBusy(true);
-                            const result = await requestToJoinCompetitionTeam(team.id);
+                            const result = await requestToJoinCompetitionTeam(team.id).catch(() => ({error:uncertain, data:null}));
                             if (result.error) setNotice(result.error);
                             else {
                               cue("team");
@@ -370,7 +410,7 @@ export default function CompetitionRegistration({ opportunity, roundJump, onRegi
             </p>
           </div>
 
-          <button type="button" onClick={() => setMode("menu")} className="text-xs font-bold text-ink-500 hover:underline">
+          <button type="button" disabled={busy} onClick={() => chooseMode("menu")} className="text-xs font-bold text-ink-500 hover:underline">
             Back
           </button>
         </div>
@@ -386,6 +426,7 @@ export default function CompetitionRegistration({ opportunity, roundJump, onRegi
       {notice && (
         <p role="status" className="mt-3 rounded-lg bg-surface-soft px-3 py-2 text-xs font-semibold text-ink-700">
           {notice}
+          {notice === uncertain && <button className="btn-ghost" type="button" onClick={() => void refreshRegistration()}>Check entry</button>}
         </p>
       )}
     </section>

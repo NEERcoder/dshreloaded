@@ -22,9 +22,9 @@
 .auth-panel > header img { height: 54px; max-width: none; margin: -5px; }
 .auth-panel h1 { color: white; font-size: 23px; font-weight: 760; line-height: 1.2; letter-spacing: -.03em; }
 .auth-body { padding: 20px 24px; }
-.auth-body [role=tablist] { margin: 0 0 14px; padding: 4px; background: #eef3fa; border: 0; }
-.auth-body [role=tab] { padding: 9px; min-height: 39px; }
-.auth-body [role=tab][aria-selected=true] { color: #1554dc; box-shadow: 0 2px 6px #0c28521a; }
+.auth-body .auth-method { margin: 0 0 14px; padding: 4px; background: #eef3fa; border: 0; }
+.auth-body .auth-method button { padding: 9px; min-height: 39px; }
+.auth-body .auth-method button[aria-pressed=true] { color: #1554dc; box-shadow: 0 2px 6px #0c28521a; }
 .auth-body label { display: block; margin: 0; color: #192f50; font-size: 13px; font-weight: 660; text-transform: none; letter-spacing: normal; }
 .auth-body :is(.field-input,input[type=email]) {
   height: 46px; font-size: 16px; padding: 0 12px; margin-top: 6px;

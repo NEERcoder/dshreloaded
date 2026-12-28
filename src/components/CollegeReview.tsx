@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useLayoutEffect, useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { createAnonymousReview, type CollegeRecord, type ReviewRecord } from "../lib/dataAccess";
 import { Link } from "../lib/router";
 import Icon from "./Icon";
@@ -57,57 +57,99 @@ export function ReviewDialog({ colleges, college, onClose }: {
   const [hover, setHover] = useState(0);
   const [review, setReview] = useState("");
   const [error, setError] = useState("");
+  const [attempted, attempt] = useState(false);
+  const [confirmClose, confirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [submitted, setSubmitted] = useState(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const dialog = modal.current!;
     dialog.showModal();
     return () => dialog.close();
   }, []);
 
+  const problems={
+    college: !collegeId ? "Choose the college you attended." : "",
+    rating: !rating ? "Select a rating from 1 to 5 stars." : "",
+    name: !name.trim() ? "Enter a name or nickname for your public review." : "",
+    review: review.trim().length < 10 ? "Write at least 10 characters, excluding leading and trailing spaces." : "",
+  };
+  type Field=keyof typeof problems;
+  const describe=(key:Field,hint?:string)=>{
+    const invalid=attempted && !!problems[key];
+    return {"aria-invalid":invalid || undefined,"aria-describedby":[invalid && id+key,hint].filter(Boolean).join(" ")||undefined};
+  };
+  const note=(key:Field)=>attempted && problems[key] &&
+    <span id={id+key} className="review-problem">{problems[key]}</span>;
+  const requestClose=()=>{
+    if (busy) return;
+    if (!submitted && (review.trim() || name.trim() || rating)) confirm(true);
+    else onClose();
+  };
+  useLayoutEffect(()=>{
+    if (confirmClose || submitted) modal.current?.querySelector<HTMLButtonElement>("[data-review-action]")?.focus();
+  },[confirmClose,submitted]);
+  const resume=()=>{
+    confirm(false);
+    requestAnimationFrame(()=>modal.current?.querySelector("textarea")?.focus());
+  };
+
   async function submit(event: FormEvent) {
     event.preventDefault();
-    if (busy) return;
-    if (!name.trim() || !rating || !collegeId || review.trim().length < 10) {
-      setError("Choose a college and rating, add a display name and write at least 10 characters.");
+    if (busy || submitted || confirmClose) return;
+    attempt(true);
+    setError("");
+    if (Object.values(problems).some(Boolean)) {
+      requestAnimationFrame(()=>modal.current?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus());
       return;
     }
-    setError("");
+    if(!navigator.onLine) {
+      setError("You’re offline. Your text is still here. Reconnect before submitting.");
+      return;
+    }
     setBusy(true);
-    const result = await createAnonymousReview({ collegeId, name: name.trim(), rating, review: review.trim() });
-    setBusy(false);
-    if (result.error) setError(result.error);
-    else setSubmitted(true);
+    try {
+      const result = await createAnonymousReview({ collegeId, name: name.trim(), rating, review: review.trim() });
+      if(result.error) setError("We couldn’t confirm your review. Keep this window open and check your connection before trying again.");
+      else setSubmitted(true);
+    } catch {
+      setError("We couldn’t confirm submission. Your review is still here. Check your connection.");
+    } finally { setBusy(false); }
   }
 
   return (
     <dialog ref={modal} className="review-dialog" aria-labelledby={id} data-swipe-ignore
-      onCancel={(event) => { event.preventDefault(); if (!busy) onClose(); }}
-      onClick={(event) => { if (!busy && event.target === modal.current) onClose(); }}>
-      <form onSubmit={submit}>
+      onCancel={(event) => { event.preventDefault(); if(confirmClose) resume(); else requestClose(); }}
+      onClick={(event) => { if (event.target === modal.current) requestClose(); }}>
+      {confirmClose && <section className="review-discard">
+        <h2 id={id}>Discard this review?</h2>
+        <p>Your changes will be lost if you leave.</p>
+        <button type="button" data-review-action className="btn-primary" onClick={resume}>Keep writing</button>
+        <button type="button" className="btn-ghost" onClick={onClose}>Discard review</button>
+      </section>}
+      {!confirmClose && <form onSubmit={submit} noValidate aria-busy={busy}>
         <header className="flex items-start justify-between gap-2">
           <div>
             <h2 id={id}>{submitted ? "Thanks for your review" : "Write a review"}</h2>
             <p>{college?.name ?? (submitted ? colleges?.find((c) => c.id === collegeId)?.name : "Choose the college you attended.")}</p>
           </div>
-          <button className="review-dialog__close" type="button" aria-label="Close review" disabled={busy} onClick={onClose}>
+          <button className="review-dialog__close" type="button" aria-label="Close review" disabled={busy} onClick={requestClose}>
             <Icon name="close" className="h-5 w-5" />
           </button>
         </header>
         {!submitted && <fieldset className="grid min-w-0 gap-3" disabled={busy}>
           {!college && <label>College
-            <select required className="field-input" value={collegeId} onChange={(e) => setCollegeId(e.target.value)}>
+            <select required aria-label="College" {...describe("college")} className="field-input" value={collegeId} onChange={(e) => setCollegeId(e.target.value)}>
               <option value="">Select a college</option>
               {colleges?.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-            </select>
+            </select>{note("college")}
           </label>}
           <fieldset className="review-rate" onMouseLeave={() => setHover(0)}>
             <legend>Overall rating</legend>
             <div className="flex items-center">
               {[1,2,3,4,5].map((value) => (
                 <label key={value} onMouseEnter={() => setHover(value)}>
-                  <input className="sr-only" type="radio" name="rating" value={value}
+                  <input className="sr-only" type="radio" {...describe("rating")} name="rating" value={value}
                     aria-label={`${value} star${value === 1 ? "" : "s"}`} required checked={value === rating}
                     onChange={() => setRating(value)} />
                   <Icon name="star" fill={value <= (hover || rating) ? "currentColor" : "none"}
@@ -117,14 +159,18 @@ export function ReviewDialog({ colleges, college, onClose }: {
             </div>
             <span>{ratings[hover || rating]}</span>
           </fieldset>
+          {note("rating")}
           <label>Display name
-            <input className="field-input" required maxLength={100} value={name} onChange={(e) => setName(e.target.value)}
-              placeholder="A name or nickname shown publicly" />
+            <input className="field-input" aria-label="Display name" {...describe("name",id+"-display")} required maxLength={100} value={name} onChange={(e) => setName(e.target.value)}
+              autoComplete="nickname" placeholder="Name or nickname" />
+            <span id={id+"-display"} className="review-hint">Shown publicly if your review is approved.</span>
+            {note("name")}
           </label>
           <label>Your experience
-            <textarea className="field-input" rows={3} required minLength={10} maxLength={3000} value={review}
+            <textarea aria-label="Your experience" {...describe("review",id+"-length")} className="field-input" rows={3} required minLength={10} maxLength={3000} value={review}
               onChange={(e) => setReview(e.target.value)} placeholder="What do you wish you’d known about classes, campus or student life?" />
-            <span className="review-count">{review.trim().length < 10 ? "10 characters minimum" : "Ready to submit"} · {review.length}/3000</span>
+            <span className="review-count" id={id+"-length"}>At least 10 characters · {review.length}/3000</span>
+            {note("review")}
           </label>
         </fieldset>}
         {(review.trim() || submitted) && <div>
@@ -135,17 +181,17 @@ export function ReviewDialog({ colleges, college, onClose }: {
         {submitted ? (
           <>
             <p role="status">Only you can see this preview. Your review will appear publicly after approval.</p>
-            <button type="button" className="btn-primary" onClick={onClose}>Done</button>
+            <button type="button" data-review-action className="btn-primary" onClick={onClose}>Done</button>
           </>
         ) : (
           <>
-            <p>No sign-in needed. Reviews are checked before publication.</p>
+            <p>No sign-in required. We check reviews before publishing them.</p>
             <button className="btn-primary" type="submit" disabled={busy}>
               {busy ? "Submitting…" : "Submit review"} <Icon name="arrow" className="h-4 w-4" />
             </button>
           </>
         )}
-      </form>
+      </form>}
     </dialog>
   );
 }

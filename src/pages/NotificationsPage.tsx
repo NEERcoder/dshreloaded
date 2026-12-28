@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import PageShell from "../components/PageShell";
 import Icon from "../components/Icon";
 import SoundSwitch from "../components/SoundSwitch";
@@ -48,6 +48,14 @@ function Inbox() {
   const [actionError, setActionError] = useState("");
   const [feedback, setFeedback] = useState("");
   const [busy, setBusy] = useState("");
+  const filters = useRef<HTMLElement>(null);
+  const wasBusy = useRef(false);
+  useEffect(() => {
+    if (wasBusy.current && !busy && document.activeElement === document.body) {
+      filters.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
+    }
+    wasBusy.current = !!busy;
+  }, [busy]);
   const [filter, setFilter] = useState("All");
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(50);
@@ -71,6 +79,11 @@ function Inbox() {
       if (!result.error) setItems(result.data);
       setError(result.error ? "Couldn’t refresh notifications." : "");
       setLoading(false);
+    }).catch(() => {
+      if (current) {
+        setLoading(false);
+        setError("Couldn’t load notifications. Check your connection.");
+      }
     });
     return () => { current = false; };
   }, [limit, reload]);
@@ -79,11 +92,20 @@ function Inbox() {
     if (busy) return;
     setBusy(id || "all");
     setActionError("");
-    const result = await (id ? markNotificationRead(id) : markAllNotificationsRead());
-    setBusy("");
-    if (result.error) setActionError(result.error);
-    else setItems(rows => rows.map(row => !id || row.id === id ? {...row, read:true} : row));
-    announceNotificationsChanged();
+    setFeedback("");
+    try {
+      const result = await (id ? markNotificationRead(id) : markAllNotificationsRead());
+      if (result.error) setActionError(result.error);
+      else {
+        setItems(rows => rows.map(row => !id || row.id === id ? {...row, read:true} : row));
+        setFeedback(id ? "Notification marked as read." : "All notifications marked as read.");
+      }
+    } catch {
+      setActionError("Couldn’t confirm the change. Refresh notifications before trying again.");
+    } finally {
+      setBusy("");
+      announceNotificationsChanged();
+    }
   }
 
   async function respond(item: NotificationRecord, approve: boolean) {
@@ -130,7 +152,7 @@ function Inbox() {
         <Icon name="check"/> {busy === "all" ? "Marking…" : "Mark all read"}
       </button>
     </div>
-    <nav className="inbox-filters" aria-label="Filter notifications" data-swipe-ignore>
+    <nav ref={filters} className="inbox-filters" aria-label="Filter notifications" data-swipe-ignore>
       {groups.map(group => <button key={group} type="button" aria-pressed={filter===group}
         onClick={e => {setFilter(group); e.currentTarget.scrollIntoView({block:"nearest", inline:"nearest"});}}>
         {group}{group==="Unread" && <b aria-live="polite">{unread}</b>}
@@ -138,9 +160,12 @@ function Inbox() {
     </nav>
     {error && <p role="alert">{error} <button onClick={refresh}>Try again</button></p>}
     {feedback && <div className="inbox-feedback" role="status">{feedback}
-      <button onClick={()=>setFeedback("")} aria-label="Dismiss status"><Icon name="close"/></button>
+      <button onClick={()=>{
+        setFeedback("");
+        filters.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus();
+      }} aria-label="Dismiss status"><Icon name="close"/></button>
     </div>}
-    {actionError && <p role="alert">{actionError}</p>}
+    {actionError && <p role="alert">{actionError} <button onClick={() => {setActionError(""); refresh();}}>Refresh notifications</button></p>}
     {loading && !items.length ? <p className="inbox-empty" role="status">Loading notifications…</p>
     : !visible.length && !error ? (
       <div className="inbox-empty" role="status">

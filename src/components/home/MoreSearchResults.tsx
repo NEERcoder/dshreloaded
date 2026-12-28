@@ -56,25 +56,35 @@ function find(directory:Awaited<ReturnType<typeof readDirectory>>,query:string) 
 export default function MoreSearchResults({query}:{query:string}) {
   const [data,setData] = useState<Awaited<ReturnType<typeof readDirectory>>>();
   const [error,setError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  function retry() {
+    setError(false);
+    setData(undefined);
+    setAttempt(n=>n+1);
+    Array.from(document.querySelectorAll<HTMLInputElement>('.section-search input, .topic-search input'))
+      .find(field => field.getClientRects().length)?.focus({preventScroll:true});
+  }
+  const tryAgain = <button type="button" onClick={retry} className="min-h-[44px] px-2 font-bold underline">Retry directory search</button>;
   const [limit,setLimit] = useState(6);
   const ready = query.trim().length >= 2;
   useEffect(()=>{
     if (!ready || data) return;
+    setError(false);
     let active = true;
     const timer = window.setTimeout(()=>{
       readDirectory().then(next=>{if(active) setData(next);}).catch(()=>{if(active) setError(true);});
     },150);
     return ()=>{active=false;window.clearTimeout(timer);};
-  },[ready,data]);
+  },[ready,data,attempt]);
   useEffect(()=>setLimit(6),[query]);
   const matches=useMemo(()=>data && ready ? find(data,query) : [],[data,query,ready]);
   if(!ready) return null;
-  if(error) return <p className="jv-find-message" role="alert">Couldn’t load directory results. Try searching again.</p>;
+  if(error) return <p className="jv-find-message" role="alert">Couldn’t load directory results. {tryAgain}</p>;
   if(!data) return <p className="jv-find-message" role="status">Searching JAVLIN…</p>;
   if(!matches.length && !data.partial) return null;
   return <section className="jv-find" aria-labelledby="more-search">
-    <h2 id="more-search">Across JAVLIN <span>· {matches.length} {matches.length===1 ? "result" : "results"}</span></h2>
-    {data.partial && <p>Some sections couldn’t load.</p>}
+    <h2 id="more-search" aria-live="polite" aria-atomic="true">Across JAVLIN <span>· {matches.length} {matches.length===1 ? "result" : "results"}</span></h2>
+    {data.partial && <p role="status">Some sections couldn’t load. {tryAgain}</p>}
     <div>{matches.slice(0,limit).map((hit,i)=>
       <Link key={hit.href+i} href={hit.href}>
         <Icon name={hit.icon}/><span><strong>{hit.title}</strong>

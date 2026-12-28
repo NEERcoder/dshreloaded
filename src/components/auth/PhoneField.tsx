@@ -1,3 +1,4 @@
+import FieldProblem, { fieldHelp } from "./FieldProblem";
 import { COUNTRY_CODES } from "../../lib/auth";
 
 type PhoneFieldProps = {
@@ -10,6 +11,7 @@ type PhoneFieldProps = {
   disabled?: boolean;
   autoFocus?: boolean;
   helperText?: string;
+  problem?: string;
 };
 
 /**
@@ -27,6 +29,7 @@ export default function PhoneField({
   disabled,
   autoFocus,
   helperText,
+  problem,
 }: PhoneFieldProps) {
   return (
     <div>
@@ -35,7 +38,7 @@ export default function PhoneField({
       </label>
       <div className="mt-2 flex gap-2">
         <select
-          aria-label="Country calling code"
+          aria-label="Country calling code" autoComplete="tel-country-code"
           value={dialCode}
           onChange={(event) => onDialCodeChange(event.target.value)}
           disabled={disabled}
@@ -49,6 +52,8 @@ export default function PhoneField({
         </select>
         <input
           id={id}
+          required
+          {...fieldHelp(id,problem,helperText)}
           type="tel"
           inputMode="tel"
           autoComplete="tel-national"
@@ -60,7 +65,8 @@ export default function PhoneField({
           className="field-input mt-0 min-w-0 flex-1 disabled:cursor-not-allowed disabled:opacity-60"
         />
       </div>
-      {helperText ? <p className="mt-1 meta">{helperText}</p> : null}
+      <FieldProblem id={id} problem={problem}/>
+      {helperText ? <p id={id+"-hint"} className="auth-assist">{helperText}</p> : null}
     </div>
   );
 }

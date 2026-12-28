@@ -14,16 +14,15 @@ type MethodTabsProps = {
 export default function MethodTabs({ value, onChange, disabled }: MethodTabsProps) {
   return (
     <div
-      role="tablist"
-      aria-label="Sign-in method"
-      className="mb-5 grid grid-cols-2 gap-1 rounded-xl border border-surface-border bg-surface-soft p-1"
+      role="group"
+      aria-label="Account method"
+      className="auth-method mb-5 grid grid-cols-2 gap-1 rounded-xl border border-surface-border bg-surface-soft p-1"
     >
       {(["email", "phone"] as const).map((method) => (
         <button
           key={method}
           type="button"
-          role="tab"
-          aria-selected={value === method}
+          aria-pressed={value === method}
           disabled={disabled}
           onClick={() => onChange(method)}
           className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-bold transition disabled:cursor-not-allowed disabled:opacity-60 ${

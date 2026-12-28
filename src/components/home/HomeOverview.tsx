@@ -17,6 +17,7 @@ export default function HomeOverview() {
     if(searching && matchMedia("(max-width:767px)").matches) window.scrollTo({top:0,behavior:"instant"});
   },[searching]);
   const matches = matchingSections(searchTerm);
+  const listings = <FeaturedOpportunityTicker key="listings" searchTerm={searchTerm} />;
   const browse = (
     <section className={"home-overview__section home-overview__browse" + (!matches.length ? " no-sections" : "")} aria-labelledby="browse-by-type">
       <div className="home-overview__section-heading">
@@ -42,9 +43,10 @@ export default function HomeOverview() {
     <div className="home-overview">
       <div className="home-overview__inner">
         <div className={searching ? "home-finder is-searching" : "home-finder"}>
-          <FeaturedOpportunityTicker searchTerm={searchTerm} />
+          {!searching && listings}
           {browse}
           {searching && <Suspense fallback={null}><MoreSearchResults query={searchTerm}/></Suspense>}
+          {searching && listings}
         </div>
 
         {!searching && <div className="home-overview__lower">

@@ -64,7 +64,7 @@ export default function PageShell({ children, title, description, image, schema,
     >
       <div className={`shell-chain relative z-10${feedLocked ? " flex flex-col" : ""}`}>
         <Navbar />
-        <main className={`feed-chain${showsTabs ? "" : " pt-16 sm:pt-20"}${navySection ? " section-navy" : ""}`}>
+        <main id="main-content" tabIndex={-1} className={`feed-chain${showsTabs ? "" : " pt-16 sm:pt-20"}${navySection ? " section-navy" : ""}`}>
           {children}
         </main>
         {feedLocked ? null : <Footer />}

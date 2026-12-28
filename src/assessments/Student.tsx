@@ -22,6 +22,7 @@ import {
   videoFormat,
 } from "./monitor";
 import Icon from "../components/Icon";
+import DialogLayer from "../components/DialogLayer";
 
 export function List({ opportunity }: { opportunity?: string }) {
   const [rows, set] = useState<Listed[]>(),
@@ -417,6 +418,9 @@ function Attempt({
   const locked = !hardware || busy || !remain || (!!q.seconds && !seconds);
   const storage = "javlin.pending." + a.attempt;
   const isVideo = a.kind === "interview";
+  useEffect(() => {
+    if (!isVideo) document.getElementById("assessment-question")?.focus();
+  }, [q.id, isVideo]);
   function requestChange(op: string, extra: Record<string, string> = {}) {
     if (ended.current) return Promise.resolve();
     const switchQ = op === "move" || op === "submit";
@@ -617,11 +621,14 @@ function Attempt({
     <>
       <div className="ax-timer">
         <span>{a.title}</span>
-        <b className={remain < 60 ? "ax-warn" : ""}>
+        <b role="timer" aria-label="Time left in this assessment" className={remain < 60 ? "ax-warn" : ""}>
           <Icon name="clock" />
           {clock(remain)}
         </b>
       </div>
+      <span role="status" className="sr-only">{remain === 0 ? "Time expired. Confirming submission." :
+        remain <= 10 ? "Ten seconds or less left in this assessment." :
+        remain <= 60 ? "One minute or less left in this assessment." : ""}</span>
       <progress aria-label="Questions answered" max={a.count} value={isVideo ? i : count} />
       {!isVideo && <div className="ax-completion">
         <b>{count} of {a.count} answered</b>
@@ -636,7 +643,7 @@ function Attempt({
         <small role="status">{!isVideo && status}</small>
       </div>
       {!hardware && (
-        <p className="ax-note">
+        <p role="alert" className="ax-note">
           Restore your camera and microphone. Time continues.{" "}
           {isVideo
             ? "Contact support if recording fails."
@@ -670,7 +677,7 @@ function Attempt({
         />
       ) : (
         <div className="ax-layout">
-          <section className="ax-card ax-paper">
+          <section className="ax-card ax-paper" aria-labelledby="assessment-question">
             <div className="ax-row ax-question-meta">
               <small>
                 Question {i + 1} / {a.count} · +{q.points}{" "}
@@ -678,7 +685,8 @@ function Attempt({
               </small>
               {!!q.seconds && <b>{seconds ? clock(seconds) : "Read-only"}</b>}
             </div>
-            <h2>{q.text}</h2>
+            <h2 id="assessment-question" tabIndex={-1}><span className="sr-only">Question {i + 1} of {a.count}. </span>{q.text}</h2>
+            <span role="status" className="sr-only">{!!q.seconds && !seconds ? "Time for this question has ended. Your answer is read-only." : ""}</span>
             {q.image && <img src={q.image} alt="Question illustration" />}
             <small>{labels[q.type]}</small>
             {isChoice(q) ? (
@@ -699,6 +707,7 @@ function Attempt({
               ))
             ) : (
               <textarea
+                aria-labelledby="assessment-question"
                 readOnly={locked}
                 placeholder="Type your answer"
                 value={value}
@@ -782,7 +791,8 @@ function Attempt({
         </div>
       )}
       {confirm && remain > 0 && (
-        <section className="ax-card ax-confirm" role="dialog" aria-modal="true" aria-label="Confirm submission">
+        <DialogLayer label="Submit your answers?" dismiss={() => { if (!busy) ask(false); }}>
+        <section className="ax-card ax-confirm">
           <small>Time remaining · {clock(remain)}</small>
           <h2>Submit your answers?</h2>
           <p>
@@ -790,7 +800,7 @@ function Attempt({
             your attempt.
           </p>
           <div className="ax-actions">
-            <button disabled={busy} autoFocus onClick={() => { ask(false); expand(true); }}>Review answers</button>
+            <button disabled={busy} onClick={() => { ask(false); expand(true); }}>Review answers</button>
             <button
               className="ax-primary"
               disabled={busy}
@@ -800,6 +810,7 @@ function Attempt({
             </button>
           </div>
         </section>
+        </DialogLayer>
       )}
     </>
   );
@@ -832,14 +843,20 @@ export default function Student({ id }: { id: string }) {
     },
     [sample],
   );
+  const [readAttempt, retry] = useState(0);
   useEffect(() => {
+    let current = true;
+    tell("");
     void rpc<Live>("read", request(id))
-      .then(set)
-      .catch((e) => tell(explain(e)));
-  }, [id]);
+      .then(value => { if (current) set(value); })
+      .catch((e) => { if (current) tell(explain(e)); });
+    return () => { current = false; };
+  }, [id, readAttempt]);
   if (!a)
     return (
-      <section className="ax-card">{msg || "Checking your entry…"}</section>
+      <section className="ax-card"><p role="status">{msg || "Checking your entry…"}</p>
+        {msg && <button onClick={() => retry(n => n + 1)}>Check entry again</button>}
+      </section>
     );
   if (a.submitted) return <Result a={a} update={set} uploads={uploads}/>;
   if (active && stream)
@@ -1010,7 +1027,15 @@ export default function Student({ id }: { id: string }) {
                 disabled={busy || !checks.every(Boolean)}
                 onClick={() =>
                   void run(async () => {
-                    if (needsStorage(a)) await media("status");
+                    if (needsStorage(a)) {
+                      try {
+                        await media("status");
+                      } catch {
+                        const timing = a.started ? "Your timer is still running." : "Your timer hasn’t started.";
+                        throw Error("We couldn’t verify recording storage. " + timing +
+                          " Check your connection and retry the device check. If it fails again, contact the organiser.");
+                      }
+                    }
                     if (
                       (video && !videoFormat()) ||
                       (a.settings.audio > 0 && !videoFormat(true))
@@ -1018,7 +1043,21 @@ export default function Student({ id }: { id: string }) {
                       throw Error(
                         "Try a browser with camera recording support.",
                       );
-                    await enable();
+                    if (!navigator.mediaDevices?.getUserMedia)
+                      throw Error("Open this assessment in a browser that supports camera and microphone access.");
+                    try {
+                      await enable();
+                    } catch (error) {
+                      if (error instanceof DOMException) {
+                        if (error.name === "NotAllowedError")
+                          throw Error("Allow camera and microphone access in your site settings, then run the check again.");
+                        if (error.name === "NotFoundError")
+                          throw Error("Connect a camera and microphone, then run the check again.");
+                        if (error.name === "NotReadableError")
+                          throw Error("Close other apps using your camera or microphone, then run the check again.");
+                      }
+                      throw Error("Couldn’t start the camera and microphone. Check your devices and browser permissions, then try again.");
+                    }
                   })
                 }
               >

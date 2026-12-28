@@ -517,7 +517,7 @@
 .ax .ax-nums {max-height:48vh;overflow:auto;padding:2px}
 .ax .ax-nums button {min-height:39px}
 .ax .ax-close-grid {display:none}
-.ax .ax-confirm {padding:20px;bottom: max(24px,env(safe-area-inset-bottom))}
+.ax .ax-confirm {max-height:calc(100dvh - 48px);overflow:auto;padding:20px;bottom: max(24px,env(safe-area-inset-bottom))}
 .ax .ax-confirm button {flex:auto}
 .ax .ax-receipt {background:#07574e}
 .ax .ax-receipt :is(p,small) {color:#d5fff3}

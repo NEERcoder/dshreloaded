@@ -1,3 +1,4 @@
+import FieldProblem, { fieldHelp, useFieldProblem } from "../components/auth/FieldProblem";
 import { FormEvent, useEffect, useState } from "react";
 import PageShell from "../components/PageShell";
 import AuthFrame from "../components/auth/AuthFrame";
@@ -27,6 +28,7 @@ import {
 
 
 export default function SignupPage() {
+  const fields=useFieldProblem();
   const { user, loading } = useAuth();
   const { navigate } = useLocation();
 
@@ -70,17 +72,17 @@ export default function SignupPage() {
     return () => window.clearTimeout(timer);
   }, [resendCooldown]);
 
-  function validate(): string | null {
+  function validate(): boolean {
     if (method === "email") {
       const cleanEmail = email.trim();
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-      if (!emailRegex.test(cleanEmail)) return "Please enter a valid email address.";
+      if (!emailRegex.test(cleanEmail)) { fields.report("signup-email","Enter an email address like name@example.com."); return false; }
     } else {
       const phoneResult = buildE164Phone(dialCode, phone);
-      if (!phoneResult.ok) return phoneResult.error;
+      if (!phoneResult.ok) { fields.report("signup-account-phone",phoneResult.error); return false; }
     }
-    if (password.length < 8) return "Password must be at least 8 characters long.";
-    return null;
+    if (password.length < 8) { fields.report("signup-password","Use at least 8 characters for your password."); return false; }
+    return true;
   }
 
   async function submit(event: FormEvent) {
@@ -92,11 +94,7 @@ export default function SignupPage() {
       return;
     }
 
-    const validationError = validate();
-    if (validationError) {
-      setError(validationError);
-      return;
-    }
+    if (!validate()) return;
 
     setSubmitting(true);
     setHoldRedirect(true);
@@ -197,7 +195,7 @@ export default function SignupPage() {
       return;
     }
     if (phoneOtp.length !== 6) {
-      setPhoneOtpError("Enter the 6-digit code from the SMS.");
+      fields.report("signup-phone-otp","Enter the six digits we sent by text.");
       return;
     }
 
@@ -294,14 +292,14 @@ export default function SignupPage() {
             .
           </p>
 
-          <form onSubmit={handleVerifyPhoneOtp} className="mt-4 space-y-3" noValidate>
+          <form onInput={fields.clearInput} onSubmit={handleVerifyPhoneOtp} className="mt-4 space-y-3" noValidate>
             {phoneOtpError && (
               <p role="alert" className={authError}>
                 {phoneOtpError}
               </p>
             )}
             <OtpCodeInput
-              id="signup-phone-otp"
+              id="signup-phone-otp" problem={fields.forField("signup-phone-otp")}
               value={phoneOtp}
               onChange={setPhoneOtp}
               disabled={verifyingPhone || submitting}
@@ -345,10 +343,10 @@ export default function SignupPage() {
       <PageShell title="Account created | JAVLIN" backgroundPreset="explore">
         <AuthFrame title="Your account is ready">
           <p className="mt-1 text-[13px] leading-snug text-ink-500">
-            We couldn’t sign you in automatically. Log in to continue.
+            Your account is ready. Sign in to continue.
           </p>
           <Link href="/login" className={`${authPrimaryButton} mt-4`}>
-            Go to login
+            Sign in
           </Link>
         </AuthFrame>
       </PageShell>
@@ -364,10 +362,11 @@ export default function SignupPage() {
     >
       <AuthFrame title="Create account">
 
-        <form onSubmit={submit} className="space-y-3" noValidate>
+        <form onInput={fields.clearInput} onSubmit={submit} className="space-y-3" noValidate>
           <MethodTabs
             value={method}
             onChange={(next) => {
+              fields.clear();
               setMethod(next);
               setError(null);
               setAwaitingPhoneOtp(false);
@@ -381,7 +380,7 @@ export default function SignupPage() {
                 Email address
               </label>
               <input
-                id="signup-email"
+                id="signup-email" {...fieldHelp("signup-email",fields.forField("signup-email"))}
                 autoCapitalize="none"
                 spellCheck={false}
                 type="email"
@@ -393,10 +392,11 @@ export default function SignupPage() {
                 className={authInput}
                 placeholder="you@example.com"
               />
+              <FieldProblem id="signup-email" problem={fields.forField("signup-email")} />
             </div>
           ) : (
             <PhoneField
-              id="signup-account-phone"
+              id="signup-account-phone" problem={fields.forField("signup-account-phone")}
               dialCode={dialCode}
               onDialCodeChange={setDialCode}
               value={phone}
@@ -407,13 +407,13 @@ export default function SignupPage() {
           )}
 
           <PasswordField
-            id="signup-password"
+            id="signup-password" problem={fields.forField("signup-password")}
             label="Create password"
             value={password}
             onChange={setPassword}
             disabled={submitting}
             autoComplete="new-password"
-            placeholder="At least 8 characters"
+            helperText="Use at least 8 characters."
             required
           />
 
@@ -443,7 +443,7 @@ export default function SignupPage() {
         <p className="auth-switch">
           Already have an account?{" "}
           <Link href="/login" className={authLink}>
-            Log in
+            Sign in
           </Link>
         </p>
       </AuthFrame>
