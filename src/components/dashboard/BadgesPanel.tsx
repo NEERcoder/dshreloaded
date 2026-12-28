@@ -296,7 +296,7 @@ export default function BadgesPanel({
       </div>
 
       {state === "loading" ? (
-        <div className="dash-badges__strip" aria-busy="true" aria-label="Loading badges">
+        <div className="dash-badges__strip" role="status"><span className="sr-only">Loading badges…</span>
           {[0, 1, 2, 3, 4].map((index) => (
             <div className="dash-ring-badge" key={index}>
               <div className="dash-skel" style={{ width: 76, height: 76, borderRadius: "50%" }} />

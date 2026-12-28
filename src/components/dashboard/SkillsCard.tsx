@@ -287,7 +287,7 @@ export default function SkillsCard({
       </div>
 
       {loading ? (
-        <div className="dash-acc__skeleton" aria-busy="true" aria-label="Loading skills and experience">
+        <div className="dash-acc__skeleton" role="status"><span className="sr-only">Loading skills and experience…</span>
           {[0, 1, 2].map((n) => (
             <div key={n} className="dash-skel" style={{ height: 48, borderRadius: 14 }} />
           ))}

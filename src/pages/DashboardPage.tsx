@@ -1078,7 +1078,7 @@ export default function DashboardPage() {
                         </button>
                       </div>
                     ) : connectionsLoading ? (
-                      <div className="dash-skeleton" aria-busy="true" aria-label="Loading connections">
+                      <div className="dash-skeleton" role="status"><span className="sr-only">Loading connections…</span>
                         <div className="dash-skel" style={{ height: 44, borderRadius: 12 }} />
                       </div>
                     ) : selectedConnectionList.length === 0 ? (
@@ -1250,7 +1250,7 @@ export default function DashboardPage() {
                         <p>{applicationsError}</p>
                       </div>
                     ) : applicationsLoading ? (
-                      <div className="dash-skeleton" aria-busy="true" aria-label="Loading applications">
+                      <div className="dash-skeleton" role="status"><span className="sr-only">Loading applications…</span>
                         <div className="dash-skel" style={{ height: 44, borderRadius: 12 }} />
                       </div>
                     ) : applications.length === 0 ? (
@@ -1305,7 +1305,7 @@ export default function DashboardPage() {
                         <p>{savedError}</p>
                       </div>
                     ) : savedLoading ? (
-                      <div className="dash-skeleton" aria-busy="true" aria-label="Loading saved opportunities">
+                      <div className="dash-skeleton" role="status"><span className="sr-only">Loading saved opportunities…</span>
                         <div className="dash-skel" style={{ height: 44, borderRadius: 12 }} />
                       </div>
                     ) : savedItems.length === 0 ? (

@@ -33,7 +33,7 @@ export function SkeletonCard() {
 
 export function SkeletonCollegeGrid({ count = 6 }: { count?: number }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Loading colleges">
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" role="status"><span className="sr-only">Loading colleges…</span>
       {Array.from({ length: count }, (_, i) => (
         <SkeletonCard key={i} />
       ))}
@@ -71,7 +71,7 @@ export function SkeletonCollegePage() {
 
 export function SkeletonOpportunityGrid({ count = 4 }: { count?: number }) {
   return (
-    <div className="grid gap-4 sm:grid-cols-2" aria-label="Loading opportunities">
+    <div className="grid gap-4 sm:grid-cols-2" role="status"><span className="sr-only">Loading opportunities…</span>
       {Array.from({ length: count }, (_, i) => (
         <div key={i} className="card p-5 space-y-3" aria-hidden="true">
           <div className="h-5 w-20 rounded-md skeleton-shimmer" />

@@ -31,7 +31,7 @@ export default function SavedListingsPanel({ items, loading, error, now, onRetry
       </div>
 
       {loading ? (
-        <div className="dash-skeleton" aria-busy="true" aria-label="Loading saved opportunities">
+        <div className="dash-skeleton" role="status"><span className="sr-only">Loading saved opportunities…</span>
           {[0, 1, 2].map((n) => (
             <div key={n} className="dash-row">
               <div className="dash-skel" style={{ width: 36, height: 36, borderRadius: 8 }} />

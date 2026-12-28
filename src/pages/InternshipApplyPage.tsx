@@ -131,7 +131,7 @@ export default function InternshipApplyPage({ internshipId }: { internshipId: st
     </PageShell>
   );
 
-  if (authLoading || loading) return shell(<div className="mt-6 h-48 rounded-2xl bg-surface-pale" aria-busy="true" aria-label="Loading application" />);
+  if (authLoading || loading) return shell(<div className="mt-6 h-48 rounded-2xl bg-surface-pale" role="status"><span className="sr-only">Loading application…</span></div>);
 
   if (!user) {
     return shell(

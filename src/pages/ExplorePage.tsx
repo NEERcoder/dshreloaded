@@ -204,7 +204,7 @@ export default function ExplorePage({path}: {path: string}) {
         {["",...unique(videos.map(v=>v.category))].map(c=><button key={c} aria-pressed={c===category}
           onClick={()=>setCategory(c)}>{categories[c] || c.replace(/_/g," ") || "All videos"}</button>)}
       </div>}
-      {loading ? <div aria-label="Loading directory" className="dir-grid mt-4" aria-busy="true">
+      {loading ? <div className="dir-grid mt-4" role="status"><span className="sr-only">Loading directory…</span>
         {[0,1,2,3].map(n=><div className="skeleton-shimmer h-36 rounded-xl" key={n} />)}
       </div> : <>
         {errors.length > 0 && <p role="alert">Couldn’t load {errors.join(", ")}. Please try again.</p>}

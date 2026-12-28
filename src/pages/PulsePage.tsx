@@ -142,7 +142,7 @@ export default function PulsePage() {
             onClick={()=>setTopic(c)}>{c==="all"?"All news":categoryLabel(c)}</button>)}
         </div>
       </div>
-      {loading ? <div className="skeleton-shimmer h-56 rounded-2xl" aria-label="Loading stories" aria-busy="true"/> :
+      {loading ? <div className="skeleton-shimmer h-56 rounded-2xl" role="status"><span className="sr-only">Loading stories…</span></div> :
         error ? <div className="pulse-empty" role="alert">News couldn’t load. <button onClick={()=>setAttempt(attempt+1)}>Retry</button></div> :
         !matches.length ? <div className="pulse-empty" role="status">
           {posts.length ? <>No matching stories. <button onClick={()=>{setTerm("");setTopic("all");}}>Clear filters</button></> : "No stories published yet."}

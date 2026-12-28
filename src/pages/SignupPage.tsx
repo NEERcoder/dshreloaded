@@ -343,7 +343,7 @@ export default function SignupPage() {
       <PageShell title="Account created | JAVLIN" backgroundPreset="explore">
         <AuthFrame title="Your account is ready">
           <p className="mt-1 text-[13px] leading-snug text-ink-500">
-            Your account is ready. Sign in to continue.
+            Sign in to continue.
           </p>
           <Link href="/login" className={`${authPrimaryButton} mt-4`}>
             Sign in
