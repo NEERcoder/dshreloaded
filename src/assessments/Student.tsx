@@ -140,6 +140,11 @@ function Video({ stream }: { stream: MediaStream }) {
   );
 }
 function Result({ a, update, uploads }: { a: Live; update: (v: Live) => void; uploads: string }) {
+  const receiptHeading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (document.activeElement === document.body || document.activeElement?.id === "main-content")
+      receiptHeading.current?.focus();
+  }, []);
   const [opportunity, target] = useState("");
   useEffect(() => {
     let active = true;
@@ -156,8 +161,10 @@ function Result({ a, update, uploads }: { a: Live; update: (v: Live) => void; up
       <section className="ax-banner ax-receipt">
         <span className="ax-received"><Icon name="check-circle"/> Submitted</span>
         <small>{a.title}</small>
-        <h1>{a.released ? "Results" : "Submission receipt"}</h1>
-        <p>
+        <h1 ref={receiptHeading} tabIndex={-1} aria-describedby="receipt-outcome">
+          {a.released ? "Results" : "Submission receipt"}
+        </h1>
+        <p id="receipt-outcome">
           {a.reason === "rule"
             ? "Automatically submitted after two confirmed departures."
             : a.reason === "time"

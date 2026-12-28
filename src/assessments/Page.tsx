@@ -1,4 +1,5 @@
 import { lazy, Suspense } from "react";
+import { usePageMeta } from "../hooks/usePageMeta";
 import { useAuth } from "../context/AuthContext";
 import Student, { List } from "./Student";
 import "./assessment.css";
@@ -6,6 +7,13 @@ const Admin = lazy(() => import("./Admin"));
 export default function Page({ path }: { path: string }) {
   const { user, isAdmin, loading } = useAuth();
   const admin = path === "/admin/assessments";
+  usePageMeta({
+    title: admin ? "Manage assessments | JAVLIN" :
+      path === "/assessments" ? "My assessments | JAVLIN" : "Assessment | JAVLIN",
+    description: admin ? "Create assessments and review submissions." :
+      "Check assessment eligibility, complete a test or review your submission.",
+    noIndex: true,
+  });
   return (
     <main id="main-content" tabIndex={-1} className="ax-root">
       <div className="ax">
@@ -16,7 +24,7 @@ export default function Page({ path }: { path: string }) {
           </a>
         </header>
         {loading ? (
-          <p>Checking account…</p>
+          <p role="status">Checking account…</p>
         ) : !user ? (
           <section className="ax-card">
             <h1>Assessments</h1>
