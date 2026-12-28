@@ -7,6 +7,7 @@ import {
   type FocusEvent,
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
+import CollegeLogo from "./CollegeLogo";
 import Icon from "./Icon";
 import FeatureIcon from "./FeatureIcon";
 import { searchColleges, type CollegeSearchResult } from "../lib/dataAccess";
@@ -40,6 +41,7 @@ type CollegeSearchProps = {
   placeholder?: string;
   id?: string;
   disabled?: boolean;
+  invalid?: boolean;
 };
 
 /**
@@ -62,6 +64,7 @@ export default function CollegeSearch({
   placeholder = "Search your college...",
   id,
   disabled = false,
+  invalid = false,
 }: CollegeSearchProps) {
   const { navigate } = useLocation();
   const baseId = useId().replace(/[^a-zA-Z0-9]/g, "");
@@ -138,6 +141,10 @@ export default function CollegeSearch({
       window.clearTimeout(timer);
     };
   }, [term, isSelectMode, editing, localIndex]);
+
+  useEffect(() => {
+    if (showPanel && activeIndex >= 0) document.getElementById(baseId+"-option-"+activeIndex)?.scrollIntoView({block:"nearest"});
+  }, [showPanel,activeIndex,baseId]);
 
   // Dismiss when the pointer goes anywhere outside the combobox.
   useEffect(() => {
@@ -230,11 +237,9 @@ export default function CollegeSearch({
             {label}
           </label>
         )}
-        <div className="relative flex w-full items-center">
-          <Icon
-            name="search"
-            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400"
-          />
+        <div className="college-entry" data-valid={showClear}>
+          {showClear && selectedIndex ? <CollegeLogo college={selectedIndex} size={34} /> :
+            <Icon name="search" className="h-5 w-5" />}
           <input
             id={inputId}
             type="text"
@@ -249,55 +254,31 @@ export default function CollegeSearch({
             spellCheck={false}
             disabled={disabled}
             enterKeyHint="search"
-            placeholder={selectedIndex ? selectedIndex.name : placeholder}
-            value={editing ? term : ""}
+            placeholder={placeholder}
+            aria-invalid={invalid}
+            aria-describedby={invalid ? "setup-error" : undefined}
+            value={editing ? term : selectedIndex?.name ?? ""}
             onChange={(event) => {
               const next = event.target.value;
+              if (value) onChange?.("", null);
               setEditing(true);
               setTerm(next);
               setActiveIndex(-1);
               setOpen(next.trim().length >= MIN_QUERY_LENGTH);
             }}
-            onFocus={() => setOpen(isTyping && editing)}
+            onFocus={event => {if (showClear) event.target.select(); setOpen(isTyping && editing);}}
             onKeyDown={handleKeyDown}
-            className="field-input w-full pl-9 pr-9 disabled:opacity-60 disabled:cursor-not-allowed"
+            className="college-input"
           />
-          {showClear ? (
-            <button
-              type="button"
-              aria-label="Clear selected college"
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => {
-                onChange?.("", null);
-                setTerm("");
-                setEditing(false);
-                setResults([]);
-                setActiveIndex(-1);
-                setOpen(false);
-              }}
-              className="absolute right-2.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-ink-400 transition-colors hover:text-ink-700"
-            >
-              <Icon name="close" className="h-3.5 w-3.5" />
-            </button>
-          ) : (
-            editing &&
-            term && (
-              <button
-                type="button"
-                aria-label="Clear college search"
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => {
-                  setTerm("");
-                  setResults([]);
-                  setActiveIndex(-1);
-                  setOpen(false);
-                }}
-                className="absolute right-2.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-ink-400 transition-colors hover:text-ink-700"
-              >
-                <Icon name="close" className="h-3.5 w-3.5" />
-              </button>
-            )
-          )}
+          {showClear && <span className="jv-valid" aria-label="College selected" role="img">✓</span>}
+          {(showClear || term) && <button type="button" className="setup-clear"
+            aria-label={showClear ? "Clear selected college" : "Clear college search"}
+            onMouseDown={e => e.preventDefault()} onClick={()=>{
+              onChange?.("", null); setTerm(""); setResults([]); setEditing(false); setActiveIndex(-1); setOpen(false);
+              document.getElementById(inputId)?.focus();
+            }}>
+            <Icon name="close" className="h-4 w-4" />
+          </button>}
         </div>
 
         <p className="sr-only" role="status" aria-live="polite">
@@ -332,9 +313,7 @@ export default function CollegeSearch({
                         isActive ? "bg-brand-blue-soft" : "hover:bg-brand-blue-pale"
                       }`}
                     >
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-blue-pale text-xs font-black text-brand-blue">
-                        {result.name.charAt(0)}
-                      </span>
+                      <CollegeLogo college={result} size={36} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[13px] font-bold text-ink-900">
                           {result.name}
@@ -460,9 +439,7 @@ export default function CollegeSearch({
                       isActive ? "bg-brand-blue-soft" : "hover:bg-brand-blue-pale"
                     }`}
                   >
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-blue-pale text-xs font-black text-brand-blue">
-                      {result.name.charAt(0)}
-                    </span>
+                    <CollegeLogo college={result} size={36} />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[13px] font-bold text-ink-900">
                         {result.name}

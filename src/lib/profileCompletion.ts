@@ -3,7 +3,7 @@ import type { ProfileRecord } from "./dataAccess";
 /**
  * The one profile-completion rule.
  *
- * It counts only columns `public.profiles` actually has, so a percentage can
+ * It counts only fields the owner can enter, including their private contact, so a percentage can
  * never be raised by something the student has no way to type. MARK records,
  * connections and teams are deliberately absent: those are achievements, not
  * missing profile fields, and counting them would let a bare name read as a
@@ -20,6 +20,9 @@ export const PROFILE_COMPLETION_FIELDS: { key: string; label: string; isFilled: 
   { key: "fullName", label: "Name", isFilled: (profile) => Boolean(profile.fullName.trim()) },
   { key: "college", label: "College", isFilled: (_profile, collegeKnown) => collegeKnown },
   { key: "course", label: "Course", isFilled: (profile) => Boolean(profile.course.trim()) },
+  { key: "phone", label: "Mobile number", isFilled: profile => Boolean(profile.phone?.trim()) },
+  { key: "headline", label: "Headline", isFilled: profile => Boolean(profile.headline?.trim()) },
+  { key: "gender", label: "Gender", isFilled: profile => Boolean(profile.gender?.trim()) },
   { key: "yearOfStudy", label: "Year of study", isFilled: (profile) => profile.yearOfStudy > 0 },
   { key: "graduationYear", label: "Graduation year", isFilled: (profile) => profile.graduationYear > 0 },
 ];

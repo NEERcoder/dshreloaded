@@ -93,7 +93,7 @@ export default function CirclePage() {
     async function load() {
       // Public directory is available to signed-out visitors.
       // Connection states are only requested when a viewer is authenticated.
-      const directory = await getStudentDirectory();
+      const directory = await getStudentDirectory(Infinity);
       if (cancelled) return;
 
       if (directory.error) setError(directory.error);
@@ -500,10 +500,10 @@ export default function CirclePage() {
             {user && !error && students.length > 0 && !meOnDirectory && (
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-brand-blue/15 bg-brand-blue-soft px-4 py-3">
                 <p className="text-sm font-semibold text-brand-blue">
-                  Your profile isn't listed in CIRCLE yet. Add your details so others can find you.
+                  {myProfile ? "Your profile is hidden from Circle. You can change visibility in Settings." : "Complete your profile to choose whether students can find you."}
                 </p>
-                <Link href="/dashboard" className="btn-outline-blue text-xs">
-                  Complete My Profile
+                <Link href={myProfile ? "/settings" : "/dashboard"} className="btn-outline-blue text-xs">
+                  {myProfile ? "Profile visibility" : "Complete my profile"}
                 </Link>
               </div>
             )}

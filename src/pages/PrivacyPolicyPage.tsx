@@ -103,8 +103,7 @@ export default function PrivacyPolicyPage() {
                   and gender, stored in your student profile.
                 </li>
                 <li>
-                  <strong>Optional profile fields:</strong> a phone number (optional and not verified),
-                  an Instagram handle, and an avatar image you choose to upload.
+                  A mobile number is required to complete your profile. It is stored separately and is not verified by this form. Your Instagram handle and profile photo are optional.
                 </li>
                 <li>
                   <strong>Content you create:</strong> connection requests and accepted connections,
@@ -152,45 +151,19 @@ export default function PrivacyPolicyPage() {
 
             <Section n={5} title="Public profiles and visibility">
               <p>
-                Two different audiences see different things, and they should not be confused:
+                A new profile starts private. You can change this in your dashboard or Settings.
               </p>
               <ul className="ml-5 list-disc space-y-2">
-                <li>
-                  <strong>Signed-in JAVLIN students</strong> can read the basic fields of another
-                  student&apos;s profile (name, college, course, year of study, graduation year, gender
-                  and Instagram handle). This is the case whether or not you turn on the public-profile
-                  setting, because the platform lets students discover one another.
-                </li>
-                <li>
-                  <strong>Anonymous visitors</strong> (people who are not signed in) can see your profile
-                  only when you turn on the &ldquo;public profile&rdquo; setting. When it is on, they see a
-                  limited set of fields (name, college, course, year of study, graduation year, avatar and
-                  handle) and only the student records you have marked public.
-                </li>
+                <li>Public profiles can be found in Circle, college searches and by direct link. Visitors can see your name, college, course, year, graduation year, headline, photo, Instagram handle and any records you mark public.</li>
+                <li>Private profiles are hidden from discovery. Members of the same active competition team can view each other’s basic profiles, including the photo, headline and Instagram handle. Joining requests alone do not give access.</li>
+                <li>Gender and phone numbers are excluded from both views. Profile photos use public image URLs. Someone who already has a direct image link can still open it after a profile is made private.</li>
               </ul>
-              <p>
-                Your phone number is never part of any public or anonymous view. You can change the
-                public-profile setting and each record&apos;s visibility in your dashboard.
-              </p>
-              <p>
-                <strong>Profile photos:</strong> avatar images are stored in a public image bucket. Your
-                photo link is only shown on a public profile, but anyone who already has the direct image
-                URL can open that picture, so a photo should be treated as potentially reachable if its
-                link is shared, even when your profile is set to private.
-              </p>
             </Section>
 
             <Section n={6} title="When we share information">
               <ul className="ml-5 list-disc space-y-2">
                 <li>
-                  <strong>With other signed-in students:</strong> your profile fields are visible to them
-                  as described in section 5, and only the student records you mark public are shown. The
-                  public-profile toggle controls anonymous visibility, not visibility to signed-in students.
-                </li>
-                <li>
-                  <strong>Phone number:</strong> shown only to the captain of a team you belong to,
-                  through an access-controlled lookup. Ordinary teammates cannot see it. It is never
-                  included in a public or anonymous profile view.
+                  Students can see profile details according to the visibility rules in section 5. Team captains and members cannot see your phone number. You can choose to include it in an internship application.
                 </li>
                 <li>
                   <strong>With platform administrators:</strong> a phone number and other participant
@@ -235,9 +208,7 @@ export default function PrivacyPolicyPage() {
                   student&apos;s rows.
                 </li>
                 <li>
-                  <strong>Reading profiles:</strong> profile rows are readable by all signed-in students
-                  (see section 5), not only by their owner. Anonymous visitors see a profile only when its
-                  owner has enabled the public-profile setting.
+                  Profile reads follow your visibility choice and active team membership, as described in section 5.
                 </li>
                 <li>
                   <strong>Reading student records:</strong> a record is visible to its owner always; to

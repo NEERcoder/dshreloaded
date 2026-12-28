@@ -891,11 +891,12 @@ test("dashboard wires compact profile editor, live progress and avatar cropper",
   const dialog = readFileSync(new URL("../src/components/dashboard/AvatarCropDialog.tsx", import.meta.url), "utf8");
   const css = readFileSync(new URL("../src/dashboard.css", import.meta.url), "utf8");
   assert.ok(page.includes("AvatarCropDialog"));
-  assert.ok(page.includes("hasPhoto={Boolean(avatarSrc)}"));
+  assert.ok(page.includes("photo={avatarSrc}"));
   assert.ok(page.includes("dash-story__edit"));
-  assert.ok(editor.includes("profileFormProgress"));
-  assert.ok(editor.includes("dash-editor-meter__bar"));
-  assert.ok(editor.includes('icon="building"'));
+  assert.match(editor, /<progress[^>]+max=\{steps.length\}/);
+  assert.ok(editor.includes("Other course"));
+  assert.ok(editor.includes("<CollegeSearch"));
+  assert.ok(editor.includes("normalizePhoneNumber(form.phone)"));
   assert.ok(dialog.includes("drawAvatarCrop"));
   assert.ok(dialog.includes("setPointerCapture"));
   for (const selector of [
@@ -969,4 +970,28 @@ test("College pages only declare real ratings and use canonical breadcrumbs",()=
   assert.equal(reviewed?.ratingCount,2);
   assert.ok(collegeMeta(c,0).description.includes("Physics"));
   assert.ok(collegeMeta(c,1).title.includes("Reviews"));
+});
+
+import {courseCount, suggestCourses} from "../src/lib/courseSearch.ts";
+test("Indian programme search ranks common abbreviations, full names and campus options", () => {
+  assert.ok(courseCount > 900);
+  assert.equal(suggestCourses("B Tech CSE")[0], "B.Tech Computer Science and Engineering");
+  assert.equal(suggestCourses("B.Com honours")[0],"B.Com. (Hons.)");
+  assert.equal(suggestCourses("BA eco")[0],"B.A. Economics");
+  assert.equal(suggestCourses("bachelor of computer applications")[0],"BCA");
+  assert.equal(suggestCourses("mbbs")[0],"MBBS");
+  assert.deepEqual(suggestCourses("No course by this name"),[]);
+  assert.equal(suggestCourses("",["Campus course"])[0],"Campus course");
+  assert.equal(suggestCourses("BCom",["B.Com","B.COM."]).filter(label=>label.toLowerCase().replaceAll(".","")==="bcom").length,1);
+});
+
+test("each listed logo is a local WebP with an attributable source", () => {
+  const sources = JSON.parse(readFileSync(new URL("../assets/college-logo-sources.json",import.meta.url),"utf8"));
+  assert.ok(Object.keys(sources).length>=367);
+  for (const slug of Object.keys(sources)) {
+    assert.ok(["directory","official","parent"].includes(sources[slug].kind));
+    assert.ok(sources[slug].source.startsWith("http"));
+    const bytes=readFileSync(new URL("../public/college-logos/"+slug+".webp",import.meta.url));
+    assert.equal(bytes.subarray(8,12).toString(),"WEBP");
+  }
 });

@@ -1,3 +1,4 @@
+import CollegeLogo from "../components/CollegeLogo";
 import { CampusCover } from "../components/CampusGallery";
 import { useEffect, useMemo, useRef, useState } from "react";
 import Icon from "../components/Icon";
@@ -46,7 +47,7 @@ function CollegeIndex({colleges}:{colleges:CollegeRecord[]}) {
     <nav aria-label="Alphabetical index of colleges">
       {groups.map(([letter,items])=><details key={letter}>
         <summary>{letter} <small>{items.length}</small></summary>
-        <ul>{items.map(c=><li key={c.id}><Link href={"/explore/"+c.slug}>{c.name}</Link></li>)}</ul>
+        <ul>{items.map(c=><li key={c.id}><Link href={"/explore/"+c.slug}><CollegeLogo college={c} size={30}/>{c.name}</Link></li>)}</ul>
       </details>)}
     </nav>
   </details>;
@@ -217,7 +218,7 @@ export default function ExplorePage({path}: {path: string}) {
           <div className="dir-grid">
             {filtered.slice(0,overview ? 4 : limit).map(c=><Link className="dir-card" key={c.id} href={"/explore/"+c.slug}>
               <div className="dir-photo"><CampusCover college={c}/></div>
-              <div className="dir-copy"><h3>{c.name}</h3><p><Icon name="map-pin" />{c.location || c.campus || c.type}</p></div>
+              <div className="dir-copy"><div className="college-identity"><CollegeLogo college={c} size={38}/><h3>{c.name}</h3></div><p><Icon name="map-pin" />{c.location || c.campus || c.type}</p></div>
             </Link>)}
           </div>
         </section>}

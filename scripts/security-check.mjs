@@ -96,7 +96,7 @@ check("Owner read fallback is gated on a missing function only", () => {
 check("Profile writes do not project the whole row back", () => {
   assert.doesNotMatch(data, /\.update\(payload\)[\s\S]{0,90}?\.select\(\)/);
   assert.doesNotMatch(data, /\.upsert\(payload, \{ onConflict: "user_id" \}\)[\s\S]{0,90}?\.select\(\)/);
-  assert.match(data, /const refreshed = await getCurrentUserProfile\(\);/);
+  assert.match(data, /\.rpc\("save_student_profile"[\s\S]{1,900}const saved\s*=\s*await getCurrentUserProfile\(\);\s*if\s*\(!saved.data \|\| saved.data.phone !== phone\)/);
 });
 check("Connected peer names come only from the relationship-scoped RPC", () => {
   assert.match(data, /\.rpc\("get_connected_peer_names"\)/);
@@ -125,9 +125,11 @@ check("Directory projection is a subset of the granted profile columns", () => {
 // Phase 2.1 / 030-033: the client half of the captain-only phone rule, the
 // registration projection, RPC-only approval and the join concurrency lock.
 // Source invariants only — the behavioural proof lives in the PGlite suites.
-check("Team roster phone is captain-gated in the UI", () => {
-  const team = read("src/pages/TeamPage.tsx");
-  assert.match(team, /isCaptain && member\.phone/);
+check("A required phone number never appears in a team roster", () => {
+  assert.doesNotMatch(read("src/pages/TeamPage.tsx"), /member\.phone/);
+  const privacy=read("supabase/migrations/20261228110732_guided_student_profiles.sql");
+  assert.match(privacy,/drop policy if exists "Teammates can read shared-team contacts"/);
+  assert.match(privacy,/p.instagram_handle,null::text/);
 });
 check("030 returns roster phone only to the captain", () => {
   const sql = read("supabase/security-review/030_contact_captain_only.sql");

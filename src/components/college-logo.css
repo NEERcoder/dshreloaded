@@ -1,0 +1,34 @@
+.jv-college-logo {
+  display:inline-grid!important; place-items:center; flex:none; box-sizing:border-box;
+  border-radius:9px; background:#fff; color:#1142a5; font:700 12px/1 system-ui;
+  padding:3px!important; box-shadow:0 0 0 1px #142e5219; overflow:hidden;
+  align-self:center; vertical-align:middle;
+}
+.jv-college-logo>img {display:block!important; position:static!important; width:100%!important; height:100%!important; object-fit:contain!important; border-radius:0!important; max-height:100%; min-height:0; min-width:0; transform:none!important}
+.college-identity {display:flex; align-items:center; gap:12px; min-width:0}
+.college-identity h1,.college-identity h3 {margin:0!important; min-width:0; overflow-wrap:anywhere}
+a>.jv-college-logo {margin-inline-end:8px}
+.jv-valid {display:inline-grid; place-items:center; flex:none; background:#08774b; color:#fff; width:21px; height:21px; font-size:14px; font-weight:bold; border-radius:50%; line-height:1;}
+.jv-valid svg {height:100%; width:100%}
+.college-entry,.jv-setup .setup-entry {
+  display:flex; width:100%; min-width:0; align-items:center; gap:9px; padding:4px 11px;
+  border:1px solid #8899b1; border-radius:12px; background:white; color:#425772;
+}
+.college-entry[data-valid=true],.jv-setup .setup-entry[data-valid=true] {border-color:#5b9c81}
+.college-entry:focus-within,.jv-setup .setup-entry:focus-within {border-color:#144fc0; box-shadow:0 0 0 3px #d8e6ff}
+.college-entry>svg,.setup-entry>svg {flex:none; position:static; transform:none}
+.college-entry input.college-input,.jv-setup .setup-entry :is(input,textarea,select) {
+  color:#102944!important; background:transparent!important; font:inherit; font-size:16px!important;
+  line-height:1.45; width:0!important; flex:1; min-width:0; min-height:42px;
+  padding:6px 0!important; border:0!important; border-radius:0!important; box-shadow:none!important;
+  margin:0; outline:none!important; text-overflow:ellipsis;
+}
+.college-entry input::placeholder,.jv-setup .setup-entry :is(input,textarea)::placeholder {color:#55687f; opacity:1}
+button.setup-clear {display:grid; place-items:center; color:#435974; width:36px; min-height:40px; margin-inline:-5px; flex:none}
+@media(max-width:480px){.college-identity {gap:9px}.college-identity h1 {font-size:clamp(20px,5.8vw,26px)!important}}
+.jv-find a .jv-college-logo {flex:none; margin-inline:0}
+.campus__identity .college-credit {font-size:14px;line-height:1.4;display:block;margin-top:7px}
+@media(max-width:540px){
+ .dir-card .college-identity {flex-wrap:wrap;gap:6px}
+ .dir-card .college-identity h3 {flex:1 0 100%;width:100%}
+}

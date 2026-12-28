@@ -1,6 +1,6 @@
 import type { ProfileRecord } from "./dataAccess";
 
-export const GENDER_OPTIONS = ["Female", "Male", "Non-binary", "Prefer not to say"];
+export const GENDER_OPTIONS = ["Male", "Female", "Other"];
 
 export type DashboardFormState = {
   fullName: string;
@@ -9,11 +9,11 @@ export type DashboardFormState = {
   yearOfStudy: string;
   graduationYear: string;
   gender: string;
-  /** Optional public headline, max 60 words. */
+  /** Student headline, max 60 words. */
   headline: string;
   /** Bare handle, no @ and no URL. Public on the profile. */
   instagramHandle: string;
-  /** Optional and unverified. Visible only to the owner and a shared team's captain. */
+  /** Required, stored separately from student profiles. */
   phone: string;
 };
 

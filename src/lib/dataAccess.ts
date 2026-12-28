@@ -88,7 +88,7 @@ export type ProfileRecord = {
   instagramHandle: string | null;
   /**
    * Private. Lives in public.profile_contacts, never in a public projection,
-   * and is only surfaced to students who share a team (migration 011).
+   * and is not shared with teammates.
    */
   phone: string | null;
   createdAt: string;
@@ -102,12 +102,12 @@ export type ProfileInput = {
   yearOfStudy: number;
   graduationYear: number;
   gender: string;
-  /** Optional. Collected at signup, never verified — no OTP anywhere. */
-  phone?: string | null;
+  phone: string;
+  avatarUrl?: string | null;
   /** Optional bare handle. Anything that looks like a URL is rejected. */
   instagramHandle?: string | null;
-  /** Optional public headline, max 60 words (enforced in the app). */
-  headline?: string | null;
+  /** Profile headline, up to 60 words. */
+  headline: string;
 };
 
 const INSTAGRAM_HANDLE_RE = /^[A-Za-z0-9._]{1,30}$/;
@@ -131,17 +131,11 @@ export function instagramProfileUrl(handle: string | null | undefined): string |
   return clean ? `https://instagram.com/${clean}` : null;
 }
 
-/**
- * Keeps digits and the few separators an Indian mobile number is written with,
- * so "+91 98765 43210" and "9876543210" both store cleanly. Deliberately lax:
- * the number is collected, not verified.
- */
+/** Accept Indian local numbers and international numbers with a country code. */
 export function normalizePhoneNumber(raw: string | null | undefined): string | null {
-  const value = String(raw ?? "").trim();
-  if (!value) return null;
-  const cleaned = value.replace(/[^\d+()\-\s]/g, "").replace(/\s+/g, " ").trim();
-  if (cleaned.replace(/\D/g, "").length < 6 || cleaned.length > 20) return null;
-  return cleaned;
+  const n = (raw ?? "").trim().replace(/[\s()-]/g,"");
+  if (/^(?:0|\+?91)?[6-9]\d{9}$/.test(n)) return "+91"+n.slice(-10);
+  return /^\+(?!91)[1-9]\d{7,14}$/.test(n) ? n : null;
 }
 
 /** Collapses repeated whitespace and trims a headline; blank becomes null. */
@@ -390,10 +384,8 @@ const mapProfile = (row: Record<string, unknown>): ProfileRecord => ({
   isPublic: Boolean(row.is_public),
   avatarUrl: row.avatar_url ? String(row.avatar_url) : null,
   instagramHandle: row.instagram_handle ? String(row.instagram_handle) : null,
-  // Only ever present for the owner, or for a team captain reading a member
-  // through the roster RPC. profile_contacts is not reachable from a public
-  // profile query, and ordinary teammates no longer receive it (migration 030).
-  phone: row.phone_number ? String(row.phone_number) : null,
+  // Filled only after reading the owner's private contact row.
+  phone: null,
   createdAt: String(row.created_at ?? ""),
   updatedAt: String(row.updated_at ?? row.created_at ?? ""),
 });
@@ -1213,12 +1205,6 @@ export type CompetitionTeamMemberRecord = {
   course: string | null;
   /** Bare handle. Public elsewhere too, so no extra gating needed here. */
   instagramHandle: string | null;
-  /**
-   * Only ever populated by the team-scoped RPC, and only when the caller is the
-   * team captain (migration 030). For ordinary members and non-members the
-   * database returns null, so the UI cannot invent or reveal it.
-   */
-  phone: string | null;
   role: "captain" | "member";
   joinedAt: string;
 };
@@ -1247,18 +1233,12 @@ async function fetchInviteCodeForMember(teamId: string): Promise<string> {
   return displayTeamCode(data);
 }
 
-/**
- * Roster details for one team. The RPC behind this is security definer and
- * returns nothing unless the caller is on that team. Names, college, course and
- * Instagram go to any teammate; phone_number is returned only to the team
- * captain (migration 030), which is what makes it safe to carry here.
- */
+// Roster returns identity only. Contact numbers are never fetched here.
 type TeamProfile = {
   full_name?: string;
   college_id?: string;
   course?: string;
   instagram_handle?: string;
-  phone_number?: string;
 };
 
 async function fetchTeamProfiles(teamId: string, userIds: string[]): Promise<Map<string, TeamProfile>> {
@@ -1283,7 +1263,6 @@ async function fetchTeamProfiles(teamId: string, userIds: string[]): Promise<Map
       college_id: row.college_id ?? undefined,
       course: row.course ?? undefined,
       instagram_handle: row.instagram_handle ?? undefined,
-      phone_number: row.phone_number ?? undefined,
     });
   }
 
@@ -1301,7 +1280,6 @@ const mapCompetitionMember = (
   college: profile?.college_id ?? null,
   course: profile?.course ?? null,
   instagramHandle: profile?.instagram_handle ?? null,
-  phone: profile?.phone_number ?? null,
   role: (row.role as "captain" | "member") ?? "member",
   joinedAt: String(row.joined_at),
 });
@@ -2105,11 +2083,12 @@ export async function getCurrentUserProfile(): Promise<DataResult<ProfileRecord 
     const profile = mapProfile(row);
     // The owner is the one person allowed to see their own number, and it lives
     // in profile_contacts rather than on the profile row.
-    const { data: contact } = await supabase
+    const { data: contact, error: contactError } = await supabase
       .from("profile_contacts")
       .select("phone_number")
       .eq("user_id", user.id)
       .maybeSingle();
+    if (contactError) return failure(null, contactError);
     profile.phone = contact?.phone_number ? String(contact.phone_number) : null;
     return remoteSuccess(profile);
   } catch (err) {
@@ -2117,93 +2096,27 @@ export async function getCurrentUserProfile(): Promise<DataResult<ProfileRecord 
   }
 }
 
-/**
- * Phone lives in its own table so that no public profile projection can reach
- * it (see migration 011). The owner's upsert is idempotent, and an absent or
- * unchanged value never writes a row.
- */
-async function savePhoneNumber(userId: string, phone: string | null | undefined) {
-  if (!supabase) return { error: null as unknown };
-  const value = normalizePhoneNumber(phone);
-  return supabase
-    .from("profile_contacts")
-    .upsert({ user_id: userId, phone_number: value }, { onConflict: "user_id" });
-}
-
-export async function createProfile(input: ProfileInput): Promise<DataResult<ProfileRecord | null>> {
-  if (!supabase || !isSupabaseConfigured) {
-    return failure(null, new Error("Supabase authentication is not configured."));
-  }
+/** One database transaction writes contact and profile. A retry preserves visibility. */
+export async function saveStudentProfile(input: ProfileInput): Promise<DataResult<ProfileRecord | null>> {
+  if (!supabase) return failure(null,new Error("Sign in to save your profile."));
+  const phone = normalizePhoneNumber(input.phone);
+  if (!phone) return failure(null, new Error("Enter a valid mobile number."));
+  const headline = normalizeHeadline(input.headline);
+  if (!headline || validateHeadline(headline)) return failure(null,new Error("Add a headline of up to 60 words."));
+  const handle = normalizeInstagramHandle(input.instagramHandle);
+  if (input.instagramHandle?.trim() && !handle) return failure(null,new Error("Check your Instagram username."));
   try {
-    const { data: userRes, error: userErr } = await supabase.auth.getUser();
-    const user = userRes?.user;
-    if (userErr || !user) {
-      return failure(null, new Error("You must be signed in to create a profile."));
-    }
-
-    // Validate before any write so an over-limit headline cannot be persisted by
-    // a caller that skipped the UI check.
-    if (input.headline !== undefined) {
-      const headlineError = validateHeadline(input.headline);
-      if (headlineError) return failure(null, new Error(headlineError));
-    }
-
-    const payload = {
-      user_id: user.id, // always the authenticated session's user id
-      full_name: input.fullName.trim(),
-      college_id: input.collegeId,
-      course: input.course.trim(),
-      year_of_study: input.yearOfStudy,
-      graduation_year: input.graduationYear,
-      gender: input.gender,
-    };
-
-    // upsert (rather than insert) makes this call idempotent: if the row
-    // was already written on a previous attempt but the client lost the
-    // response (network hiccup, crash, etc.), the retry merges cleanly
-    // instead of hitting the UNIQUE constraint on user_id.
-    //
-    // No returning projection. Asking the table to hand the row back asks for
-    // `gender`, `id` and the timestamps, and after 023c those four are not
-    // grantable to `authenticated` at all. The authoritative copy is read once
-    // at the end through get_own_profile().
-    const result = await supabase.from("profiles").upsert(payload, { onConflict: "user_id" });
-    if (result.error) return failure(null, result.error);
-
-    // Instagram and phone sit behind migration 011, so they are written after
-    // the core row and never fail it: an account whose project has not applied
-    // 011 yet still gets a working profile instead of a broken signup.
-    const handle = normalizeInstagramHandle(input.instagramHandle);
-    if (handle) {
-      const extra = await supabase
-        .from("profiles")
-        .update({ instagram_handle: handle })
-        .eq("user_id", user.id);
-      if (extra.error) console.error("Instagram handle could not be saved.");
-    }
-
-    // Headline sits behind migration 014. It is written separately so a project
-    // that has not applied 014 yet still gets a working account: the failure is
-    // logged, and the re-read below reports what the database actually holds
-    // rather than echoing back a string that never persisted.
-    const headline = normalizeHeadline(input.headline);
-    if (input.headline !== undefined) {
-      const hl = await supabase.from("profiles").update({ headline }).eq("user_id", user.id);
-      if (hl.error) console.error("Headline could not be saved.");
-    }
-
-    // A phone number is optional and unverified, so a failure here must not
-    // strand a student who already has a working account.
-    const contact = await savePhoneNumber(String(user.id), input.phone);
-    if (contact.error) console.error("Phone number could not be saved.");
-
-    // Authoritative, owner-scoped re-read (all columns, via the definer path).
-    // One request, replacing the row the mutation used to return.
-    const refreshed = await getCurrentUserProfile();
-    if (refreshed.error) return failure(null, refreshed.error);
-    return remoteSuccess(refreshed.data);
-  } catch (err) {
-    return failure(null, err);
+    const {error} = await supabase.rpc("save_student_profile", {
+      p_name:input.fullName.trim(), p_college:input.collegeId, p_course:input.course.trim(),
+      p_year:input.yearOfStudy, p_graduation:input.graduationYear, p_gender:input.gender,
+      p_phone:phone, p_headline:headline, p_instagram:handle, p_avatar: input.avatarUrl ?? null
+    });
+    if(error) return failure(null,new Error("We couldn’t save your profile. Check your connection and try again."));
+    const saved=await getCurrentUserProfile();
+    if (!saved.data || saved.data.phone !== phone) return failure(null,new Error("We couldn’t confirm your changes. Keep this tab open and try again."));
+    return saved;
+  } catch {
+    return failure(null,new Error("We couldn’t confirm your changes. Check your connection and try again."));
   }
 }
 
@@ -2239,14 +2152,21 @@ export async function getStudentDirectory(limit = 240): Promise<DataResult<Stude
   if (!supabase || !isSupabaseConfigured) return remoteSuccess([]);
   try {
     // Discovery must stay opt-in even when the caller can read additional profiles.
-    const { data, error } = await supabase
-      .from("profiles")
-      .select(DIRECTORY_COLUMNS)
-      .eq("is_public", true)
-      .order("full_name", { ascending: true })
-      .limit(limit);
-    if (error) return failure([], error);
-    return remoteSuccess((data || []).map((row) => mapStudent(row as Record<string, unknown>)));
+    const people: StudentProfileRecord[] = [];
+    while (people.length < limit) {
+      const size = Math.min(1000, limit-people.length);
+      const { data, error } = await supabase
+        .from("profiles")
+        .select(DIRECTORY_COLUMNS)
+        .eq("is_public", true)
+        .order("full_name", { ascending: true })
+        .order("user_id", { ascending: true })
+        .range(people.length,people.length+size-1);
+      if (error) return failure([], error);
+      for (const row of data ?? []) people.push(mapStudent(row as Record<string, unknown>));
+      if (!data || data.length < size) break;
+    }
+    return remoteSuccess(people);
   } catch (err) {
     return failure([], err);
   }
@@ -2261,93 +2181,17 @@ export async function getStudentProfile(userId: string): Promise<DataResult<Stud
       .eq("user_id", userId)
       .maybeSingle();
     if (error) return failure(null, error);
-    if (!data) return remoteSuccess(null);
+    if (!data) {
+      // A direct profile lookup may additionally return a current teammate.
+      // This projection is deliberately never used for discovery or suggestions.
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) return remoteSuccess(null);
+      const peer = await supabase.rpc("get_team_student_profile", {p_user_id:userId});
+      if (peer.error) return failure(null,peer.error);
+      const row = peer.data?.[0];
+      return remoteSuccess(row ? mapStudent({...row,colleges:{name:row.college_name}}) : null);
+    }
     return remoteSuccess(mapStudent(data as Record<string, unknown>));
-  } catch (err) {
-    return failure(null, err);
-  }
-}
-
-export async function updateProfile(input: ProfileInput): Promise<DataResult<ProfileRecord | null>> {
-  if (!supabase || !isSupabaseConfigured) {
-    return failure(null, new Error("Supabase authentication is not configured."));
-  }
-
-  try {
-    const { data: userRes, error: userErr } = await supabase.auth.getUser();
-    const user = userRes?.user;
-    if (userErr || !user) {
-      return failure(null, new Error("You must be signed in to update your profile."));
-    }
-
-    // The word/character limit lives here too, not only in the form, so no
-    // caller can bypass it by writing straight through the data layer.
-    if (input.headline !== undefined) {
-      const headlineError = validateHeadline(input.headline);
-      if (headlineError) return failure(null, new Error(headlineError));
-    }
-    // A completed/edited profile must carry a headline. This guard lives on the
-    // update path, not on createProfile: sign-up shares createProfile and must
-    // never be blocked by a profile detail.
-    if (!normalizeHeadline(input.headline)) {
-      return failure(null, new Error("Add a headline before saving. It appears on your public profile."));
-    }
-
-    // user_id is intentionally omitted from the payload — it can never be changed.
-    const payload = {
-      full_name: input.fullName.trim(),
-      college_id: input.collegeId,
-      course: input.course.trim(),
-      year_of_study: input.yearOfStudy,
-      graduation_year: input.graduationYear,
-      gender: input.gender,
-    };
-
-    // No returning projection: see createProfile. `gender`, `id` and the
-    // timestamps are read back once, at the end, through get_own_profile().
-    const result = await supabase.from("profiles").update(payload).eq("user_id", user.id);
-    if (result.error) return failure(null, result.error);
-
-    // Both fields sit behind migration 011 and are written separately so a
-    // project that has not applied it yet keeps a working profile editor.
-    // `undefined` means "not offered"; a blank string means "clear it".
-    if (input.instagramHandle !== undefined) {
-      const handle = normalizeInstagramHandle(input.instagramHandle);
-      const extra = await supabase
-        .from("profiles")
-        .update({ instagram_handle: handle })
-        .eq("user_id", user.id);
-      if (extra.error) console.error("Instagram handle could not be saved.");
-    }
-
-    let headlineFailed = false;
-    if (input.headline !== undefined) {
-      const headline = normalizeHeadline(input.headline);
-      const hl = await supabase.from("profiles").update({ headline }).eq("user_id", user.id);
-      if (hl.error) headlineFailed = true;
-    }
-
-    if (input.phone !== undefined) {
-      const phone = normalizePhoneNumber(input.phone);
-      const contact = await savePhoneNumber(String(user.id), phone);
-      if (contact.error) console.error("Phone number could not be saved.");
-    }
-
-    // One authoritative, owner-scoped read for the whole write batch. Its
-    // headline is the value the database holds, so a failed headline write is
-    // reported without ever echoing back an unpersisted string — and this also
-    // covers an unapplied migration 014 (missing column) without claiming
-    // success. Core fields persisted above.
-    const refreshed = await getCurrentUserProfile();
-    if (headlineFailed) {
-      console.error("Headline could not be saved.");
-      return failure(
-        refreshed.data ?? null,
-        new Error("Couldn't save your headline. Your other changes were saved. Please try the headline again."),
-      );
-    }
-    if (refreshed.error) return failure(null, refreshed.error);
-    return remoteSuccess(refreshed.data);
   } catch (err) {
     return failure(null, err);
   }
@@ -2883,12 +2727,13 @@ export async function setProfileVisibility(isPublic: boolean): Promise<DataResul
   if (!userId) return failure(false, new Error("You must be signed in to change profile visibility."));
   if (!supabase) return failure(false, new Error("Supabase is not configured."));
 
-  const { error } = await supabase.from("profiles").update({ is_public: isPublic }).eq("user_id", userId);
-  if (error) return failure(false, error);
+  const { error, data } = await supabase.from("profiles").update({ is_public: isPublic })
+    .eq("user_id", userId).select("is_public").single();
+  if (error || data?.is_public !== isPublic) return failure(false, new Error("Couldn’t confirm visibility. Try again."));
   return remoteSuccess(true);
 }
 
-export async function uploadStudentAvatar(file: File): Promise<DataResult<string | null>> {
+export async function uploadStudentAvatar(file: File, deferProfile = false): Promise<DataResult<string | null>> {
   const userId = await requireSessionUserId();
   if (!userId) return failure(null, new Error("You must be signed in to upload an avatar."));
   if (!supabase) {
@@ -2911,6 +2756,7 @@ export async function uploadStudentAvatar(file: File): Promise<DataResult<string
     if (upload.error) return failure(null, upload.error);
 
     const { data } = supabase.storage.from("student-avatars").getPublicUrl(filePath);
+    if (deferProfile) return remoteSuccess(data.publicUrl);
     const saved = await supabase.from("profiles").update({ avatar_url: data.publicUrl }).eq("user_id", userId);
     if (saved.error) return failure(null, saved.error);
     return remoteSuccess(data.publicUrl);

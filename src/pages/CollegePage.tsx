@@ -1,3 +1,5 @@
+import { collegeMarkOwner } from "../components/CollegeLogo";
+import CollegeLogo from "../components/CollegeLogo";
 import { collegeMeta, publicImage } from "../lib/seo";
 import { collegeJsonLd } from "../lib/jsonLd";
 import { campusPhotos } from "../lib/campusPhotos";
@@ -173,7 +175,8 @@ export default function CollegePage({ slug }: { slug: string }) {
           <CampusGallery key={college.slug} college={college} />
           <div className="campus__identity">
             <div className="campus__meta"><Icon name="map-pin"/>{[college.location?.includes(college.campus) ? null : college.campus, college.location, college.type].filter(Boolean).join(" · ") || "University of Delhi"}</div>
-            <h1>{college.name}</h1>
+            <div className="college-identity"><CollegeLogo college={college} size={62}/><h1>{college.name}</h1></div>
+            {collegeMarkOwner(college.slug) && <small className="college-credit">Mark shown for {collegeMarkOwner(college.slug)}</small>}
             <div className="campus__actions">
               <button onClick={() => setWriting(true)}><Icon name="pen" /> Write a review</button>
               <Link href={`/circle?college=${encodeURIComponent(college.name)}`}><Icon name="users" /> Meet students</Link>

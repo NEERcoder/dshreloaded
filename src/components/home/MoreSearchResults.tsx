@@ -1,3 +1,4 @@
+import CollegeLogo from "../CollegeLogo";
 import { useEffect, useMemo, useState } from "react";
 import {
   getApprovedReviews, getColleges, getMentors, getPulsePosts, getStudentDirectory, getVideos,
@@ -8,12 +9,12 @@ import { searchKey, searchWords } from "../../lib/discoveryLinks";
 import Icon from "../Icon";
 import "./search.css";
 
-type Hit = {title:string; href:string; group:string; detail?:string; icon:string; keys?:string; rank?:number};
+type Hit = {title:string; slug?:string; href:string; group:string; detail?:string; icon:string; keys?:string; rank?:number};
 
 async function readDirectory() {
   // Load only for a search. Reuse the same public projections and visibility rules as each directory.
   const [schools,mentors,clips,stories,people,reviews] = await Promise.all([
-    getColleges(),getMentors(),getVideos(),getPulsePosts(48),getStudentDirectory(1000),getApprovedReviews(1000)
+    getColleges(),getMentors(),getVideos(),getPulsePosts(48),getStudentDirectory(Infinity),getApprovedReviews(1000)
   ]);
   const hits:Hit[] = [
     ...mentors.data.map(m=>({title:m.name,group:"Mentors",icon:"mentor",detail:m.college || m.role || "",
@@ -25,7 +26,7 @@ async function readDirectory() {
     ...stories.data.map(p=>({title:p.title,group:"Pulse",icon:"pulse",
       href:"/pulse?post="+encodeURIComponent(p.id),detail:p.category.replace(/_/g," "),keys:p.summary+" "+p.content})),
     ...reviews.data.filter(r=>r.collegeSlug && r.status==="approved").map(r=>({
-      title:r.collegeName || "Student review",group:"Reviews",icon:"review",detail:r.rating+"/5 · "+r.review,
+      title:r.collegeName || "Student review",slug:r.collegeSlug ?? undefined,group:"Reviews",icon:"review",detail:r.rating+"/5 · "+r.review,
       href:"/explore/"+r.collegeSlug+"#reviews"})),
   ];
   return {
@@ -46,7 +47,7 @@ function find(directory:Awaited<ReturnType<typeof readDirectory>>,query:string) 
   const term = tokens.filter(t=>!(/^(reviews?|ratings?|courses?|programs?|videos?|photos?|campus|placements?)$/).test(t)).join(" ");
   if (term) {
     for (const {college:c} of searchColleges(directory.index,term,directory.index.entries.length)) {
-      hits.push({title:c.name,detail:c.location,group:"Colleges",icon:"building",rank:1,
+      hits.push({title:c.name,slug:c.slug,detail:c.location,group:"Colleges",icon:"building",rank:1,
         href:"/explore/"+c.slug+(tab==="overview" ? "" : "#"+tab)});
     }
   }
@@ -87,7 +88,7 @@ export default function MoreSearchResults({query}:{query:string}) {
     {data.partial && <p role="status">Some sections couldn’t load. {tryAgain}</p>}
     <div>{matches.slice(0,limit).map((hit,i)=>
       <Link key={hit.href+i} href={hit.href}>
-        <Icon name={hit.icon}/><span><strong>{hit.title}</strong>
+        {hit.slug ? <CollegeLogo college={{name:hit.title,slug:hit.slug}} size={36}/> : <Icon name={hit.icon}/>}<span><strong>{hit.title}</strong>
           <small><b className={hit.group==="Pulse" ? "pulse-name" : ""}>{hit.group}</b>{hit.detail && " · "+hit.detail}</small>
         </span><Icon name="arrow"/>
       </Link>)}</div>

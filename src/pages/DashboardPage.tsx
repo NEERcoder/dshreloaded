@@ -2,13 +2,13 @@ import {progressLabel} from "../lib/competitionProgress";
 import {lazy as loadAssessment,Suspense as AssessmentBoundary} from "react";
 const AssessmentUpdates=loadAssessment(()=>import("../assessments/Links"));
 import { getPublishedEvents } from "../lib/eventsAccess";
-import { FormEvent, useCallback, useEffect, useId, useMemo, useRef, useState, type ChangeEvent } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState, type ChangeEvent } from "react";
 import PageShell from "../components/PageShell";
 import Icon from "../components/Icon";
 import PackIcon, { type IconName } from "../components/ui/Icon";
 import { useAuth } from "../context/AuthContext";
 import { Link, useLocation } from "../lib/router";
-import ProfileEditor from "../components/dashboard/ProfileEditor";
+import ProfileEditor, { ProfileCreated } from "../components/dashboard/ProfileEditor";
 import AvatarCropDialog from "../components/dashboard/AvatarCropDialog";
 import BadgesPanel, { BadgePopper, type BadgesPanelState } from "../components/dashboard/BadgesPanel";
 import SkillsCard, { type SkillSection } from "../components/dashboard/SkillsCard";
@@ -17,8 +17,7 @@ import { initialsOf } from "../components/circle/StudentCard";
 import {
   getColleges,
   getCurrentUserProfile,
-  createProfile,
-  updateProfile,
+  saveStudentProfile,
   getMyCompetitionTeams,
   getMyCompetitionRegistrations,
   getMyConnections,
@@ -34,10 +33,6 @@ import {
   getConnectionSummary,
   setProfileVisibility,
   uploadStudentAvatar,
-  normalizeInstagramHandle,
-  normalizePhoneNumber,
-  validateHeadline,
-  normalizeHeadline,
   type CollegeRecord,
   type ProfileRecord,
   type ProfileInput,
@@ -149,7 +144,16 @@ export default function DashboardPage() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [form, setForm] = useState<DashboardFormState>(blankDashboardForm);
-  const [headlineError, setHeadlineError] = useState<string | null>(null);
+  const [created, setCreated] = useState(false);
+  const [pendingPhoto, setPendingPhoto] = useState<File | null>(null);
+  const stagedPhoto = useRef<string | null>(null);
+  useEffect(() => {
+    stagedPhoto.current = null;
+    if (!pendingPhoto) return;
+    const preview = URL.createObjectURL(pendingPhoto);
+    setAvatarPreview(preview);
+    return () => { URL.revokeObjectURL(preview); setAvatarPreview(null); };
+  }, [pendingPhoto]);
   const [visibilitySaving, setVisibilitySaving] = useState(false);
   const [visibilityError, setVisibilityError] = useState<string | null>(null);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
@@ -266,6 +270,7 @@ export default function DashboardPage() {
       setBadgesError(badgesResult.error);
     }
     setColleges(collegesResult.data);
+    if (!collegesResult.data.length) setLoadError("We couldn’t load colleges. Check your connection and retry.");
     setMyTeams((teamsResult.data ?? []).filter(t=>t.status==="active"));
 
     if (registrationsResult.error) {
@@ -318,7 +323,7 @@ export default function DashboardPage() {
     if (user) {
       loadData();
     }
-  }, [user]);
+  }, [user?.id]);
 
   useEffect(() => {
     let alive = true;
@@ -374,55 +379,19 @@ export default function DashboardPage() {
     };
   }, [savedIds]);
 
-  function validateForm(): string | null {
-    if (form.fullName.trim().length < 2) return "Full name must be at least 2 characters.";
-    if (!form.collegeId) return "Please select your college.";
-    if (!form.course.trim()) return "Please enter your course.";
-
-    const yos = Number(form.yearOfStudy);
-    if (!form.yearOfStudy || Number.isNaN(yos) || yos < 1 || yos > 6) {
-      return "Year of study must be between 1 and 6.";
-    }
-
-    const gradYear = Number(form.graduationYear);
-    if (!form.graduationYear || Number.isNaN(gradYear) || gradYear < currentYear) {
-      return `Graduation year must be ${currentYear} or later.`;
-    }
-
-    if (!form.gender) return "Please select a gender.";
-
-    const headlineValidation = validateHeadline(form.headline);
-    if (headlineValidation) {
-      setHeadlineError(headlineValidation);
-      return headlineValidation;
-    }
-    if (!normalizeHeadline(form.headline)) {
-      const message = "Add a headline for your public profile.";
-      setHeadlineError(message);
-      return message;
-    }
-    setHeadlineError(null);
-
-    if (form.instagramHandle.trim() && !normalizeInstagramHandle(form.instagramHandle)) {
-      return "Instagram should be just your username, like neer_singh, without @ or a link.";
-    }
-    if (form.phone.trim() && !normalizePhoneNumber(form.phone)) {
-      return "Enter a valid phone number, or leave it blank.";
-    }
-    return null;
-  }
-
-  async function save(event: FormEvent) {
-    event.preventDefault();
+  async function save() {
+    if (saving) return;
     setSaveError(null);
-
-    const validationError = validateForm();
-    if (validationError) {
-      setSaveError(validationError);
-      return;
-    }
-
     setSaving(true);
+    if (pendingPhoto && !stagedPhoto.current) {
+      const upload = await uploadStudentAvatar(pendingPhoto, true);
+      if (!upload.data || upload.error) {
+        setSaveError("Photo upload failed. Try again or edit Photo and undo the change.");
+        setSaving(false);
+        return;
+      }
+      stagedPhoto.current = upload.data;
+    }
     const input: ProfileInput = {
       fullName: form.fullName.trim(),
       collegeId: form.collegeId,
@@ -433,9 +402,10 @@ export default function DashboardPage() {
       headline: form.headline,
       instagramHandle: form.instagramHandle,
       phone: form.phone,
+      avatarUrl: stagedPhoto.current,
     };
 
-    const result = profile ? await updateProfile(input) : await createProfile(input);
+    const result = await saveStudentProfile(input);
 
     if (result.error || !result.data) {
       setSaveError(
@@ -445,7 +415,11 @@ export default function DashboardPage() {
       return;
     }
 
+    if (!profile) setCreated(true);
+    setPendingPhoto(null);
+    setAvatarError(null);
     setProfile(result.data);
+    setForm(formFromProfile(result.data));
     setEditing(false);
     setSaving(false);
   }
@@ -459,6 +433,8 @@ export default function DashboardPage() {
   }
 
   function cancelEdit() {
+    setPendingPhoto(null);
+    setAvatarError(null);
     if (!profile) return;
     setForm(formFromProfile(profile));
     setSaveError(null);
@@ -466,7 +442,7 @@ export default function DashboardPage() {
   }
 
   async function toggleVisibility() {
-    if (!profile) return;
+    if (!profile || visibilitySaving) return;
     const next = !profile.isPublic;
     setVisibilitySaving(true);
     setVisibilityError(null);
@@ -484,12 +460,12 @@ export default function DashboardPage() {
     event.target.value = "";
     if (!file) return;
 
-    if (!file.type.startsWith("image/")) {
+    if (!["image/jpeg","image/png","image/webp"].includes(file.type)) {
       setAvatarError("Choose a PNG, JPG or WebP image.");
       return;
     }
-    if (file.size > 2 * 1024 * 1024) {
-      setAvatarError("Keep your photo under 2 MB.");
+    if (file.size > 10 * 1024 * 1024) {
+      setAvatarError("Keep your photo under 10 MB.");
       return;
     }
 
@@ -499,6 +475,12 @@ export default function DashboardPage() {
   }
 
   async function handleCropConfirm(cropped: File) {
+    if (editing || !profile) {
+      setPendingPhoto(cropped);
+      setCropSource(null);
+      setAvatarError(null);
+      return;
+    }
     const preview = URL.createObjectURL(cropped);
     setAvatarPreview(preview);
     setAvatarError(null);
@@ -692,7 +674,7 @@ export default function DashboardPage() {
 
   const displayName = profile?.fullName?.trim() || "Student";
   const metaLine = profile
-    ? [profile.headline, selectedCollege?.name, profile.course, yearLabel(profile.yearOfStudy), profile.graduationYear ? `Graduates ${profile.graduationYear}` : ""]
+    ? [profile.headline, selectedCollege && !profile.headline?.includes(selectedCollege.name) && selectedCollege.name, !profile.headline?.includes(profile.course) && profile.course, yearLabel(profile.yearOfStudy), profile.graduationYear ? `Graduates ${profile.graduationYear}` : ""]
         .filter(Boolean)
         .join(" · ")
     : "";
@@ -712,6 +694,7 @@ export default function DashboardPage() {
   return (
     <PageShell title="Dashboard | JAVLIN" backgroundPreset="explore">
       <div className="dash dash-v2">
+        <input hidden ref={avatarInputRef} id={avatarInputId} type="file" accept="image/png,image/jpeg,image/webp" onChange={handleAvatarChange} />
         <div className="dash__inner">
           {dataLoading && !profile && !loadError ? (
             <div className="dash-boot" role="status" aria-live="polite">
@@ -728,23 +711,14 @@ export default function DashboardPage() {
                 </button>
               </div>
             </div>
-          ) : !profile ? (
-            <div className="dash-v2__single">
-              <ProfileEditor
-                profile={null}
-                form={form}
-                setForm={setForm}
-                setHeadlineError={setHeadlineError}
-                colleges={colleges}
-                graduationYearOptions={graduationYearOptions}
-                hasPhoto={false}
-                saving={saving}
-                saveError={saveError}
-                headlineError={headlineError}
-                onSubmit={save}
-                onCancel={cancelEdit}
-              />
-            </div>
+          ) : created && profile ? (
+            <ProfileCreated isPublic={profile.isPublic} busy={visibilitySaving} error={visibilityError}
+              toggle={toggleVisibility} finish={()=>setCreated(false)} />
+          ) : !profile || editing ? (
+            <ProfileEditor profile={profile} form={form} setForm={setForm} colleges={colleges}
+              graduationYearOptions={graduationYearOptions} photo={avatarSrc} photoError={avatarError}
+              choosePhoto={pickPhoto} discardPhoto={pendingPhoto ? ()=>setPendingPhoto(null) : undefined}
+              saving={saving} saveError={saveError} onSubmit={save} onCancel={cancelEdit}/>
           ) : (
             <>
               <div className="flex flex-wrap items-center justify-between gap-2"><h1 className="dash-v2__title">Dashboard</h1><Link href="/assessments" className="btn-primary text-xs">My assessments →</Link></div>
@@ -877,7 +851,7 @@ export default function DashboardPage() {
                       <Icon name="image" className="h-4 w-4" /> {avatarSaving ? "Uploading…" : <span><span className="hidden sm:inline">Change </span>Photo</span>}
                     </button>
                     <Link href={`/circle/${profile.userId}`} className="dash-btn dash-btn--secondary">
-                      Public profile <Icon name="arrow-up-right" className="inline-block h-3.5 w-3.5" />
+                      View profile <Icon name="arrow-up-right" className="inline-block h-3.5 w-3.5" />
                     </Link>
                   </div>
                   {avatarError && !cropSource ? (
@@ -885,77 +859,15 @@ export default function DashboardPage() {
                       {avatarError}
                     </p>
                   ) : null}
-                  <input
-                    ref={avatarInputRef}
-                    id={avatarInputId}
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    className="sr-only"
-                    tabIndex={-1}
-                    onChange={handleAvatarChange}
-                  />
                 </div>
-
-                {editing ? (
-                  <div className="dash-profile__editor">
-                    <ProfileEditor
-                      profile={profile}
-                      form={form}
-                      setForm={setForm}
-                      setHeadlineError={setHeadlineError}
-                      colleges={colleges}
-                      graduationYearOptions={graduationYearOptions}
-                      hasPhoto={Boolean(avatarSrc)}
-                      saving={saving}
-                      saveError={saveError}
-                      headlineError={headlineError}
-                      onSubmit={save}
-                      onCancel={cancelEdit}
-                    />
-                    <div className="dash-profile__extras">
-                      <div className="dash-profile__extra dash-profile__extra--photo">
-                        <span className="dash-profile__extra-thumb" aria-hidden="true">
-                          {avatarSrc ? (
-                            <img src={avatarSrc} alt="" width={44} height={44} />
-                          ) : (
-                            <Icon name="image" className="h-4 w-4" />
-                          )}
-                        </span>
-                        <div className="dash-profile__extra-copy">
-                          <span className="dash-profile__extra-label">Profile photo</span>
-                          <span className="dash-profile__extra-hint">
-                            {avatarSaving ? "Uploading…" : "PNG, JPG or WebP, up to 2 MB. Crop and zoom before saving."}
-                          </span>
-                        </div>
-                        <button
-                          type="button"
-                          className="dash-btn dash-btn--ghost dash-btn--sm"
-                          onClick={pickPhoto}
-                          disabled={avatarSaving}
-                        >
-                          Change
-                        </button>
-                        {avatarError ? <p className="dash-acc__error" role="alert">{avatarError}</p> : null}
-                      </div>
-                      <div className="dash-profile__extra">
-                        <input
-                          id={visibilityId}
-                          type="checkbox"
-                          checked={profile.isPublic}
-                          disabled={visibilitySaving}
-                          onChange={() => void toggleVisibility()}
-                        />
-                        <label htmlFor={visibilityId} className="dash-profile__extra-label">
-                          Show my profile on CIRCLE
-                        </label>
-                        <span className="dash-profile__extra-hint">
-                          {profile.isPublic ? "Other students can find you." : "Only you can see your profile."}
-                        </span>
-                        {visibilityError ? <p className="dash-acc__error" role="alert">{visibilityError}</p> : null}
-                      </div>
-                    </div>
-                  </div>
-                ) : null}
+                <div className="setup-visibility" aria-busy={visibilitySaving}>
+                  <input id={visibilityId} type="checkbox" checked={profile.isPublic}
+                    disabled={visibilitySaving} onChange={() => void toggleVisibility()}/>
+                  <label htmlFor={visibilityId}>Public profile</label>
+                  <span role="status">{visibilitySaving ? "Saving visibility…" : profile.isPublic ? "Visible in Circle, search and college pages." : "Only you and active competition teammates can see your profile."}</span>
+                  {visibilityError && <p role="alert">{visibilityError}</p>}
+                  {!profile.phone && <button className="setup-link" onClick={startEdit}>Add required mobile number</button>}
+                </div>
               </section>
 
               <BadgesPanel

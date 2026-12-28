@@ -92,8 +92,7 @@ export default function SettingsPage() {
                 <div className="min-w-0">
                   <h2 className="text-base font-extrabold text-ink-900">Profile visibility</h2>
                   <p className="mt-1 text-sm leading-relaxed text-ink-500">
-                    When on, your profile appears in the CIRCLE student directory and to anyone with
-                    your profile link. When off, it is hidden from CIRCLE.
+                    Public profiles appear in Circle, college pages and search. Private profiles are visible to you and your current competition teammates only.
                   </p>
                 </div>
                 <button

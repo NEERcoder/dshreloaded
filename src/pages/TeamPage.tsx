@@ -539,19 +539,14 @@ function MemberRow({
         </div>
         <div className="min-w-0">
           <div className="flex items-center gap-2 flex-wrap">
-            <p className="text-sm font-semibold text-ink-900 truncate">{member.fullName}</p>
+            <Link className="text-sm font-semibold text-brand-blue truncate hover:underline" href={"/circle/"+member.userId}>{member.fullName}</Link>
             {isMe && <span className="text-xs text-ink-500">(you)</span>}
             {isThisCaptain && <span className="rounded-full bg-brand-red-soft px-2 py-0.5 text-[11px] font-bold text-brand-red-ink">Captain</span>}
           </div>
           {member.course && <p className="text-xs text-ink-500 truncate">{member.course}</p>}
 
-          {/* Instagram arrives from get_team_member_profiles for any teammate.
-              The phone is captain-only: the database returns it solely to the
-              team captain, so it is null for everyone else. The isCaptain gate
-              mirrors that rule in the UI; the database is the enforcement. */}
-          {(member.instagramHandle || (isCaptain && member.phone)) && (
+          {member.instagramHandle && (
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold text-ink-500">
-              {member.instagramHandle && (
                 <a
                   href={instagramProfileUrl(member.instagramHandle) ?? "#"}
                   target="_blank"
@@ -560,16 +555,6 @@ function MemberRow({
                 >
                   <Icon name="instagram" className="h-3.5 w-3.5" />@{member.instagramHandle}
                 </a>
-              )}
-              {isCaptain && member.phone && (
-                <a
-                  href={`tel:${member.phone.replace(/[^0-9+]/g, "")}`}
-                  className="inline-flex items-center gap-1 text-ink-700 hover:text-brand-blue"
-                >
-                  <Icon name="phone" className="h-3.5 w-3.5" />
-                  {member.phone}
-                </a>
-              )}
             </div>
           )}
         </div>

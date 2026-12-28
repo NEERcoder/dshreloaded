@@ -11,6 +11,7 @@ import {
   type CollegeRecord,
   type ReviewRecord,
 } from "../lib/dataAccess";
+import CollegeLogo from "../components/CollegeLogo";
 import { buildCollegeSearchIndex, searchColleges as rankColleges } from "../lib/collegeSearch";
 
 const PAGE_SIZE = 12;
@@ -160,7 +161,7 @@ export default function CollegeReviewsPage() {
                   href={college.slug ? `/explore/${college.slug}#reviews` : "/explore"}>
                   <div className="review-cover"><CampusCover college={college} /></div>
                   <div>
-                    <h3>{college.name}</h3>
+                    <div className="college-identity"><CollegeLogo college={college} size={32}/><h3>{college.name}</h3></div>
                     <p>{college.location || college.campus}</p>
                     {reviewCount ? (
                       <span className="review-metric"><Icon name="star"/> {averageRating} · {reviewCount} review{reviewCount === 1 ? "" : "s"}</span>

@@ -1,0 +1,2210 @@
+{
+  "abes-engineering-college": {
+    "name": "ABES Engineering College",
+    "asset": "https://www.collegebatch.com/static/clg-logo/abes-engineering-college-ghaziabad-1656.webp",
+    "source": "https://www.collegebatch.com/1656-abes-engineering-college-campus-tour-ghaziabad",
+    "kind": "directory"
+  },
+  "acharya-narendra-dev-college": {
+    "name": "Acharya Narendra Dev College",
+    "asset": "https://www.andcollege.du.ac.in/assets/front/images/logo.png",
+    "source": "https://www.andcollege.du.ac.in/",
+    "kind": "official"
+  },
+  "adgitm-delhi": {
+    "name": "Dr. Akhilesh Das Gupta Institute of Technology and Management",
+    "asset": "https://www.collegebatch.com/static/clg-logo/dr-akhilesh-das-gupta-institute-of-professional-studies-new-delhi-229.webp",
+    "source": "https://www.collegebatch.com/229-dr-akhilesh-das-gupta-institute-of-technology-and-management-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "aditi-mahavidyalaya": {
+    "name": "Aditi Mahavidyalaya",
+    "asset": "https://aditi.du.ac.in/wp-content/uploads/2022/06/cropped-logo-1-180x180.png",
+    "source": "https://aditi.du.ac.in/",
+    "kind": "official"
+  },
+  "ahilya-bai-college-of-nursing": {
+    "name": "Ahilya Bai College of Nursing",
+    "asset": "https://www.collegebatch.com/static/clg-logo/ahilya-bai-college-of-nursing-new-delhi-16683.webp",
+    "source": "https://www.collegebatch.com/16683-ahilya-bai-college-of-nursing-campus-tour-new-delhi-fs05",
+    "kind": "directory"
+  },
+  "aiims-jodhpur": {
+    "name": "All India Institute of Medical Sciences, Jodhpur",
+    "asset": "https://www.collegebatch.com/static/clg-logo/all-india-institute-of-medical-sciences-jodhpur-10410.webp",
+    "source": "https://www.collegebatch.com/10410-all-india-institute-of-medical-sciences-campus-tour-jodhpur-fs05",
+    "kind": "directory"
+  },
+  "aiims-new-delhi": {
+    "name": "All India Institute of Medical Sciences, New Delhi",
+    "asset": "https://www.collegebatch.com/static/clg-logo/all-india-institute-of-medical-sciences-new-delhi-18138.webp",
+    "source": "https://www.collegebatch.com/18138-all-india-institute-of-medical-sciences-campus-tour-new-delhi-fs05",
+    "kind": "directory"
+  },
+  "aiims-rishikesh": {
+    "name": "All India Institute of Medical Sciences, Rishikesh",
+    "asset": "https://www.collegebatch.com/static/clg-logo/all-india-institute-of-medical-sciences-rishikesh-10445.webp",
+    "source": "https://www.collegebatch.com/10445-all-india-institute-of-medical-sciences-campus-tour-rishikesh",
+    "kind": "directory"
+  },
+  "ajay-kumar-garg-engineering-college": {
+    "name": "Ajay Kumar Garg Engineering College",
+    "asset": "https://www.collegebatch.com/static/clg-logo/ajay-kumar-garg-engineering-college-ghaziabad-425.webp",
+    "source": "https://www.collegebatch.com/425-ajay-kumar-garg-engineering-college-campus-tour-ghaziabad",
+    "kind": "directory"
+  },
+  "aktu-lucknow": {
+    "name": "Dr. A.P.J. Abdul Kalam Technical University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/dr-a-p-j-abdul-kalam-technical-university-lucknow-2486.webp",
+    "source": "https://www.collegebatch.com/2486-dr-apj-abdul-kalam-technical-university-campus-tour-lucknow",
+    "kind": "directory"
+  },
+  "aligarh-muslim-university": {
+    "name": "Aligarh Muslim University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/aligarh-muslim-university-aligarh-478.webp",
+    "source": "https://www.collegebatch.com/478-aligarh-muslim-university-campus-tour-aligarh",
+    "kind": "directory"
+  },
+  "all-india-institute-of-ayurveda": {
+    "name": "All India Institute of Ayurveda",
+    "asset": "https://sol.du.ac.in/admission_23_24/assets/img/University_of_Delhi.png",
+    "source": "http://sol.du.ac.in/",
+    "kind": "parent",
+    "mark": "University of Delhi (affiliated institution)"
+  },
+  "all-india-institute-of-medical-sciences-bathinda": {
+    "name": "All India Institute of Medical Sciences Bathinda",
+    "asset": "https://www.collegebatch.com/static/clg-logo/all-india-institute-of-medical-sciences-bathinda-16623.webp",
+    "source": "https://www.collegebatch.com/16623-all-india-institute-of-medical-sciences-campus-tour-bathinda-fs05",
+    "kind": "directory"
+  },
+  "all-india-institute-of-medical-sciences-bhopal": {
+    "name": "All India Institute of Medical Sciences Bhopal",
+    "asset": "https://www.collegebatch.com/static/clg-logo/all-india-institute-of-medical-sciences-bhopal-10377.webp",
+    "source": "https://www.collegebatch.com/10377-all-india-institute-of-medical-sciences-campus-tour-bhopal-fs05",
+    "kind": "directory"
+  },
+  "all-india-institute-of-medical-sciences-bhubaneswar": {
+    "name": "All India Institute of Medical Sciences Bhubaneswar",
+    "asset": "https://aiimsbhubaneswar.nic.in/wp-content/themes/university/favicon.png",
+    "source": "https://aiimsbhubaneswar.nic.in/",
+    "kind": "official"
+  },
+  "all-india-institute-of-medical-sciences-bibinagar": {
+    "name": "All India Institute of Medical Sciences Bibinagar",
+    "asset": "https://www.collegebatch.com/static/clg-logo/all-india-institute-of-medical-sciences-yadadri-bhuvanagiri-19320.webp",
+    "source": "https://www.collegebatch.com/19320-all-india-institute-of-medical-sciences-campus-tour-yadadri-bhuvanagiri",
+    "kind": "directory"
+  },
+  "all-india-institute-of-medical-sciences-bilaspur": {
+    "name": "All India Institute of Medical Sciences Bilaspur",
+    "asset": "https://www.aiimsbilaspur.edu.in/sites/default/files/Logo_0.png",
+    "source": "https://www.aiimsbilaspur.edu.in/",
+    "kind": "official"
+  },
+  "all-india-institute-of-medical-sciences-deoghar": {
+    "name": "All India Institute of Medical Sciences Deoghar",
+    "asset": "https://www.collegebatch.com/static/clg-logo/all-india-institute-of-medical-sciences-deoghar-17452.webp",
+    "source": "https://www.collegebatch.com/17452-all-india-institute-of-medical-sciences-campus-tour-deoghar",
+    "kind": "directory"
+  },
+  "all-india-institute-of-medical-sciences-gorakhpur": {
+    "name": "All India Institute of Medical Sciences Gorakhpur",
+    "asset": "https://aiimsgorakhpur.edu.in/wp-content/uploads/2026/01/Logo-150x150.png",
+    "source": "https://aiimsgorakhpur.edu.in/",
+    "kind": "official"
+  },
+  "all-india-institute-of-medical-sciences-guwahati": {
+    "name": "All India Institute of Medical Sciences Guwahati",
+    "asset": "https://www.collegebatch.com/static/clg-logo/all-india-institute-of-medical-sciences-guwahati-21061.webp",
+    "source": "https://www.collegebatch.com/21061-all-india-institute-of-medical-sciences-campus-tour-guwahati",
+    "kind": "directory"
+  },
+  "all-india-institute-of-medical-sciences-jammu": {
+    "name": "All India Institute of Medical Sciences Jammu",
+    "asset": "https://www.aiimsjammu.edu.in/wp-content/uploads/2024/08/cropped-logo-1-180x180.png",
+    "source": "https://www.aiimsjammu.edu.in/",
+    "kind": "official"
+  },
+  "all-india-institute-of-medical-sciences-kalyani": {
+    "name": "All India Institute of Medical Sciences Kalyani",
+    "asset": "https://www.collegebatch.com/static/clg-logo/all-india-institute-of-medical-sciences-kalyani-18427.webp",
+    "source": "https://www.collegebatch.com/18427-all-india-institute-of-medical-sciences-campus-tour-kalyani",
+    "kind": "directory"
+  },
+  "all-india-institute-of-medical-sciences-mangalagiri": {
+    "name": "All India Institute of Medical Sciences Mangalagiri",
+    "asset": "https://www.collegebatch.com/static/clg-logo/all-india-institute-of-medical-sciences-mangalagiri-15662.webp",
+    "source": "https://www.collegebatch.com/15662-all-india-institute-of-medical-sciences-campus-tour-mangalagiri",
+    "kind": "directory"
+  },
+  "all-india-institute-of-medical-sciences-nagpur": {
+    "name": "All India Institute of Medical Sciences Nagpur",
+    "asset": "https://aiimsnagpur.edu.in/assets/data/logo/favicon.jpg",
+    "source": "https://aiimsnagpur.edu.in/",
+    "kind": "official"
+  },
+  "all-india-institute-of-medical-sciences-patna": {
+    "name": "All India Institute of Medical Sciences Patna",
+    "asset": "https://www.collegebatch.com/static/clg-logo/all-india-institute-of-medical-sciences-aiims-patna-also-known-as-jayaprakash-narayan-all-india-institute-of-medical-sciences-is-a-medical-college-b-patna-2935.webp",
+    "source": "https://www.collegebatch.com/2935-all-india-institute-of-medical-sciences-campus-tour-patna-fs05",
+    "kind": "directory"
+  },
+  "all-india-institute-of-medical-sciences-raipur": {
+    "name": "All India Institute of Medical Sciences Raipur",
+    "asset": "https://www.aiimsraipur.edu.in/images/favicon_60x60.png",
+    "source": "https://www.aiimsraipur.edu.in/",
+    "kind": "official"
+  },
+  "all-india-institute-of-medical-sciences-rajkot": {
+    "name": "All India Institute of Medical Sciences Rajkot",
+    "asset": "https://www.collegebatch.com/static/clg-logo/all-india-institute-of-medical-sciences-rajkot-20359.webp",
+    "source": "https://www.collegebatch.com/20359-all-india-institute-of-medical-sciences-campus-tour-rajkot-fs010",
+    "kind": "directory"
+  },
+  "amar-jyoti-institute-of-physiotherapy": {
+    "name": "Amar Jyoti Institute of Physiotherapy",
+    "asset": "https://www.collegebatch.com/static/clg-logo/amar-jyoti-institute-of-physiotherapy-new-delhi-7278.webp",
+    "source": "https://www.collegebatch.com/7278-amar-jyoti-institute-of-physiotherapy-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "ambedkar-university-delhi": {
+    "name": "Ambedkar University Delhi",
+    "asset": "https://aud.delhi.gov.in/sites/default/files/Header-Logos/aud-logo.jpg",
+    "source": "https://aud.delhi.gov.in/",
+    "kind": "official"
+  },
+  "amity-university-gurugram": {
+    "name": "Amity University Gurugram",
+    "asset": "https://www.collegebatch.com/static/clg-logo/amity-university-gurgaon-1508.webp",
+    "source": "https://www.collegebatch.com/1508-amity-university-campus-tour-gurgaon",
+    "kind": "directory"
+  },
+  "amity-university-noida": {
+    "name": "Amity University, Noida",
+    "asset": "https://www.collegebatch.com/static/clg-logo/amity-university-noida-402.webp",
+    "source": "https://www.collegebatch.com/402-amity-university-campus-tour-noida",
+    "kind": "directory"
+  },
+  "amity-university-rajasthan": {
+    "name": "Amity University Rajasthan",
+    "asset": "https://www.collegebatch.com/static/clg-logo/amity-university-jaipur-1568.webp",
+    "source": "https://www.collegebatch.com/1568-amity-university-campus-tour-jaipur",
+    "kind": "directory"
+  },
+  "amity-university-uttar-pradesh": {
+    "name": "Amity University Uttar Pradesh",
+    "asset": "https://www.collegebatch.com/static/clg-logo/amity-university-noida-402.webp",
+    "source": "https://www.collegebatch.com/402-amity-university-campus-tour-noida",
+    "kind": "directory"
+  },
+  "army-institute-of-management-and-technology": {
+    "name": "Army Institute of Management and Technology",
+    "asset": "https://www.collegebatch.com/static/clg-logo/army-institute-of-management-technology-greater-noida-8577.webp",
+    "source": "https://www.collegebatch.com/8577-army-institute-of-management-and-technology-campus-tour-greater-noida",
+    "kind": "directory"
+  },
+  "aryabhatta-college": {
+    "name": "Aryabhatta College",
+    "asset": "https://www.collegebatch.com/static/clg-logo/aryabhatta-college-new-delhi-5862.webp",
+    "source": "https://www.collegebatch.com/5862-aryabhatta-college-campus-tour-new-delhi-fs025",
+    "kind": "directory"
+  },
+  "ashoka-university": {
+    "name": "Ashoka University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/ashoka-university-sonipat-10843.webp",
+    "source": "https://www.collegebatch.com/10843-ashoka-university-campus-tour-sonipat",
+    "kind": "directory"
+  },
+  "atma-ram-sanatan-dharma-college": {
+    "name": "Atma Ram Sanatan Dharma College",
+    "asset": "https://www.arsdcollege.ac.in/images/arsd_logo.jpg",
+    "source": "https://www.arsdcollege.ac.in/",
+    "kind": "official"
+  },
+  "ayurvedic-and-unani-tibia-college": {
+    "name": "Ayurvedic & Unani Tibia College",
+    "asset": "https://www.collegebatch.com/static/clg-logo/ayurvedic-unani-tibbia-college-new-delhi-6582.webp",
+    "source": "https://www.collegebatch.com/6582-ayurvedic-and-unani-tibbia-college-campus-tour-new-delhi-fs05",
+    "kind": "directory"
+  },
+  "babasaheb-bhimrao-ambedkar-university": {
+    "name": "Babasaheb Bhimrao Ambedkar University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/babasaheb-bhimrao-ambedkar-university-lucknow-2364.webp",
+    "source": "https://www.collegebatch.com/2364-babasaheb-bhimrao-ambedkar-university-campus-tour-lucknow",
+    "kind": "directory"
+  },
+  "banaras-hindu-university": {
+    "name": "Banaras Hindu University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/banaras-hindu-university-varanasi-411.webp",
+    "source": "https://www.collegebatch.com/411-banaras-hindu-university-campus-tour-varanasi",
+    "kind": "directory"
+  },
+  "banasthali-vidyapith": {
+    "name": "Banasthali Vidyapith",
+    "asset": "https://www.collegebatch.com/static/clg-logo/banasthali-vidyapith-jaipur-2408.webp",
+    "source": "https://www.collegebatch.com/2408-banasthali-university-campus-tour-jaipur",
+    "kind": "directory"
+  },
+  "bennett-university": {
+    "name": "Bennett University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/bennett-university-greater-noida-11502.webp",
+    "source": "https://www.collegebatch.com/11502-bennett-university-campus-tour-greater-noida",
+    "kind": "directory"
+  },
+  "bhagat-phool-singh-mahila-vishwavidyalaya": {
+    "name": "Bhagat Phool Singh Mahila Vishwavidyalaya",
+    "asset": "https://www.collegebatch.com/static/clg-logo/bhagat-phool-singh-mahila-vishwavidyalaya-sonepat-10331.webp",
+    "source": "https://www.collegebatch.com/10331-bhagat-phool-singh-mahila-vishwavidyalaya-campus-tour-sonipat",
+    "kind": "directory"
+  },
+  "bhagini-nivedita-college": {
+    "name": "Bhagini Nivedita College",
+    "asset": "https://www.collegebatch.com/static/clg-logo/bhagini-nivedita-college-new-delhi-4956.webp",
+    "source": "https://www.collegebatch.com/4956-bhagini-nivedita-college-campus-tour-new-delhi-fs010",
+    "kind": "directory"
+  },
+  "bharati-college": {
+    "name": "Bharati College",
+    "asset": "https://www.bharaticollege.du.ac.in//assets/front/images/fav/apple-touch-icon.png",
+    "source": "https://www.bharaticollege.du.ac.in/",
+    "kind": "official"
+  },
+  "bharati-vidyapeeth-college-of-engineering-delhi": {
+    "name": "Bharati Vidyapeeth's College of Engineering",
+    "asset": "https://www.collegebatch.com/static/clg-logo/bharati-vidyapeeths-college-of-engineering-new-delhi-443.webp",
+    "source": "https://www.collegebatch.com/443-bharati-vidyapeeths-college-of-engineering-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "bhaskaracharya-college-of-applied-sciences": {
+    "name": "Bhaskaracharya College of Applied Sciences",
+    "asset": "https://bcas.du.ac.in/adminAssets/logo/bcas_logo.webp",
+    "source": "https://bcas.du.ac.in/",
+    "kind": "official"
+  },
+  "bhim-rao-ambedkar-college": {
+    "name": "Bhim Rao Ambedkar College",
+    "asset": "https://www.collegebatch.com/static/clg-logo/dr-bhim-rao-ambedkar-college-new-delhi-4976.webp",
+    "source": "https://www.collegebatch.com/4976-dr-bhim-rao-ambedkar-college-campus-tour-new-delhi-fs015",
+    "kind": "directory"
+  },
+  "birla-institute-of-technology-and-science-goa": {
+    "name": "Birla Institute of Technology and Science Goa",
+    "asset": "https://www.collegebatch.com/static/clg-logo/birla-institute-of-technology-science-south-goa-74.webp",
+    "source": "https://www.collegebatch.com/74-birla-institute-of-technology-and-science-campus-tour-south-goa",
+    "kind": "directory"
+  },
+  "birla-institute-of-technology-and-science-hyderabad": {
+    "name": "Birla Institute of Technology and Science Hyderabad",
+    "asset": "https://www.collegebatch.com/static/clg-logo/birla-institute-of-technology-science-hyderabad-612.webp",
+    "source": "https://www.collegebatch.com/612-birla-institute-of-technology-and-science-campus-tour-hyderabad",
+    "kind": "directory"
+  },
+  "bits-pilani": {
+    "name": "Birla Institute of Technology and Science, Pilani",
+    "asset": "https://www.collegebatch.com/static/clg-logo/birla-institute-of-technology-science-pilani-5.webp",
+    "source": "https://www.collegebatch.com/5-birla-institute-of-technology-and-science-campus-tour-pilani",
+    "kind": "directory"
+  },
+  "bml-munjal-university": {
+    "name": "BML Munjal University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/bml-munjal-university-gurgaon-10910.webp",
+    "source": "https://www.collegebatch.com/10910-bml-munjal-university-campus-tour-gurgaon",
+    "kind": "directory"
+  },
+  "bpit-delhi": {
+    "name": "Bhagwan Parshuram Institute of Technology",
+    "asset": "https://bpitindia.ac.in/wp-content/uploads/2024/03/logo1-1-1.png",
+    "source": "https://bpitindia.ac.in/",
+    "kind": "official"
+  },
+  "ccs-haryana-agricultural-university": {
+    "name": "Chaudhary Charan Singh Haryana Agricultural University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/chaudhary-charan-singh-haryana-agricultural-university-ccshau-hisar-648.webp",
+    "source": "https://www.collegebatch.com/648-chaudhary-charan-singh-haryana-agricultural-university-campus-tour-hisar",
+    "kind": "directory"
+  },
+  "central-university-of-haryana": {
+    "name": "Central University of Haryana",
+    "asset": "https://www.cuh.ac.in/admin/uploads/logoicon.png",
+    "source": "https://www.cuh.ac.in/",
+    "kind": "official"
+  },
+  "central-university-of-rajasthan": {
+    "name": "Central University of Rajasthan",
+    "asset": "https://curaj.ac.in/new-design/assets/images/curaj-seal.gif?v=2",
+    "source": "https://curaj.ac.in/",
+    "kind": "official"
+  },
+  "chacha-nehru-bal-chikitsalaya": {
+    "name": "Chacha Nehru Bal Chikitsalaya",
+    "asset": "https://cnbc.delhi.gov.in/sites/default/files/cnbc/logo-new/cnbc-old-logo.png",
+    "source": "https://cnbc.delhi.gov.in/en",
+    "kind": "official"
+  },
+  "chanakya-national-law-university": {
+    "name": "Chanakya National Law University",
+    "asset": "https://www.cnlu.ac.in/wp-content/uploads/2025/04/logo-b.webp",
+    "source": "https://www.cnlu.ac.in/",
+    "kind": "official"
+  },
+  "chandigarh-university": {
+    "name": "Chandigarh University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/chandigarh-university-chandigarh-2362.webp",
+    "source": "https://www.collegebatch.com/2362-chandigarh-university-campus-tour-chandigarh",
+    "kind": "directory"
+  },
+  "chaudhary-charan-singh-university": {
+    "name": "Chaudhary Charan Singh University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/chaudhary-charan-singh-university-meerut-458.webp",
+    "source": "https://www.collegebatch.com/458-chaudhary-charan-singh-university-campus-tour-meerut",
+    "kind": "directory"
+  },
+  "christ-university": {
+    "name": "Christ University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/christ-university-bangalore-10.webp",
+    "source": "https://www.collegebatch.com/10-christ-university-campus-tour-bangalore",
+    "kind": "directory"
+  },
+  "college-of-art": {
+    "name": "College of Art",
+    "asset": "https://www.collegebatch.com/static/clg-logo/delhi-university-college-of-art-new-delhi-6519.webp",
+    "source": "https://www.collegebatch.com/6519-delhi-university-college-of-art-campus-tour-new-delhi-fs025",
+    "kind": "directory"
+  },
+  "college-of-nursing-at-army-hospital-r-r": {
+    "name": "College of Nursing at Army Hospital (R&R)",
+    "asset": "https://www.afmcdg1d.gov.in/img/logo.png",
+    "source": "https://www.afmcdg1d.gov.in/",
+    "kind": "parent",
+    "mark": "Armed Forces Medical Services"
+  },
+  "college-of-vocational-studies": {
+    "name": "College of Vocational Studies",
+    "asset": "https://www.collegebatch.com/static/clg-logo/college-of-vocational-studies-new-delhi-5061.webp",
+    "source": "https://www.collegebatch.com/5061-college-of-vocational-studies-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "daulat-ram-college": {
+    "name": "Daulat Ram College",
+    "asset": "https://www.dr.du.ac.in/sites/default/files/ms-icon-310x310_0.png",
+    "source": "https://www.dr.du.ac.in/",
+    "kind": "official"
+  },
+  "dcrust-murthal": {
+    "name": "Deenbandhu Chhotu Ram University of Science and Technology",
+    "asset": "https://www.dcrustm.ac.in/assets/front/images/ulogo.png",
+    "source": "https://dcrustm.ac.in/",
+    "kind": "official"
+  },
+  "ddu-gorakhpur-university": {
+    "name": "Deen Dayal Upadhyaya Gorakhpur University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/deen-dayal-upadhyaya-gorakhpur-university-ddu-gorakhpur-1920.webp",
+    "source": "https://www.collegebatch.com/1920-deen-dayal-upadhyaya-gorakhpur-university-campus-tour-gorakhpur",
+    "kind": "directory"
+  },
+  "deen-dayal-upadhyaya-college": {
+    "name": "Deen Dayal Upadhyaya College",
+    "asset": "http://dducollegedu.ac.in/icons/DDULogo.jpg",
+    "source": "http://dducollegedu.ac.in/",
+    "kind": "official"
+  },
+  "delhi-college-of-arts-and-commerce": {
+    "name": "Delhi College of Arts & Commerce",
+    "asset": "https://www.collegebatch.com/static/clg-logo/delhi-college-of-arts-commerce-dcac-new-delhi-208.webp",
+    "source": "https://www.collegebatch.com/208-delhi-college-of-arts-and-commerce-campus-tour-new-delhi-fs015",
+    "kind": "directory"
+  },
+  "delhi-institute-of-pharmaceutical-sciences-and-research": {
+    "name": "Delhi Institute of Pharmaceutical Sciences and Research",
+    "asset": "https://www.collegebatch.com/static/clg-logo/delhi-institute-of-pharmaceutical-sciences-research-university-new-delhi-174.webp",
+    "source": "https://www.collegebatch.com/174-delhi-institute-of-pharmaceutical-sciences-and-research-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "delhi-skill-and-entrepreneurship-university": {
+    "name": "Delhi Skill and Entrepreneurship University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/delhi-skill-and-entrepreneurship-university-new-delhi-18913.webp",
+    "source": "https://www.collegebatch.com/18913-delhi-skill-and-entrepreneurship-university-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "delhi-technological-university": {
+    "name": "Delhi Technological University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/delhi-technological-university-new-delhi-56.webp",
+    "source": "https://www.collegebatch.com/56-delhi-technological-university-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "deshbandhu-college-morning": {
+    "name": "Deshbandhu College(Morning)",
+    "asset": "https://www.collegebatch.com/static/clg-logo/deshbandhu-college-new-delhi-5118.webp",
+    "source": "https://www.collegebatch.com/5118-deshbandhu-college-campus-tour-new-delhi-fs025",
+    "kind": "directory"
+  },
+  "doon-university": {
+    "name": "Doon University",
+    "asset": "https://doonuniversity.ac.in/frontend/images/logo.png",
+    "source": "https://doonuniversity.ac.in/home",
+    "kind": "official"
+  },
+  "dpsru": {
+    "name": "Delhi Pharmaceutical Sciences and Research University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/dpsru-new-delhi-14322.webp",
+    "source": "https://www.collegebatch.com/14322-delhi-pharmaceutical-sciences-and-research-university-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "durga-bai-deshmukh-college-of-special-edu-vi": {
+    "name": "Durga Bai Deshmukh College of Special Edu.(VI)",
+    "asset": "https://blindrelief.org/wp-content/uploads/2020/01/The-Blind-Relief-Association-Delhi-2.png",
+    "source": "https://blindrelief.org/",
+    "kind": "parent",
+    "mark": "The Blind Relief Association, Delhi"
+  },
+  "dyal-singh-college": {
+    "name": "Dyal Singh College",
+    "asset": "https://www.collegebatch.com/static/clg-logo/dyal-singh-college-dsc-new-delhi-5191.webp",
+    "source": "https://www.collegebatch.com/5191-dyal-singh-college-campus-tour-new-delhi-fs015",
+    "kind": "directory"
+  },
+  "dyal-singh-college-evening": {
+    "name": "Dyal Singh College (Evening)",
+    "asset": "https://www.collegebatch.com/static/clg-logo/dyal-singh-college-dsc-new-delhi-5191.webp",
+    "source": "https://www.collegebatch.com/5191-dyal-singh-college-campus-tour-new-delhi-fs015",
+    "kind": "directory"
+  },
+  "esic-medical-college-faridabad": {
+    "name": "ESIC Medical College and Hospital, Faridabad",
+    "asset": "https://www.collegebatch.com/static/clg-logo/esic-medical-college-faridabad-13491.webp",
+    "source": "https://www.collegebatch.com/13491-esic-medical-college-campus-tour-faridabad",
+    "kind": "directory"
+  },
+  "fergusson-college": {
+    "name": "Fergusson College",
+    "asset": "https://www.collegebatch.com/static/clg-logo/fergusson-college-pune-85.webp",
+    "source": "https://www.collegebatch.com/85-fergusson-college-campus-tour-pune",
+    "kind": "directory"
+  },
+  "film-and-television-institute-of-india": {
+    "name": "Film and Television Institute of India",
+    "asset": "https://www.collegebatch.com/static/clg-logo/film-television-institute-of-india-pune-99.webp",
+    "source": "https://www.collegebatch.com/99-film-and-television-institute-of-india-campus-tour-pune",
+    "kind": "directory"
+  },
+  "florence-nightingale-college-of-nursing": {
+    "name": "Florence Nightingale College of Nursing",
+    "asset": "https://www.collegebatch.com/static/clg-logo/florence-nightingale-college-of-nursing-new-delhi-17949.webp",
+    "source": "https://www.collegebatch.com/17949-florence-nightingale-college-of-nursing-campus-tour-new-delhi-fs010",
+    "kind": "directory"
+  },
+  "fore-school-of-management": {
+    "name": "FORE School of Management",
+    "asset": "https://www.collegebatch.com/static/clg-logo/fore-school-of-management-new-delhi-318.webp",
+    "source": "https://www.collegebatch.com/318-fore-school-of-management-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "g-b-pant-hospital": {
+    "name": "G.B. Pant Hospital",
+    "asset": "https://gbpant.delhi.gov.in/sites/default/files/ddma/logo-new/emblem-dark-logo_1.png",
+    "source": "https://gbpant.delhi.gov.in/",
+    "kind": "parent",
+    "mark": "Government emblem used by G.B. Pant Hospital"
+  },
+  "galgotias-college-of-engineering-and-technology": {
+    "name": "Galgotias College of Engineering and Technology",
+    "asset": "https://www.collegebatch.com/static/clg-logo/galgotias-college-of-engineering-technology-greater-noida-564.webp",
+    "source": "https://www.collegebatch.com/564-galgotias-college-of-engineering-and-technology-campus-tour-greater-noida",
+    "kind": "directory"
+  },
+  "galgotias-university": {
+    "name": "Galgotias University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/galgotias-university-greater-noida-1852.webp",
+    "source": "https://www.collegebatch.com/1852-galgotias-university-campus-tour-greater-noida",
+    "kind": "directory"
+  },
+  "gargi-college": {
+    "name": "Gargi College",
+    "asset": "https://www.collegebatch.com/static/clg-logo/gargi-college-new-delhi-20011.webp",
+    "source": "https://www.collegebatch.com/20011-gargi-college-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "gautam-buddha-university": {
+    "name": "Gautam Buddha University",
+    "asset": "https://www.gbu.ac.in/assets/logo1.png",
+    "source": "https://www.gbu.ac.in/",
+    "kind": "official"
+  },
+  "gd-goenka-university": {
+    "name": "GD Goenka University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/gd-goenka-university-gurgaon-10333.webp",
+    "source": "https://www.collegebatch.com/10333-gd-goenka-university-campus-tour-gurgaon",
+    "kind": "directory"
+  },
+  "gl-bajaj-institute-of-technology-and-management": {
+    "name": "G.L. Bajaj Institute of Technology and Management",
+    "asset": "https://www.collegebatch.com/static/clg-logo/g-l-bajaj-institute-of-technology-management-greater-noida-3801.webp",
+    "source": "https://www.collegebatch.com/3801-gl-bajaj-institute-of-technology-and-management-campus-tour-greater-noida",
+    "kind": "directory"
+  },
+  "gla-university": {
+    "name": "GLA University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/gla-university-mathura-806.webp",
+    "source": "https://www.collegebatch.com/806-gla-university-campus-tour-mathura",
+    "kind": "directory"
+  },
+  "graphic-era-university": {
+    "name": "Graphic Era University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/graphic-era-university-dehradun-622.webp",
+    "source": "https://www.collegebatch.com/622-graphic-era-university-campus-tour-dehradun",
+    "kind": "directory"
+  },
+  "gtbit-delhi": {
+    "name": "Guru Tegh Bahadur Institute of Technology",
+    "asset": "https://www.collegebatch.com/static/clg-logo/guru-tegh-bahadur-institute-of-technology-new-delhi-3819.webp",
+    "source": "https://www.collegebatch.com/3819-guru-tegh-bahadur-institute-of-technology-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "gujarat-national-law-university": {
+    "name": "Gujarat National Law University",
+    "asset": "https://gnlu.ac.in//Content/gnlu/images/logo-mobile.png",
+    "source": "https://www.gnlu.ac.in/GNLU/Home",
+    "kind": "official"
+  },
+  "guru-gobind-singh-indraprastha-university": {
+    "name": "Guru Gobind Singh Indraprastha University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/ggsipu-new-delhi-95.webp",
+    "source": "https://www.collegebatch.com/95-guru-gobind-singh-indraprastha-university-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "guru-jambheshwar-university-of-science-and-technology": {
+    "name": "Guru Jambheshwar University of Science and Technology",
+    "asset": "https://www.collegebatch.com/static/clg-logo/guru-jambheshwar-university-of-science-technology-gjusampt-hisar-1839.webp",
+    "source": "https://www.collegebatch.com/1839-guru-jambheshwar-university-of-science-and-technology-campus-tour-hisar",
+    "kind": "directory"
+  },
+  "gurugram-university": {
+    "name": "Gurugram University",
+    "asset": "https://gurugramuniversity.ac.in/img/logo21st-may18-1.jpg",
+    "source": "https://gurugramuniversity.ac.in/",
+    "kind": "official"
+  },
+  "hans-raj-college": {
+    "name": "Hansraj College",
+    "asset": "https://www.collegebatch.com/static/clg-logo/hansraj-college-new-delhi-68.webp",
+    "source": "https://www.collegebatch.com/68-hansraj-college-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "harcourt-butler-technical-university": {
+    "name": "Harcourt Butler Technical University",
+    "asset": "https://hbtu.ac.in/wp-content/uploads/2024/07/hbtu-logo-1.jpg",
+    "source": "https://hbtu.ac.in/",
+    "kind": "official"
+  },
+  "hidayatullah-national-law-university": {
+    "name": "Hidayatullah National Law University",
+    "asset": "https://hnlu.ac.in/wp-content/uploads/2020/10/HNLU-Logo-150x150.png",
+    "source": "https://hnlu.ac.in/",
+    "kind": "official"
+  },
+  "hindu-college": {
+    "name": "Hindu College",
+    "asset": "https://www.collegebatch.com/static/clg-logo/hindu-college-new-delhi-60.webp",
+    "source": "https://www.collegebatch.com/60-hindu-college-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "hmr-institute-of-technology-and-management": {
+    "name": "HMR Institute of Technology and Management",
+    "asset": "https://www.collegebatch.com/static/clg-logo/hmr-institute-of-technology-management-new-delhi-228.webp",
+    "source": "https://www.collegebatch.com/228-hmr-institute-of-technology-management-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "holy-family-college-of-nursing": {
+    "name": "Holy Family College of Nursing",
+    "asset": "https://www.hfcondelhi.edu.in/assets/front/images/logo.png",
+    "source": "https://www.hfcondelhi.edu.in/",
+    "kind": "official"
+  },
+  "iari-pusa": {
+    "name": "ICAR-Indian Agricultural Research Institute",
+    "asset": "https://www.iari.res.in/en/assets/images/iari-logo-circular.png",
+    "source": "https://www.iari.res.in/en/index.php",
+    "kind": "official"
+  },
+  "igdtuw": {
+    "name": "Indira Gandhi Delhi Technical University for Women",
+    "asset": "https://www.igdtuw.ac.in/igdtuw-logo.png",
+    "source": "https://www.igdtuw.ac.in/",
+    "kind": "official"
+  },
+  "ignou": {
+    "name": "Indira Gandhi National Open University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indira-gandhi-national-open-university-ignou-new-delhi-805.webp",
+    "source": "https://www.collegebatch.com/805-indira-gandhi-national-open-university-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "ihm-pusa": {
+    "name": "Institute of Hotel Management, Pusa",
+    "asset": "https://ihmpusa.net/wp-content/uploads/2019/08/cropped-cropped-ihm-pusa-logo-1-192x192.png",
+    "source": "https://ihmpusa.net/",
+    "kind": "official"
+  },
+  "iift-delhi": {
+    "name": "Indian Institute of Foreign Trade",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indian-institute-of-foreign-trade-new-delhi-80.webp",
+    "source": "https://www.collegebatch.com/80-indian-institute-of-foreign-trade-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "iiit-allahabad": {
+    "name": "Indian Institute of Information Technology Allahabad",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indian-institute-of-information-technology-prayagraj-78.webp",
+    "source": "https://www.collegebatch.com/78-indian-institute-of-information-technology-campus-tour-prayagraj",
+    "kind": "directory"
+  },
+  "iiit-delhi": {
+    "name": "Indraprastha Institute of Information Technology Delhi",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indraprastha-institute-of-information-technology-iiitd-new-delhi-439.webp",
+    "source": "https://www.collegebatch.com/439-indraprastha-institute-of-information-technology-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "iiit-sonepat": {
+    "name": "Indian Institute of Information Technology Sonepat",
+    "asset": "http://iiitsonepat.ac.in/assets/logo-Vlr40RHh.png",
+    "source": "http://iiitsonepat.ac.in/",
+    "kind": "official"
+  },
+  "iim-ahmedabad": {
+    "name": "Indian Institute of Management Ahmedabad",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indian-institute-of-management-ahmedabad-18131.webp",
+    "source": "https://www.collegebatch.com/18131-indian-institute-of-management-campus-tour-ahmedabad",
+    "kind": "directory"
+  },
+  "iim-amritsar": {
+    "name": "Indian Institute of Management Amritsar",
+    "asset": "https://www.iimamritsar.ac.in/storage/files/new-logo.png",
+    "source": "https://iimamritsar.ac.in/",
+    "kind": "official"
+  },
+  "iim-bangalore": {
+    "name": "Indian Institute of Management Bangalore",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indian-institute-of-management-bangalore-18132.webp",
+    "source": "https://www.collegebatch.com/18132-indian-institute-of-management-campus-tour-bangalore",
+    "kind": "directory"
+  },
+  "iim-bodh-gaya": {
+    "name": "Indian Institute of Management Bodh Gaya",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indian-institute-of-management-bodh-gaya-gaya-11651.webp",
+    "source": "https://www.collegebatch.com/11651-indian-institute-of-management-campus-tour-gaya",
+    "kind": "directory"
+  },
+  "iim-calcutta": {
+    "name": "Indian Institute of Management Calcutta",
+    "asset": "https://www.iimcal.ac.in/sites/default/files/logo.png",
+    "source": "https://www.iimcal.ac.in/",
+    "kind": "official"
+  },
+  "iim-indore": {
+    "name": "Indian Institute of Management Indore",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indian-institute-of-management-indore-21.webp",
+    "source": "https://www.collegebatch.com/21-indian-institute-of-management-campus-tour-indore",
+    "kind": "directory"
+  },
+  "iim-jammu": {
+    "name": "Indian Institute of Management Jammu",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indian-institute-of-management-jammu-14910.webp",
+    "source": "https://www.collegebatch.com/14910-indian-institute-of-management-campus-tour-jammu",
+    "kind": "directory"
+  },
+  "iim-kashipur": {
+    "name": "Indian Institute of Management Kashipur",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indian-institute-of-management-kashipur-10448.webp",
+    "source": "https://www.collegebatch.com/10448-indian-institute-of-management-campus-tour-kashipur",
+    "kind": "directory"
+  },
+  "iim-kozhikode": {
+    "name": "Indian Institute of Management Kozhikode",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indian-institute-of-management-kozhikode-33.webp",
+    "source": "https://www.collegebatch.com/33-indian-institute-of-management-campus-tour-kozhikode",
+    "kind": "directory"
+  },
+  "iim-lucknow": {
+    "name": "Indian Institute of Management Lucknow",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indian-institute-of-management-lucknow-4.webp",
+    "source": "https://www.collegebatch.com/4-indian-institute-of-management-campus-tour-lucknow",
+    "kind": "directory"
+  },
+  "iim-mumbai": {
+    "name": "Indian Institute of Management Mumbai",
+    "asset": "https://iimmumbai.ac.in/img/logo/logo.jpeg",
+    "source": "https://iimmumbai.ac.in/",
+    "kind": "official"
+  },
+  "iim-nagpur": {
+    "name": "Indian Institute of Management Nagpur",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indian-institute-of-management-nagpur-10897.webp",
+    "source": "https://www.collegebatch.com/10897-indian-institute-of-management-campus-tour-nagpur",
+    "kind": "directory"
+  },
+  "iim-raipur": {
+    "name": "Indian Institute of Management Raipur",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indian-institute-of-management-raipur-10311.webp",
+    "source": "https://www.collegebatch.com/10311-indian-institute-of-management-campus-tour-raipur",
+    "kind": "directory"
+  },
+  "iim-ranchi": {
+    "name": "Indian Institute of Management Ranchi",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indian-institute-of-management-ranchi-294.webp",
+    "source": "https://www.collegebatch.com/294-indian-institute-of-management-campus-tour-ranchi",
+    "kind": "directory"
+  },
+  "iim-rohtak": {
+    "name": "Indian Institute of Management Rohtak",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indian-institute-of-management-rohtak-385.webp",
+    "source": "https://www.collegebatch.com/385-indian-institute-of-management-campus-tour-rohtak",
+    "kind": "directory"
+  },
+  "iim-sambalpur": {
+    "name": "Indian Institute of Management Sambalpur",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indian-institute-of-management-sambalpur-11655.webp",
+    "source": "https://www.collegebatch.com/11655-indian-institute-of-management-campus-tour-sambalpur",
+    "kind": "directory"
+  },
+  "iim-shillong": {
+    "name": "Indian Institute of Management Shillong",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indian-institute-of-management-iim-shillong-10395.webp",
+    "source": "https://www.collegebatch.com/10395-indian-institute-of-management-campus-tour-shillong",
+    "kind": "directory"
+  },
+  "iim-sirmaur": {
+    "name": "Indian Institute of Management Sirmaur",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indian-institute-of-management-sirmaur-11654.webp",
+    "source": "https://www.collegebatch.com/11654-indian-institute-of-management-campus-tour-sirmaur",
+    "kind": "directory"
+  },
+  "iim-tiruchirappalli": {
+    "name": "Indian Institute of Management Tiruchirappalli",
+    "asset": "https://www.iimtrichy.ac.in/themes/iimt_custom_theme/images/iimt_logo_icon.png",
+    "source": "https://www.iimtrichy.ac.in/",
+    "kind": "official"
+  },
+  "iim-udaipur": {
+    "name": "Indian Institute of Management Udaipur",
+    "asset": "https://www.iimu.ac.in/wp-content/uploads/2025/05/IIMU-Favicon-180.webp",
+    "source": "https://www.iimu.ac.in/",
+    "kind": "official"
+  },
+  "iim-visakhapatnam": {
+    "name": "Indian Institute of Management Visakhapatnam",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indian-institute-of-management-visakhapatnam-11652.webp",
+    "source": "https://www.collegebatch.com/11652-indian-institute-of-management-campus-tour-visakhapatnam",
+    "kind": "directory"
+  },
+  "iimc-delhi": {
+    "name": "Indian Institute of Mass Communication",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indian-institute-of-mass-communication-new-delhi-1295.webp",
+    "source": "https://www.collegebatch.com/1295-indian-institute-of-mass-communication-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "iimt-university": {
+    "name": "IIMT University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/iimt-university-meerut-14589.webp",
+    "source": "https://www.collegebatch.com/14589-iimt-university-campus-tour-meerut",
+    "kind": "directory"
+  },
+  "iisc-bangalore": {
+    "name": "Indian Institute of Science",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indian-institute-of-science-bangalore-16226.webp",
+    "source": "https://www.collegebatch.com/16226-indian-institute-of-science-campus-tour-bangalore",
+    "kind": "directory"
+  },
+  "iiser-mohali": {
+    "name": "Indian Institute of Science Education and Research Mohali",
+    "asset": "https://www.iisermohali.ac.in/images/siteimages/logo/iiserlogo/iisermlogo_trans3.png",
+    "source": "https://www.iisermohali.ac.in/",
+    "kind": "official"
+  },
+  "iiser-pune": {
+    "name": "Indian Institute of Science Education and Research Pune",
+    "asset": "https://www.iiserpune.ac.in/favicon.png",
+    "source": "https://www.iiserpune.ac.in/",
+    "kind": "official"
+  },
+  "iit-bhu-varanasi": {
+    "name": "Indian Institute of Technology (BHU) Varanasi",
+    "asset": "https://iitbhu.ac.in/sites/default/files/iitbhu/images/other/iit_logo_original.png",
+    "source": "https://iitbhu.ac.in/",
+    "kind": "official"
+  },
+  "iit-bombay": {
+    "name": "Indian Institute of Technology Bombay",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indian-institute-of-technology-mumbai-1.webp",
+    "source": "https://www.collegebatch.com/1-indian-institute-of-technology-campus-tour-mumbai",
+    "kind": "directory"
+  },
+  "iit-delhi": {
+    "name": "Indian Institute of Technology Delhi",
+    "asset": "https://home.iitd.ac.in/images/preloaders/logo.png",
+    "source": "https://home.iitd.ac.in",
+    "kind": "official"
+  },
+  "iit-guwahati": {
+    "name": "Indian Institute of Technology Guwahati",
+    "asset": "https://www.iitg.ac.in/favicon/apple-icon-57x57.png",
+    "source": "https://www.iitg.ac.in/",
+    "kind": "official"
+  },
+  "iit-jammu": {
+    "name": "Indian Institute of Technology Jammu",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indian-institute-of-technology-jammu-13276.webp",
+    "source": "https://www.collegebatch.com/13276-indian-institute-of-technology-campus-tour-jammu",
+    "kind": "directory"
+  },
+  "iit-jodhpur": {
+    "name": "Indian Institute of Technology Jodhpur",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indian-institute-of-technology-jodhpur-75.webp",
+    "source": "https://www.collegebatch.com/75-indian-institute-of-technology-campus-tour-jodhpur",
+    "kind": "directory"
+  },
+  "iit-kanpur": {
+    "name": "Indian Institute of Technology Kanpur",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indian-institute-of-technology-kanpur-18136.webp",
+    "source": "https://www.collegebatch.com/18136-indian-institute-of-technology-campus-tour-kanpur",
+    "kind": "directory"
+  },
+  "iit-kharagpur": {
+    "name": "Indian Institute of Technology Kharagpur",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indian-institute-of-technology-kharagpur-18133.webp",
+    "source": "https://www.collegebatch.com/18133-indian-institute-of-technology-campus-tour-kharagpur",
+    "kind": "directory"
+  },
+  "iit-madras": {
+    "name": "Indian Institute of Technology Madras",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indian-institute-of-technology-madras-chennai-18134.webp",
+    "source": "https://www.collegebatch.com/18134-indian-institute-of-technology-campus-tour-chennai",
+    "kind": "directory"
+  },
+  "iit-mandi": {
+    "name": "Indian Institute of Technology Mandi",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indian-institute-of-technology-mandi-98.webp",
+    "source": "https://www.collegebatch.com/98-indian-institute-of-technology-campus-tour-mandi",
+    "kind": "directory"
+  },
+  "iit-roorkee": {
+    "name": "Indian Institute of Technology Roorkee",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indian-institute-of-technology-roorkee-18135.webp",
+    "source": "https://www.collegebatch.com/18135-indian-institute-of-technology-campus-tour-roorkee",
+    "kind": "directory"
+  },
+  "iit-ropar": {
+    "name": "Indian Institute of Technology Ropar",
+    "asset": "https://iitrpr.ac.in/img/logos/logo.png",
+    "source": "https://iitrpr.ac.in/",
+    "kind": "official"
+  },
+  "ims-ghaziabad": {
+    "name": "Institute of Management Studies, Ghaziabad",
+    "asset": "https://www.collegebatch.com/static/clg-logo/institute-of-management-studies-ghaziabad-1332.webp",
+    "source": "https://www.collegebatch.com/1332-institute-of-management-studies-campus-tour-ghaziabad",
+    "kind": "directory"
+  },
+  "imt-ghaziabad": {
+    "name": "Institute of Management Technology, Ghaziabad",
+    "asset": "https://www.imt.edu/wp-content/uploads/2022/05/cropped-Logo-Concise-Version-180x180.png",
+    "source": "https://www.imt.edu/",
+    "kind": "official"
+  },
+  "indian-institute-of-information-technology-bangalore": {
+    "name": "Indian Institute of Information Technology Bangalore",
+    "asset": "https://www.collegebatch.com/static/clg-logo/international-institute-of-information-technology-bangalore-263.webp",
+    "source": "https://www.collegebatch.com/263-international-institute-of-information-technology-campus-tour-bangalore",
+    "kind": "directory"
+  },
+  "indian-institute-of-information-technology-delhi": {
+    "name": "Indian Institute of Information Technology Delhi",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indraprastha-institute-of-information-technology-iiitd-new-delhi-439.webp",
+    "source": "https://www.collegebatch.com/439-indraprastha-institute-of-information-technology-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "indian-institute-of-information-technology-design-and-manufacturing-jabalpur": {
+    "name": "Indian Institute of Information Technology Design and Manufacturing Jabalpur",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indian-institute-of-information-technology-design-manufacturing-jabalpur-964.webp",
+    "source": "https://www.collegebatch.com/964-indian-institute-of-information-technology-design-and-manufacturing-campus-tour-jabalpur",
+    "kind": "directory"
+  },
+  "indian-institute-of-information-technology-guwahati": {
+    "name": "Indian Institute of Information Technology Guwahati",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indian-institute-of-information-technology-guwahati-10908.webp",
+    "source": "https://www.collegebatch.com/10908-indian-institute-of-information-technology-campus-tour-guwahati",
+    "kind": "directory"
+  },
+  "indian-institute-of-information-technology-hyderabad": {
+    "name": "Indian Institute of Information Technology Hyderabad",
+    "asset": "https://www.collegebatch.com/static/clg-logo/international-institute-of-information-technology-hyderabad-14.webp",
+    "source": "https://www.collegebatch.com/14-international-institute-of-information-technology-campus-tour-hyderabad",
+    "kind": "directory"
+  },
+  "indian-institute-of-information-technology-lucknow": {
+    "name": "Indian Institute of Information Technology Lucknow",
+    "asset": "https://iiitl.ac.in/wp-content/uploads/2019/10/Final_Logo_IIITL-800x718.png",
+    "source": "https://iiitl.ac.in/",
+    "kind": "official"
+  },
+  "indian-institute-of-science-education-and-research-berhampur": {
+    "name": "Indian Institute of Science Education and Research Berhampur",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indian-institute-of-science-education-research-berhampur-15790.webp",
+    "source": "https://www.collegebatch.com/15790-indian-institute-of-science-education-and-research-campus-tour-berhampur",
+    "kind": "directory"
+  },
+  "indian-institute-of-science-education-and-research-bhopal": {
+    "name": "Indian Institute of Science Education and Research Bhopal",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indian-institute-of-science-education-research-iiser-bhopal-14066.webp",
+    "source": "https://www.collegebatch.com/14066-indian-institute-of-science-education-and-research-campus-tour-bhopal",
+    "kind": "directory"
+  },
+  "indian-institute-of-science-education-and-research-kolkata": {
+    "name": "Indian Institute of Science Education and Research Kolkata",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indian-institute-of-science-education-research-kolkata-3592.webp",
+    "source": "https://www.collegebatch.com/3592-indian-institute-of-science-education-and-research-campus-tour-kolkata",
+    "kind": "directory"
+  },
+  "indian-institute-of-science-education-and-research-thiruvananthapuram": {
+    "name": "Indian Institute of Science Education and Research Thiruvananthapuram",
+    "asset": "https://www.iisertvm.ac.in/assets/images/iiser_logo.png",
+    "source": "https://www.iisertvm.ac.in/",
+    "kind": "official"
+  },
+  "indian-institute-of-science-education-and-research-tirupati": {
+    "name": "Indian Institute of Science Education and Research Tirupati",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indian-institute-of-science-education-research-tirupati-17416.webp",
+    "source": "https://www.collegebatch.com/17416-indian-institute-of-science-education-and-research-campus-tour-tirupati",
+    "kind": "directory"
+  },
+  "indian-institute-of-technology-bhilai": {
+    "name": "Indian Institute of Technology Bhilai",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indian-institute-of-technology-bhilai-12004.webp",
+    "source": "https://www.collegebatch.com/12004-indian-institute-of-technology-campus-tour-bhilai",
+    "kind": "directory"
+  },
+  "indian-institute-of-technology-bhubaneswar": {
+    "name": "Indian Institute of Technology Bhubaneswar",
+    "asset": "https://www.iitbbs.ac.in/wp-content/uploads/2023/06/iitb_bhubaneswar_logo-150x150.png",
+    "source": "https://www.iitbbs.ac.in/",
+    "kind": "official"
+  },
+  "indian-institute-of-technology-dharwad": {
+    "name": "Indian Institute of Technology Dharwad",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indian-institute-of-technology-dharwad-13286.webp",
+    "source": "https://www.collegebatch.com/13286-indian-institute-of-technology-campus-tour-dharwad",
+    "kind": "directory"
+  },
+  "indian-institute-of-technology-gandhinagar": {
+    "name": "Indian Institute of Technology Gandhinagar",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indian-institute-of-technology-gandhinagar-90.webp",
+    "source": "https://www.collegebatch.com/90-indian-institute-of-technology-campus-tour-gandhinagar",
+    "kind": "directory"
+  },
+  "indian-institute-of-technology-goa": {
+    "name": "Indian Institute of Technology Goa",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indian-institute-of-technology-ponda-13285.webp",
+    "source": "https://www.collegebatch.com/13285-indian-institute-of-technology-campus-tour-ponda",
+    "kind": "directory"
+  },
+  "indian-institute-of-technology-indore": {
+    "name": "Indian Institute of Technology Indore",
+    "asset": "https://www.iiti.ac.in/images/logo.png",
+    "source": "https://www.iiti.ac.in/",
+    "kind": "official"
+  },
+  "indian-institute-of-technology-palakkad": {
+    "name": "Indian Institute of Technology Palakkad",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indian-institute-of-technology-palakkad-11648.webp",
+    "source": "https://www.collegebatch.com/11648-indian-institute-of-technology-campus-tour-palakkad",
+    "kind": "directory"
+  },
+  "indian-institute-of-technology-patna": {
+    "name": "Indian Institute of Technology Patna",
+    "asset": "https://www.iitp.ac.in/images/iitp-logo.png",
+    "source": "https://www.iitp.ac.in/",
+    "kind": "official"
+  },
+  "indian-institute-of-technology-tirupati": {
+    "name": "Indian Institute of Technology Tirupati",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indian-institute-of-technology-tirupati-11649.webp",
+    "source": "https://www.collegebatch.com/11649-indian-institute-of-technology-campus-tour-tirupati",
+    "kind": "directory"
+  },
+  "indian-law-institute": {
+    "name": "Indian Law Institute",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indian-law-institute-new-delhi-2027.webp",
+    "source": "https://www.collegebatch.com/2027-indian-law-institute-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "indian-school-of-business": {
+    "name": "Indian School of Business",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indian-school-of-business-hyderabad-16218.webp",
+    "source": "https://www.collegebatch.com/16218-indian-school-of-business-campus-tour-hyderabad",
+    "kind": "directory"
+  },
+  "indian-statistical-institute": {
+    "name": "Indian Statistical Institute",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indian-statistical-institute-new-delhi-10827.webp",
+    "source": "https://www.collegebatch.com/10827-indian-statistical-institute-campus-tour-new-delhi-fs025",
+    "kind": "directory"
+  },
+  "indira-gandhi-institute-of-physical-education-and-sports-sciences": {
+    "name": "Indira Gandhi Institute of Physical Education & Sports Sciences",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indira-gandhi-institute-of-physical-education-sports-sciences-new-delhi-5414.webp",
+    "source": "https://www.collegebatch.com/5414-indira-gandhi-institute-of-physical-education-and-sports-sciences-campus-tour-new-delhi-fs010",
+    "kind": "directory"
+  },
+  "indira-gandhi-university-meerpur": {
+    "name": "Indira Gandhi University, Meerpur",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indira-gandhi-university-igu-rewari-14630.webp",
+    "source": "https://www.collegebatch.com/14630-indira-gandhi-university-campus-tour-rewari",
+    "kind": "directory"
+  },
+  "indraprastha-college-for-women": {
+    "name": "Indraprastha College for Women",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indraprastha-college-for-women-new-delhi-542.webp",
+    "source": "https://www.collegebatch.com/542-indraprastha-college-for-women-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "institute-of-home-economics": {
+    "name": "Institute of Home Economics",
+    "asset": "https://www.collegebatch.com/static/clg-logo/institute-of-home-economics-new-delhi-13116.webp",
+    "source": "https://www.collegebatch.com/13116-institute-of-home-economics-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "institute-of-human-behaviour-and-allied-sciences": {
+    "name": "Institute of Human Behaviour & Allied Sciences",
+    "asset": "https://www.collegebatch.com/static/clg-logo/institute-of-human-behaviour-allied-sciences-new-delhi-7368.webp",
+    "source": "https://www.collegebatch.com/7368-institute-of-human-behaviour-allied-sciences-campus-tour-new-delhi-fs010",
+    "kind": "directory"
+  },
+  "isi-delhi": {
+    "name": "Indian Statistical Institute, Delhi Centre",
+    "asset": "https://www.collegebatch.com/static/clg-logo/indian-statistical-institute-new-delhi-10827.webp",
+    "source": "https://www.collegebatch.com/10827-indian-statistical-institute-campus-tour-new-delhi-fs025",
+    "kind": "directory"
+  },
+  "jadavpur-university": {
+    "name": "Jadavpur University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/jadavpur-university-kolkata-362.webp",
+    "source": "https://www.collegebatch.com/362-jadavpur-university-campus-tour-kolkata",
+    "kind": "directory"
+  },
+  "jai-narain-vyas-university": {
+    "name": "Jai Narain Vyas University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/jai-narain-vyas-university-jnvu-jodhpur-819.webp",
+    "source": "https://www.collegebatch.com/819-jai-narain-vyas-university-campus-tour-jodhpur",
+    "kind": "directory"
+  },
+  "jaipur-national-university": {
+    "name": "Jaipur National University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/jaipur-national-university-jaipur-1434.webp",
+    "source": "https://www.collegebatch.com/1434-jaipur-national-university-campus-tour-jaipur",
+    "kind": "directory"
+  },
+  "jaipuria-institute-of-management-noida": {
+    "name": "Jaipuria Institute of Management, Noida",
+    "asset": "https://www.collegebatch.com/static/clg-logo/jaipuria-institute-of-management-noida-1436.webp",
+    "source": "https://www.collegebatch.com/1436-jaipuria-institute-of-management-campus-tour-noida",
+    "kind": "directory"
+  },
+  "jamia-hamdard": {
+    "name": "Jamia Hamdard",
+    "asset": "https://www.collegebatch.com/static/clg-logo/jamia-hamdard-university-new-delhi-3058.webp",
+    "source": "https://www.collegebatch.com/3058-jamia-hamdard-university-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "jamia-millia-islamia": {
+    "name": "Jamia Millia Islamia",
+    "asset": "https://www.collegebatch.com/static/clg-logo/jamia-millia-islamia-university-new-delhi-97.webp",
+    "source": "https://www.collegebatch.com/97-jamia-millia-islamia-university-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "janki-devi-memorial-college": {
+    "name": "Janki Devi Memorial College",
+    "asset": "https://www.collegebatch.com/static/clg-logo/janki-devi-memorial-college-jdmc-new-delhi-5449.webp",
+    "source": "https://www.collegebatch.com/5449-janki-devi-memorial-college-campus-tour-new-delhi-fs025",
+    "kind": "directory"
+  },
+  "jawaharlal-nehru-university": {
+    "name": "Jawaharlal Nehru University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/jawaharlal-nehru-university-new-delhi-22.webp",
+    "source": "https://www.collegebatch.com/22-jawaharlal-nehru-university-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "jaypee-institute-of-information-technology": {
+    "name": "Jaypee Institute of Information Technology",
+    "asset": "https://www.jiit.ac.in/img/logo-new-mobile.jpg",
+    "source": "https://www.jiit.ac.in/",
+    "kind": "official"
+  },
+  "jc-bose-university-of-science-and-technology-ymca": {
+    "name": "J.C. Bose University of Science and Technology, YMCA",
+    "asset": "https://www.jcboseust.ac.in/static/website/images/logo.png",
+    "source": "https://www.jcboseust.ac.in/",
+    "kind": "official"
+  },
+  "jesus-and-mary-college": {
+    "name": "Jesus & Mary College",
+    "asset": "https://www.collegebatch.com/static/clg-logo/jesus-mary-college-new-delhi-146.webp",
+    "source": "https://www.collegebatch.com/146-jesus-and-mary-college-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "jims-rohini": {
+    "name": "Jagan Institute of Management Studies",
+    "asset": "https://www.collegebatch.com/static/clg-logo/jagan-institute-of-management-studies-new-delhi-8807.webp",
+    "source": "https://www.collegebatch.com/8807-jagan-institute-of-management-studies-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "jk-lakshmipat-university": {
+    "name": "JK Lakshmipat University",
+    "asset": "https://jklu.edu.in/siteassets/images/logo/jklu-logo@2x.png",
+    "source": "https://jklu.edu.in/",
+    "kind": "official"
+  },
+  "jss-academy-of-technical-education-noida": {
+    "name": "JSS Academy of Technical Education, Noida",
+    "asset": "https://www.collegebatch.com/static/clg-logo/jss-academy-of-technical-education-noida-426.webp",
+    "source": "https://www.collegebatch.com/426-jss-academy-of-technical-education-campus-tour-noida",
+    "kind": "directory"
+  },
+  "kalindi-college-for-women": {
+    "name": "Kalindi College for Women",
+    "asset": "https://www.collegebatch.com/static/clg-logo/kalindi-college-new-delhi-1598.webp",
+    "source": "https://www.collegebatch.com/1598-kalindi-college-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "kamla-nehru-college-for-women": {
+    "name": "Kamla Nehru College for Women",
+    "asset": "https://www.collegebatch.com/static/clg-logo/kamala-nehru-college-new-delhi-3067.webp",
+    "source": "https://www.collegebatch.com/3067-kamala-nehru-college-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "kasturba-hospital": {
+    "name": "Kasturba Hospital",
+    "asset": "https://www.google.com/s2/favicons?domain=mcdonline.nic.in&sz=128",
+    "source": "https://mcdonline.nic.in",
+    "kind": "parent",
+    "mark": "Municipal Corporation of Delhi"
+  },
+  "keshav-mahavidyalaya": {
+    "name": "Keshav Mahavidyalaya",
+    "asset": "https://keshav.du.ac.in/img/logo.png",
+    "source": "https://keshav.du.ac.in/",
+    "kind": "official"
+  },
+  "kiet-group-of-institutions": {
+    "name": "KIET Group of Institutions",
+    "asset": "https://www.collegebatch.com/static/clg-logo/kiet-university-ghaziabad-312.webp",
+    "source": "https://www.collegebatch.com/312-kiet-group-of-institutions-campus-tour-ghaziabad",
+    "kind": "directory"
+  },
+  "king-georges-medical-university": {
+    "name": "King George's Medical University",
+    "asset": "https://www.kgmu.org/neo-assets/images/logo-new.jpg",
+    "source": "https://www.kgmu.org/",
+    "kind": "official"
+  },
+  "kirori-mal-college": {
+    "name": "Kirori Mal College",
+    "asset": "https://kmc.du.ac.in/home/officelogo/colllogo_new.fw.png",
+    "source": "https://kmc.du.ac.in/",
+    "kind": "official"
+  },
+  "kr-mangalam-university": {
+    "name": "K.R. Mangalam University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/kr-mangalam-university-gurgaon-827.webp",
+    "source": "https://www.collegebatch.com/827-kr-mangalam-university-campus-tour-gurgaon",
+    "kind": "directory"
+  },
+  "kurukshetra-university": {
+    "name": "Kurukshetra University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/kurukshetra-university-kurukshetra-813.webp",
+    "source": "https://www.collegebatch.com/813-kurukshetra-university-campus-tour-kurukshetra",
+    "kind": "directory"
+  },
+  "lady-hardinge-medical-college": {
+    "name": "Lady Hardinge Medical College",
+    "asset": "https://www.collegebatch.com/static/clg-logo/lady-hardinge-medical-college-new-delhi-2.webp",
+    "source": "https://www.collegebatch.com/2-lady-hardinge-medical-college-campus-tour-new-delhi-fs025",
+    "kind": "directory"
+  },
+  "lady-irwin-college": {
+    "name": "Lady Irwin College",
+    "asset": "https://ladyirwin.edu.in/favicon/LadyIrwin-Logo.png",
+    "source": "https://ladyirwin.edu.in/",
+    "kind": "official"
+  },
+  "lady-shri-ram-college-for-women": {
+    "name": "Lady Shri Ram College for Women",
+    "asset": "https://www.collegebatch.com/static/clg-logo/lady-shri-ram-college-for-women-new-delhi-18145.webp",
+    "source": "https://www.collegebatch.com/18145-lady-shri-ram-college-for-women-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "lakshmi-bai-college-for-women": {
+    "name": "Lakshmi Bai College for Women",
+    "asset": "https://lakshmibaicollege.in/public/images/lakshmibai_ollege_logo.png",
+    "source": "https://lakshmibaicollege.in/",
+    "kind": "official"
+  },
+  "lingayas-vidyapeeth": {
+    "name": "Lingaya's Vidyapeeth",
+    "asset": "https://www.lingayasvidyapeeth.edu.in/sanmax/wp-content/uploads/2025/06/Lingayas-Vidyapeeth-Full-logo.webp",
+    "source": "https://www.lingayasvidyapeeth.edu.in/",
+    "kind": "official"
+  },
+  "lnmiit-jaipur": {
+    "name": "LNM Institute of Information Technology",
+    "asset": "https://www.collegebatch.com/static/clg-logo/lnmiit-jaipur-1848.webp",
+    "source": "https://www.collegebatch.com/1848-the-lnm-institute-of-information-technology-campus-tour-jaipur",
+    "kind": "directory"
+  },
+  "lovely-professional-university": {
+    "name": "Lovely Professional University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/lpu-jalandhar-1496.webp",
+    "source": "https://www.collegebatch.com/1496-lovely-professional-university-campus-tour-jalandhar",
+    "kind": "directory"
+  },
+  "loyola-college": {
+    "name": "Loyola College",
+    "asset": "https://www.collegebatch.com/static/clg-logo/loyola-college-chennai-18160.webp",
+    "source": "https://www.collegebatch.com/18160-loyola-college-campus-tour-chennai",
+    "kind": "directory"
+  },
+  "madras-christian-college": {
+    "name": "Madras Christian College",
+    "asset": "https://www.collegebatch.com/static/clg-logo/madras-christian-college-chennai-45.webp",
+    "source": "https://www.collegebatch.com/45-madras-christian-college-campus-tour-chennai",
+    "kind": "directory"
+  },
+  "maharaja-agarsen-college": {
+    "name": "Maharaja Agarsen College",
+    "asset": "https://www.collegebatch.com/static/clg-logo/maharaja-agrasen-college-new-delhi-264.webp",
+    "source": "https://www.collegebatch.com/264-maharaja-agrasen-college-campus-tour-new-delhi-fs025",
+    "kind": "directory"
+  },
+  "maharshi-dayanand-university": {
+    "name": "Maharshi Dayanand University",
+    "asset": "https://mdu.ac.in/Imgs/logo%20colored%20transparent244x221.png",
+    "source": "http://mdu.ac.in/",
+    "kind": "official"
+  },
+  "maharshi-valmiki-college-of-education": {
+    "name": "Maharshi Valmiki College of Education",
+    "asset": "https://www.mvce.ac.in/images/logomain.png",
+    "source": "https://www.mvce.ac.in/",
+    "kind": "official"
+  },
+  "mait-delhi": {
+    "name": "Maharaja Agrasen Institute of Technology",
+    "asset": "https://www.collegebatch.com/static/clg-logo/maharaja-agrasen-institute-of-technology-new-delhi-376.webp",
+    "source": "https://www.collegebatch.com/376-maharaja-agrasen-institute-of-technology-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "maitreyi-college-for-women": {
+    "name": "Maitreyi College for Women",
+    "asset": "https://www.collegebatch.com/static/clg-logo/maitreyi-college-new-delhi-5628.webp",
+    "source": "https://www.collegebatch.com/5628-maitreyi-college-campus-tour-new-delhi-fs025",
+    "kind": "directory"
+  },
+  "manav-rachna-international-institute-of-research-and-studies": {
+    "name": "Manav Rachna International Institute of Research and Studies",
+    "asset": "https://www.collegebatch.com/static/clg-logo/manav-rachna-international-institute-of-research-studies-faridabad-455.webp",
+    "source": "https://www.collegebatch.com/455-manav-rachna-international-university-campus-tour-faridabad",
+    "kind": "directory"
+  },
+  "manipal-academy-of-higher-education": {
+    "name": "Manipal Academy of Higher Education",
+    "asset": "https://www.collegebatch.com/static/clg-logo/manipal-university-mu-manipal-532.webp",
+    "source": "https://www.collegebatch.com/532-manipal-university-campus-tour-manipal",
+    "kind": "directory"
+  },
+  "manipal-university-jaipur": {
+    "name": "Manipal University Jaipur",
+    "asset": "https://www.collegebatch.com/static/clg-logo/manipal-university-jaipur-3598.webp",
+    "source": "https://www.collegebatch.com/3598-manipal-university-campus-tour-jaipur",
+    "kind": "directory"
+  },
+  "mata-sundri-college-for-women": {
+    "name": "Mata Sundri College for Women",
+    "asset": "https://mscw.ac.in/assets_web/images/msc_logo.jpg",
+    "source": "https://mscw.ac.in/",
+    "kind": "official"
+  },
+  "maulana-azad-institute-of-dental-sciences": {
+    "name": "Maulana Azad Institute of Dental Sciences",
+    "asset": "https://maids.delhi.gov.in/sites/default/files/maids/logo-new/maids-logo.jpg",
+    "source": "https://maids.delhi.gov.in/",
+    "kind": "official"
+  },
+  "maulana-azad-medical-college": {
+    "name": "Maulana Azad Medical College",
+    "asset": "https://mamc.delhi.gov.in/sites/default/files/mamc/logo-new/mamc-logo.png",
+    "source": "https://mamc.delhi.gov.in/",
+    "kind": "official"
+  },
+  "mdi-gurgaon": {
+    "name": "Management Development Institute Gurgaon",
+    "asset": "https://www.collegebatch.com/static/clg-logo/management-development-institute-gurgaon-72.webp",
+    "source": "https://www.collegebatch.com/72-management-development-institute-campus-tour-gurgaon",
+    "kind": "directory"
+  },
+  "meerut-college": {
+    "name": "Meerut College",
+    "asset": "https://www.collegebatch.com/static/clg-logo/meerut-college-meerut-5665.webp",
+    "source": "https://www.collegebatch.com/5665-meerut-college-campus-tour-meerut-fs05",
+    "kind": "directory"
+  },
+  "meerut-institute-of-engineering-and-technology": {
+    "name": "Meerut Institute of Engineering and Technology",
+    "asset": "https://www.miet.ac.in/images/newimages/logo.png",
+    "source": "https://www.miet.ac.in/",
+    "kind": "official"
+  },
+  "miranda-house": {
+    "name": "Miranda House",
+    "asset": "https://www.collegebatch.com/static/clg-logo/miranda-house-college-new-delhi-18.webp",
+    "source": "https://www.collegebatch.com/18-miranda-house-college-campus-tour-new-delhi-fs025",
+    "kind": "directory"
+  },
+  "mnit-jaipur": {
+    "name": "Malaviya National Institute of Technology Jaipur",
+    "asset": "https://mnit.ac.in/Images/Mnit_logo.png",
+    "source": "https://mnit.ac.in/",
+    "kind": "official"
+  },
+  "mnnit-allahabad": {
+    "name": "Motilal Nehru National Institute of Technology Allahabad",
+    "asset": "https://www.collegebatch.com/static/clg-logo/motilal-nehru-national-institute-of-technology-prayagraj-177.webp",
+    "source": "https://www.collegebatch.com/177-motilal-nehru-national-institute-of-technology-campus-tour-prayagraj",
+    "kind": "directory"
+  },
+  "mohanlal-sukhadia-university": {
+    "name": "Mohanlal Sukhadia University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/mohanlal-sukhadia-university-udaipur-2308.webp",
+    "source": "https://www.collegebatch.com/2308-mohanlal-sukhadia-university-campus-tour-udaipur",
+    "kind": "directory"
+  },
+  "moti-lal-nehru-college": {
+    "name": "Moti Lal Nehru College",
+    "asset": "https://www.mlncdu.ac.in/images/LOGO_MLN.gif",
+    "source": "https://www.mlncdu.ac.in/",
+    "kind": "official"
+  },
+  "moti-lal-nehru-college-evening": {
+    "name": "Moti Lal Nehru College (Evening)",
+    "asset": "https://www.collegebatch.com/static/clg-logo/motilal-nehru-college-evening-new-delhi-5686.webp",
+    "source": "https://www.collegebatch.com/5686-motilal-nehru-college-evening-campus-tour-new-delhi-fs015",
+    "kind": "directory"
+  },
+  "msit-delhi": {
+    "name": "Maharaja Surajmal Institute of Technology",
+    "asset": "https://msit.in/static/img/msit.png",
+    "source": "https://msit.in/",
+    "kind": "official"
+  },
+  "nalsar-university-of-law": {
+    "name": "NALSAR University of Law",
+    "asset": "https://nalsar.ac.in/wp-content/uploads/2026/03/logo.png",
+    "source": "https://nalsar.ac.in/",
+    "kind": "official"
+  },
+  "national-institute-of-design-ahmedabad": {
+    "name": "National Institute of Design Ahmedabad",
+    "asset": "https://www.collegebatch.com/static/clg-logo/national-institute-of-design-ahmedabad-17937.webp",
+    "source": "https://www.collegebatch.com/17937-national-institute-of-design-campus-tour-ahmedabad",
+    "kind": "directory"
+  },
+  "national-institute-of-fashion-technology-bengaluru": {
+    "name": "National Institute of Fashion Technology Bengaluru",
+    "asset": "https://www.nift.ac.in/bengaluru/themes/nift/images/single-logo.png",
+    "source": "https://www.nift.ac.in/bengaluru/",
+    "kind": "official"
+  },
+  "national-institute-of-fashion-technology-bhopal": {
+    "name": "National Institute of Fashion Technology Bhopal",
+    "asset": "https://www.nift.ac.in/bhopal/sites/default/files/logo-2_0.png",
+    "source": "https://www.nift.ac.in/bhopal/",
+    "kind": "official"
+  },
+  "national-institute-of-fashion-technology-chennai": {
+    "name": "National Institute of Fashion Technology Chennai",
+    "asset": "https://www.nift.ac.in/chennai/sites/default/files/logo-2_0.png",
+    "source": "https://www.nift.ac.in/chennai/",
+    "kind": "official"
+  },
+  "national-institute-of-fashion-technology-gandhinagar": {
+    "name": "National Institute of Fashion Technology Gandhinagar",
+    "asset": "https://www.nift.ac.in/gandhinagar/sites/default/files/logo-2_0.png",
+    "source": "https://www.nift.ac.in/gandhinagar/",
+    "kind": "official"
+  },
+  "national-institute-of-fashion-technology-hyderabad": {
+    "name": "National Institute of Fashion Technology Hyderabad",
+    "asset": "https://www.nift.ac.in/hyderabad/sites/default/files/logo-2_0.png",
+    "source": "https://www.nift.ac.in/hyderabad/",
+    "kind": "official"
+  },
+  "national-institute-of-fashion-technology-kannur": {
+    "name": "National Institute of Fashion Technology Kannur",
+    "asset": "https://www.nift.ac.in/kannur/sites/default/files/logo-2_0.png",
+    "source": "https://www.nift.ac.in/kannur/",
+    "kind": "official"
+  },
+  "national-institute-of-fashion-technology-kolkata": {
+    "name": "National Institute of Fashion Technology Kolkata",
+    "asset": "https://www.nift.ac.in/kolkata/sites/default/files/logo-2_0.png",
+    "source": "https://www.nift.ac.in/kolkata/",
+    "kind": "official"
+  },
+  "national-institute-of-fashion-technology-mumbai": {
+    "name": "National Institute of Fashion Technology Mumbai",
+    "asset": "https://www.nift.ac.in/mumbai/sites/default/files/logo-2_0.png",
+    "source": "https://www.nift.ac.in/mumbai/",
+    "kind": "official"
+  },
+  "national-institute-of-fashion-technology-patna": {
+    "name": "National Institute of Fashion Technology Patna",
+    "asset": "https://www.nift.ac.in/patna/sites/default/files/logo-2_0.png",
+    "source": "https://www.nift.ac.in/patna/",
+    "kind": "official"
+  },
+  "national-institute-of-health-and-family-welfare": {
+    "name": "National Institute of Health & Family Welfare",
+    "asset": "https://www.collegebatch.com/static/clg-logo/national-institute-of-health-family-welfare-new-delhi-7425.webp",
+    "source": "https://www.collegebatch.com/7425-national-institute-of-health-and-family-welfare-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "national-institute-of-mental-health-and-neuro-sciences": {
+    "name": "National Institute of Mental Health and Neuro Sciences",
+    "asset": "https://www.collegebatch.com/static/clg-logo/national-institute-of-mental-health-neuro-sciences-bangalore-10364.webp",
+    "source": "https://www.collegebatch.com/10364-national-institute-of-mental-health-and-neuro-sciences-campus-tour-bangalore",
+    "kind": "directory"
+  },
+  "national-institute-of-technology-arunachal-pradesh": {
+    "name": "National Institute of Technology Arunachal Pradesh",
+    "asset": "https://www.collegebatch.com/static/clg-logo/national-institute-of-technology-papum-pare-331.webp",
+    "source": "https://www.collegebatch.com/331-national-institute-of-technology-campus-tour-papum-pare",
+    "kind": "directory"
+  },
+  "national-institute-of-technology-calicut": {
+    "name": "National Institute of Technology Calicut",
+    "asset": "https://nitc.ac.in/xc-assets/logo/nitc_icon.png",
+    "source": "https://nitc.ac.in/",
+    "kind": "official"
+  },
+  "national-institute-of-technology-durgapur": {
+    "name": "National Institute of Technology Durgapur",
+    "asset": "https://nitdgp.ac.in/front/assets/images/nitdgp_logo.png",
+    "source": "https://nitdgp.ac.in/",
+    "kind": "official"
+  },
+  "national-institute-of-technology-jamshedpur": {
+    "name": "National Institute of Technology Jamshedpur",
+    "asset": "https://www.nitjsr.ac.in/logo_final.png",
+    "source": "https://www.nitjsr.ac.in/",
+    "kind": "official"
+  },
+  "national-institute-of-technology-karnataka": {
+    "name": "National Institute of Technology Karnataka",
+    "asset": "https://www.collegebatch.com/static/clg-logo/national-institute-of-technology-karnataka-surathkal-39.webp",
+    "source": "https://www.collegebatch.com/39-national-institute-of-technology-karnataka-campus-tour-surathkal",
+    "kind": "directory"
+  },
+  "national-institute-of-technology-manipur": {
+    "name": "National Institute of Technology Manipur",
+    "asset": "https://nitmanipur.ac.in/images/small-logo.png",
+    "source": "https://nitmanipur.ac.in/",
+    "kind": "official"
+  },
+  "national-institute-of-technology-meghalaya": {
+    "name": "National Institute of Technology Meghalaya",
+    "asset": "https://www.collegebatch.com/static/clg-logo/national-institute-of-technology-shillong-10396.webp",
+    "source": "https://www.collegebatch.com/10396-national-institute-of-technology-campus-tour-shillong",
+    "kind": "directory"
+  },
+  "national-institute-of-technology-mizoram": {
+    "name": "National Institute of Technology Mizoram",
+    "asset": "https://nitmz.ac.in/wp-content/uploads/2024/05/Logo_NITMZ-150x150.png",
+    "source": "https://nitmz.ac.in/",
+    "kind": "official"
+  },
+  "national-institute-of-technology-nagaland": {
+    "name": "National Institute of Technology Nagaland",
+    "asset": "https://nitnagaland.ac.in/templates/g5_helium/custom/images/Logo%20Transper.png",
+    "source": "https://nitnagaland.ac.in/",
+    "kind": "official"
+  },
+  "national-institute-of-technology-patna": {
+    "name": "National Institute of Technology Patna",
+    "asset": "https://www.collegebatch.com/static/clg-logo/national-institute-of-technology-patna-601.webp",
+    "source": "https://www.collegebatch.com/601-national-institute-of-technology-campus-tour-patna",
+    "kind": "directory"
+  },
+  "national-institute-of-technology-raipur": {
+    "name": "National Institute of Technology Raipur",
+    "asset": "https://www.collegebatch.com/static/clg-logo/national-institute-of-technology-raipur-332.webp",
+    "source": "https://www.collegebatch.com/332-national-institute-of-technology-campus-tour-raipur",
+    "kind": "directory"
+  },
+  "national-institute-of-technology-rourkela": {
+    "name": "National Institute of Technology Rourkela",
+    "asset": "https://www.nitrkl.ac.in/assets/images/logo.png",
+    "source": "https://www.nitrkl.ac.in/",
+    "kind": "official"
+  },
+  "national-institute-of-technology-sikkim": {
+    "name": "National Institute of Technology Sikkim",
+    "asset": "https://nitsikkim.ac.in/assets/images/nitLogo.png",
+    "source": "https://nitsikkim.ac.in/",
+    "kind": "official"
+  },
+  "national-institute-of-technology-silchar": {
+    "name": "National Institute of Technology Silchar",
+    "asset": "https://www.nits.ac.in/images/logo-small.png",
+    "source": "https://www.nits.ac.in/",
+    "kind": "official"
+  },
+  "national-institute-of-technology-surathkal": {
+    "name": "National Institute of Technology Surathkal",
+    "asset": "https://www.collegebatch.com/static/clg-logo/national-institute-of-technology-karnataka-surathkal-39.webp",
+    "source": "https://www.collegebatch.com/39-national-institute-of-technology-karnataka-campus-tour-surathkal",
+    "kind": "directory"
+  },
+  "national-institute-of-technology-tiruchirappalli": {
+    "name": "National Institute of Technology Tiruchirappalli",
+    "asset": "https://www.nitt.edu/cms/templates/neonnitt/images/logo.jpg",
+    "source": "https://www.nitt.edu/home/",
+    "kind": "official"
+  },
+  "national-institute-of-technology-warangal": {
+    "name": "National Institute of Technology Warangal",
+    "asset": "https://nitw.ac.in/media/media_library/files/small-logo.png",
+    "source": "https://nitw.ac.in/",
+    "kind": "official"
+  },
+  "national-law-university-assam": {
+    "name": "National Law University Assam",
+    "asset": "https://www.collegebatch.com/static/clg-logo/national-law-university-judicial-academy-nlujaa-guwahati-1506.webp",
+    "source": "https://www.collegebatch.com/1506-national-law-university-and-judicial-academy-campus-tour-guwahati",
+    "kind": "directory"
+  },
+  "national-law-university-delhi": {
+    "name": "National Law University, Delhi",
+    "asset": "https://nludelhi.ac.in/wp-content/uploads/2023/10/cropped-nlud-logo-2-180x180.png",
+    "source": "https://nludelhi.ac.in/",
+    "kind": "official"
+  },
+  "national-law-university-jodhpur": {
+    "name": "National Law University, Jodhpur",
+    "asset": "https://nlujodhpur.ac.in/public/front/img/logo.png",
+    "source": "https://www.nlujodhpur.ac.in/",
+    "kind": "official"
+  },
+  "national-law-university-odisha": {
+    "name": "National Law University Odisha",
+    "asset": "https://nluo.ac.in/wp-content/uploads/2024/04/logo-nluo1.png",
+    "source": "https://nluo.ac.in/",
+    "kind": "official"
+  },
+  "national-law-university-tripura": {
+    "name": "National Law University Tripura",
+    "asset": "https://www.collegebatch.com/static/clg-logo/national-law-university-agartala-21044.webp",
+    "source": "https://www.collegebatch.com/21044-national-law-university-campus-tour-agartala",
+    "kind": "directory"
+  },
+  "national-school-of-drama": {
+    "name": "National School of Drama",
+    "asset": "https://www.collegebatch.com/static/clg-logo/national-school-of-drama-new-delhi-6376.webp",
+    "source": "https://www.collegebatch.com/6376-national-school-of-drama-campus-tour-new-delhi-fs05",
+    "kind": "directory"
+  },
+  "national-university-of-advanced-legal-studies": {
+    "name": "National University of Advanced Legal Studies",
+    "asset": "https://www.collegebatch.com/static/clg-logo/national-university-of-advanced-legal-studies-nuals-ernakulam-1565.webp",
+    "source": "https://www.collegebatch.com/1565-national-university-of-advanced-legal-studies-campus-tour-ernakulam",
+    "kind": "directory"
+  },
+  "ndri-karnal": {
+    "name": "ICAR-National Dairy Research Institute",
+    "asset": "https://www.collegebatch.com/static/clg-logo/national-dairy-research-institute-karnal-48.webp",
+    "source": "https://www.collegebatch.com/48-national-dairy-research-institute-campus-tour-karnal-fs025",
+    "kind": "directory"
+  },
+  "nehru-homeopathic-medical-college-and-hospital": {
+    "name": "Nehru Homeopathic Medical College & Hospital",
+    "asset": "https://www.collegebatch.com/static/clg-logo/nehru-homeopathic-medical-college-hospital-new-delhi-2921.webp",
+    "source": "https://www.collegebatch.com/2921-nehru-homeopathic-medical-college-hospital-campus-tour-new-delhi-fs05",
+    "kind": "directory"
+  },
+  "netaji-subhash-institute-of-technology": {
+    "name": "Netaji Subhash Institute of Technology",
+    "asset": "http://www.nsut.ac.in/sites/default/files/nsut_logo.png",
+    "source": "http://www.nsut.ac.in/",
+    "kind": "official"
+  },
+  "nift-delhi": {
+    "name": "National Institute of Fashion Technology, Delhi",
+    "asset": "https://www.collegebatch.com/static/clg-logo/national-institute-of-fashion-technology-in-new-delhi-new-delhi-18238.webp",
+    "source": "https://www.collegebatch.com/18238-national-institute-of-fashion-technology-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "niftem-kundli": {
+    "name": "National Institute of Food Technology Entrepreneurship and Management",
+    "asset": "https://www.collegebatch.com/static/clg-logo/national-institute-of-food-technology-entrepreneurship-management-sonepat-10337.webp",
+    "source": "https://www.collegebatch.com/10337-national-institute-of-food-technology-entrepreneurship-and-management-campus-tour-sonipat",
+    "kind": "directory"
+  },
+  "nit-delhi": {
+    "name": "National Institute of Technology Delhi",
+    "asset": "https://www.collegebatch.com/static/clg-logo/national-institute-of-technology-new-delhi-107.webp",
+    "source": "https://www.collegebatch.com/107-national-institute-of-technology-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "nit-hamirpur": {
+    "name": "National Institute of Technology Hamirpur",
+    "asset": "https://www.collegebatch.com/static/clg-logo/national-institute-of-technology-nit-hamirpur-205.webp",
+    "source": "https://www.collegebatch.com/205-national-institute-of-technology-campus-tour-hamirpur",
+    "kind": "directory"
+  },
+  "nit-jalandhar": {
+    "name": "National Institute of Technology Jalandhar",
+    "asset": "https://www.collegebatch.com/static/clg-logo/national-institute-of-technology-jalandhar-137.webp",
+    "source": "https://www.collegebatch.com/137-dr-br-ambedkar-national-institute-of-technology-campus-tour-jalandhar",
+    "kind": "directory"
+  },
+  "nit-kurukshetra": {
+    "name": "National Institute of Technology Kurukshetra",
+    "asset": "https://nitkkr.ac.in/wp-content/uploads/2023/09/cropped-nitlogo-1-180x180.png",
+    "source": "https://nitkkr.ac.in/",
+    "kind": "official"
+  },
+  "nit-srinagar": {
+    "name": "National Institute of Technology Srinagar",
+    "asset": "https://nitsri.ac.in/Images/nit-logo.png",
+    "source": "https://nitsri.ac.in/",
+    "kind": "official"
+  },
+  "nlsiu-bangalore": {
+    "name": "National Law School of India University",
+    "asset": "https://www.nls.ac.in/wp-content/themes/nlsiu/assets/dist/images/placeholder/nlsiu-logo.jpg",
+    "source": "https://www.nls.ac.in/",
+    "kind": "official"
+  },
+  "noida-institute-of-engineering-and-technology": {
+    "name": "Noida Institute of Engineering and Technology",
+    "asset": "https://www.collegebatch.com/static/clg-logo/noida-institute-of-engineering-technology-greater-noida-1655.webp",
+    "source": "https://www.collegebatch.com/1655-noida-institute-of-engineering-and-technology-campus-tour-greater-noida",
+    "kind": "directory"
+  },
+  "noida-international-university": {
+    "name": "Noida International University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/noida-international-university-greater-noida-349.webp",
+    "source": "https://www.collegebatch.com/349-noida-international-university-campus-tour-greater-noida",
+    "kind": "directory"
+  },
+  "nsut-delhi": {
+    "name": "Netaji Subhas University of Technology",
+    "asset": "http://www.nsut.ac.in/sites/default/files/nsut_logo.png",
+    "source": "http://www.nsut.ac.in/",
+    "kind": "official"
+  },
+  "op-jindal-global-university": {
+    "name": "O.P. Jindal Global University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/o-p-jindal-global-university-sonipat-102.webp",
+    "source": "https://www.collegebatch.com/102-op-jindal-global-university-campus-tour-sonipat",
+    "kind": "directory"
+  },
+  "p-g-d-a-v-college": {
+    "name": "P.G.D.A.V. College",
+    "asset": "https://www.collegebatch.com/static/clg-logo/p-g-d-a-v-college-new-delhi-12632.webp",
+    "source": "https://www.collegebatch.com/12632-pgdav-college-campus-tour-new-delhi-fs025",
+    "kind": "directory"
+  },
+  "p-g-d-a-v-college-evening": {
+    "name": "P.G.D.A.V. College (Evening)",
+    "asset": "https://www.collegebatch.com/static/clg-logo/pgdav-college-evening-new-delhi-5765.webp",
+    "source": "https://www.collegebatch.com/5765-pgdav-college-evening-campus-tour-new-delhi-fs025",
+    "kind": "directory"
+  },
+  "panjab-university": {
+    "name": "Panjab University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/panjab-university-chandigarh-1518.webp",
+    "source": "https://www.collegebatch.com/1518-panjab-university-campus-tour-chandigarh",
+    "kind": "directory"
+  },
+  "pgimer-chandigarh": {
+    "name": "Postgraduate Institute of Medical Education and Research",
+    "asset": "https://www.collegebatch.com/static/clg-logo/postgraduate-institute-of-medical-education-research-chandigarh-1288.webp",
+    "source": "https://www.collegebatch.com/1288-postgraduate-institute-of-medical-education-and-research-campus-tour-chandigarh-fs015",
+    "kind": "directory"
+  },
+  "poornima-university": {
+    "name": "Poornima University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/poornima-university-pu-jaipur-785.webp",
+    "source": "https://www.collegebatch.com/785-poornima-university-campus-tour-jaipur",
+    "kind": "directory"
+  },
+  "presidency-university-bengaluru": {
+    "name": "Presidency University Bengaluru",
+    "asset": "https://www.collegebatch.com/static/clg-logo/presidency-university-bangalore-12074.webp",
+    "source": "https://www.collegebatch.com/12074-presidency-university-campus-tour-bangalore",
+    "kind": "directory"
+  },
+  "presidency-university-kolkata": {
+    "name": "Presidency University Kolkata",
+    "asset": "https://www.collegebatch.com/static/clg-logo/presidency-university-kolkata-157.webp",
+    "source": "https://www.collegebatch.com/157-presidency-university-campus-tour-kolkata",
+    "kind": "directory"
+  },
+  "pt-bd-sharma-university-of-health-sciences": {
+    "name": "Pt. B.D. Sharma University of Health Sciences",
+    "asset": "https://uhsr.ac.in/sites/default/files/logo_0.png",
+    "source": "https://uhsr.ac.in/",
+    "kind": "official"
+  },
+  "pt-deendayal-upadhyaya-institute-of-physically-handicapped": {
+    "name": "Pt. Deendayal Upadhyaya Institute of Physically Handicapped",
+    "asset": "https://cdnbbsr.s3waas.gov.in/s3d3b1fb02964aa64e257f9f26a31f72cf/uploads/2024/07/202407091407534450.png",
+    "source": "https://pdunippd.nic.in/",
+    "kind": "official"
+  },
+  "pt-jln-government-college-faridabad": {
+    "name": "Pt. Jawahar Lal Nehru Government College, Faridabad",
+    "asset": "https://www.collegebatch.com/static/clg-logo/pt-jawahar-lal-nehru-government-college-faridabad-8851.webp",
+    "source": "https://www.collegebatch.com/8851-pt-jawahar-lal-nehru-government-college-campus-tour-faridabad-fs010",
+    "kind": "directory"
+  },
+  "punjab-engineering-college": {
+    "name": "Punjab Engineering College",
+    "asset": "https://pec.ac.in/sites/default/files/favicon-1.png",
+    "source": "https://pec.ac.in/",
+    "kind": "official"
+  },
+  "raj-kumar-goel-institute-of-technology": {
+    "name": "Raj Kumar Goel Institute of Technology",
+    "asset": "https://www.collegebatch.com/static/clg-logo/raj-kumar-goel-institute-of-technology-ghaziabad-1763.webp",
+    "source": "https://www.collegebatch.com/1763-raj-kumar-goel-institute-of-technology-campus-tour-ghaziabad",
+    "kind": "directory"
+  },
+  "raj-rishi-bhartrihari-matsya-university": {
+    "name": "Raj Rishi Bhartrihari Matsya University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/raj-rishi-bhartrihari-matsya-university-alwar-16520.webp",
+    "source": "https://www.collegebatch.com/16520-raj-rishi-bhartrihari-matsya-university-campus-tour-alwar",
+    "kind": "directory"
+  },
+  "rajasthan-technical-university": {
+    "name": "Rajasthan Technical University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/rajasthan-technical-university-rtu-kota-1034.webp",
+    "source": "https://www.collegebatch.com/1034-rajasthan-technical-university-campus-tour-kota",
+    "kind": "directory"
+  },
+  "rajdhani-college": {
+    "name": "Rajdhani College",
+    "asset": "https://www.collegebatch.com/static/clg-logo/rajdhani-college-new-delhi-5852.webp",
+    "source": "https://www.collegebatch.com/5852-rajdhani-college-campus-tour-new-delhi-fs015",
+    "kind": "directory"
+  },
+  "rajkumari-amrit-kaur-college-of-nursing": {
+    "name": "Rajkumari Amrit Kaur College of Nursing",
+    "asset": "https://rakcon.com/images/header_logo1.png",
+    "source": "https://rakcon.com/",
+    "kind": "official"
+  },
+  "ram-lal-anand-college": {
+    "name": "Ram Lal Anand College",
+    "asset": "https://rlacollege.edu.in/assets/images/favicons/apple-touch-icon.png",
+    "source": "https://rlacollege.edu.in/",
+    "kind": "official"
+  },
+  "ramanujan-college": {
+    "name": "Ramanujan College",
+    "asset": "https://ramanujancollege.ac.in/media/images/Logo_RCDU_8oecNot.original.png",
+    "source": "https://ramanujancollege.ac.in/",
+    "kind": "official"
+  },
+  "ramjas-college": {
+    "name": "Ramjas College",
+    "asset": "https://www.collegebatch.com/static/clg-logo/ramjas-college-new-delhi-125.webp",
+    "source": "https://www.collegebatch.com/125-ramjas-college-campus-tour-new-delhi-fs025",
+    "kind": "directory"
+  },
+  "regional-centre-for-biotechnology": {
+    "name": "Regional Centre for Biotechnology",
+    "asset": "https://www.collegebatch.com/static/clg-logo/regional-centre-for-biotechnology-faridabad-18320.webp",
+    "source": "https://www.collegebatch.com/18320-regional-centre-for-biotechnology-campus-tour-faridabad",
+    "kind": "directory"
+  },
+  "rmlnlu-lucknow": {
+    "name": "Dr. Ram Manohar Lohiya National Law University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/dr-ram-manohar-lohiya-national-law-university-rmlnlu-lucknow-282.webp",
+    "source": "https://www.collegebatch.com/282-dr-ram-manohar-lohiya-national-law-university-campus-tour-lucknow",
+    "kind": "directory"
+  },
+  "satyawati-college": {
+    "name": "Satyawati College",
+    "asset": "https://www.collegebatch.com/static/clg-logo/satyawati-college-new-delhi-5978.webp",
+    "source": "https://www.collegebatch.com/5978-satyawati-college-campus-tour-new-delhi-fs025",
+    "kind": "directory"
+  },
+  "satyawati-college-evening": {
+    "name": "Satyawati College (Evening)",
+    "asset": "https://www.collegebatch.com/static/clg-logo/satyawati-college-new-delhi-5978.webp",
+    "source": "https://www.collegebatch.com/5978-satyawati-college-campus-tour-new-delhi-fs025",
+    "kind": "directory"
+  },
+  "savitribai-phule-pune-university": {
+    "name": "Savitribai Phule Pune University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/unipune-sppu-pune-398.webp",
+    "source": "https://www.collegebatch.com/398-savitribai-phule-pune-university-campus-tour-pune",
+    "kind": "directory"
+  },
+  "school-of-open-learning-erstwhile-school-of-correspondence-continuing-education": {
+    "name": "School of Open Learning ( Erstwhile School of Correspondence & Continuing Education)",
+    "asset": "https://sol.du.ac.in/admission_23_24/assets/img/new_logo.png",
+    "source": "http://sol.du.ac.in/",
+    "kind": "official"
+  },
+  "school-of-rehabilitation-sciences": {
+    "name": "School of Rehabilitation Sciences",
+    "asset": "https://aadi-india.org/wp-content/uploads/2020/05/aadi-header.png",
+    "source": "https://www.aadi-india.org",
+    "kind": "parent",
+    "mark": "Action for Ability Development and Inclusion"
+  },
+  "sgpgims-lucknow": {
+    "name": "Sanjay Gandhi Postgraduate Institute of Medical Sciences",
+    "asset": "https://www.collegebatch.com/static/clg-logo/sanjay-gandhi-postgraduate-institute-of-medical-sciences-lucknow-561.webp",
+    "source": "https://www.collegebatch.com/561-sanjay-gandhi-postgraduate-institute-of-medical-sciences-campus-tour-lucknow",
+    "kind": "directory"
+  },
+  "sgt-university": {
+    "name": "SGT University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/sgt-university-gurgaon-1375.webp",
+    "source": "https://www.collegebatch.com/1375-sgt-university-campus-tour-gurgaon",
+    "kind": "directory"
+  },
+  "shaheed-bhagat-singh-college": {
+    "name": "Shaheed Bhagat Singh College",
+    "asset": "https://www.collegebatch.com/static/clg-logo/shaheed-bhagat-singh-college-new-delhi-297.webp",
+    "source": "https://www.collegebatch.com/297-shaheed-bhagat-singh-college-campus-tour-new-delhi-fs025",
+    "kind": "directory"
+  },
+  "shaheed-bhagat-singh-college-evening": {
+    "name": "Shaheed Bhagat Singh College (Evening)",
+    "asset": "https://www.collegebatch.com/static/clg-logo/shaheed-bhagat-singh-college-new-delhi-297.webp",
+    "source": "https://www.collegebatch.com/297-shaheed-bhagat-singh-college-campus-tour-new-delhi-fs025",
+    "kind": "directory"
+  },
+  "shaheed-rajguru-college-of-applied-sciences-for-women": {
+    "name": "Shaheed Rajguru College of Applied Sciences for Women",
+    "asset": "https://www.collegebatch.com/static/clg-logo/shaheed-rajguru-college-of-applied-sciences-for-women-new-delhi-12599.webp",
+    "source": "https://www.collegebatch.com/12599-shaheed-rajguru-college-of-applied-sciences-for-women-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "shaheed-sukhdev-college-of-business-studies": {
+    "name": "Shaheed Sukhdev College of Business Studies",
+    "asset": "https://www.collegebatch.com/static/clg-logo/shaheed-sukhdev-college-of-business-studies-new-delhi-103.webp",
+    "source": "https://www.collegebatch.com/103-shaheed-sukhdev-college-of-business-studies-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "sharda-university": {
+    "name": "Sharda University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/sharda-university-greater-noida-437.webp",
+    "source": "https://www.collegebatch.com/437-sharda-university-campus-tour-greater-noida",
+    "kind": "directory"
+  },
+  "shiv-nadar-university": {
+    "name": "Shiv Nadar University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/shiv-nadar-university-snu-greater-noida-1854.webp",
+    "source": "https://www.collegebatch.com/1854-shiv-nadar-university-campus-tour-greater-noida",
+    "kind": "directory"
+  },
+  "shivaji-college": {
+    "name": "Shivaji College",
+    "asset": "https://www.collegebatch.com/static/clg-logo/shivaji-college-new-delhi-20012.webp",
+    "source": "https://www.collegebatch.com/20012-shivaji-college-campus-tour-new-delhi-fs025",
+    "kind": "directory"
+  },
+  "shri-lal-bahadur-shastri-national-sanskrit-university": {
+    "name": "Shri Lal Bahadur Shastri National Sanskrit University",
+    "asset": "https://www.slbsrsv.ac.in/sites/default/files/uploadfiles/slbs-logo-may1.png",
+    "source": "https://www.slbsrsv.ac.in/",
+    "kind": "official"
+  },
+  "shri-ram-college-of-commerce": {
+    "name": "Shri Ram College of Commerce",
+    "asset": "https://www.collegebatch.com/static/clg-logo/shri-ram-college-of-commerce-new-delhi-234.webp",
+    "source": "https://www.collegebatch.com/234-shri-ram-college-of-commerce-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "shyam-lal-college": {
+    "name": "Shyam Lal College",
+    "asset": "https://www.collegebatch.com/static/clg-logo/shyam-lal-college-new-delhi-13941.webp",
+    "source": "https://www.collegebatch.com/13941-shyam-lal-college-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "shyam-lal-college-evening": {
+    "name": "Shyam Lal College (Evening)",
+    "asset": "https://shyamlale.du.ac.in/wp-content/uploads/2026/09/SLCE-LOGO-120x120.png",
+    "source": "https://shyamlale.du.ac.in/",
+    "kind": "official"
+  },
+  "shyama-prasad-mukherji-college-for-women": {
+    "name": "Shyama Prasad Mukherji College for Women",
+    "asset": "https://www.collegebatch.com/static/clg-logo/shyama-prasad-mukherji-college-for-women-new-delhi-13932.webp",
+    "source": "https://www.collegebatch.com/13932-shyama-prasad-mukherji-college-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "south-asian-university": {
+    "name": "South Asian University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/south-asian-university-sau-new-delhi-10321.webp",
+    "source": "https://www.collegebatch.com/10321-south-asian-university-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "spa-delhi": {
+    "name": "School of Planning and Architecture, New Delhi",
+    "asset": "https://www.collegebatch.com/static/clg-logo/school-of-planning-architecture-new-delhi-18139.webp",
+    "source": "https://www.collegebatch.com/18139-school-of-planning-and-architecture-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "sri-aurobindo-college": {
+    "name": "Sri Aurobindo College",
+    "asset": "https://www.collegebatch.com/static/clg-logo/sri-aurobindo-college-morning-new-delhi-10513.webp",
+    "source": "https://www.collegebatch.com/10513-sri-aurobindo-college-morning-campus-tour-new-delhi-fs010",
+    "kind": "directory"
+  },
+  "sri-aurobindo-college-evening": {
+    "name": "Sri Aurobindo College (Evening)",
+    "asset": "https://www.collegebatch.com/static/clg-logo/sri-aurobindo-college-evening-new-delhi-6148.webp",
+    "source": "https://www.collegebatch.com/6148-sri-aurobindo-college-campus-tour-new-delhi-fs010",
+    "kind": "directory"
+  },
+  "sri-guru-gobind-singh-college-of-commerce": {
+    "name": "Sri Guru Gobind Singh College of Commerce",
+    "asset": "https://www.sggscc.ac.in/assets/front/images/logo.png",
+    "source": "https://www.sggscc.ac.in/",
+    "kind": "official"
+  },
+  "sri-guru-nanak-dev-khalsa-college": {
+    "name": "Sri Guru Nanak Dev Khalsa College",
+    "asset": "https://www.collegebatch.com/static/clg-logo/sri-guru-nanak-dev-khalsa-college-new-delhi-6157.webp",
+    "source": "https://www.collegebatch.com/6157-sri-guru-nanak-dev-khalsa-college-campus-tour-new-delhi-fs025",
+    "kind": "directory"
+  },
+  "sri-guru-tegh-bahadur-khalsa-college": {
+    "name": "Sri Guru Tegh Bahadur Khalsa College",
+    "asset": "https://www.collegebatch.com/static/clg-logo/sri-guru-tegh-bahadur-khalsa-college-new-delhi-2946.webp",
+    "source": "https://www.collegebatch.com/2946-sri-guru-tegh-bahadur-khalsa-college-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "sri-venkateswara-college": {
+    "name": "Sri Venkateswara College",
+    "asset": "https://www.collegebatch.com/static/clg-logo/sri-venkateswara-college-new-delhi-148.webp",
+    "source": "https://www.collegebatch.com/148-sri-venkateswara-college-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "srm-institute-of-science-and-technology": {
+    "name": "SRM Institute of Science and Technology",
+    "asset": "https://www.collegebatch.com/static/clg-logo/srm-institute-of-science-technology-tiruchirappalli-19504.webp",
+    "source": "https://www.collegebatch.com/19504-srm-institute-of-science-and-technology-campus-tour-tiruchirappalli",
+    "kind": "directory"
+  },
+  "srm-university-delhi-ncr-sonepat": {
+    "name": "SRM University, Delhi-NCR, Sonepat",
+    "asset": "https://www.collegebatch.com/static/clg-logo/srm-university-sonipat-10842.webp",
+    "source": "https://www.collegebatch.com/10842-srm-university-campus-tour-sonipat",
+    "kind": "directory"
+  },
+  "st-stephens-college": {
+    "name": "St. Stephen's College",
+    "asset": "https://www.ststephens.edu/front_web/images/logo-crest.png",
+    "source": "https://www.ststephens.edu/",
+    "kind": "official"
+  },
+  "st-xavier-s-college-kolkata": {
+    "name": "St. Xavier's College Kolkata",
+    "asset": "https://sxccal.edu/assets/images/college-logo.png",
+    "source": "https://www.sxccal.edu/",
+    "kind": "official"
+  },
+  "st-xavier-s-college-mumbai": {
+    "name": "St. Xavier's College Mumbai",
+    "asset": "https://xaviers.edu/wp-content/uploads/2024/06/St.-Xaviers-College-Mumbai-Logo-150x150.png",
+    "source": "https://xaviers.edu/",
+    "kind": "official"
+  },
+  "suresh-gyan-vihar-university": {
+    "name": "Suresh Gyan Vihar University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/suresh-gyan-vihar-university-jaipur-704.webp",
+    "source": "https://www.collegebatch.com/704-suresh-gyan-vihar-university-campus-tour-jaipur",
+    "kind": "directory"
+  },
+  "sushant-university": {
+    "name": "Sushant University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/sushant-university-ansal-university-gurgaon-495.webp",
+    "source": "https://www.collegebatch.com/495-sushant-university-campus-tour-gurgaon",
+    "kind": "directory"
+  },
+  "svpuat-meerut": {
+    "name": "Sardar Vallabhbhai Patel University of Agriculture and Technology",
+    "asset": "https://www.collegebatch.com/static/clg-logo/sardar-vallabh-bhai-patel-university-of-agriculture-technology-meerut-1173.webp",
+    "source": "https://www.collegebatch.com/1173-sardar-vallabh-bhai-patel-university-of-agriculture-and-technology-campus-tour-meerut",
+    "kind": "directory"
+  },
+  "swami-shraddhanand-college": {
+    "name": "Swami Shraddhanand College",
+    "asset": "https://www.collegebatch.com/static/clg-logo/swami-shraddhanand-college-new-delhi-6239.webp",
+    "source": "https://www.collegebatch.com/6239-swami-shraddhanand-college-campus-tour-new-delhi-fs025",
+    "kind": "directory"
+  },
+  "swami-vivekanand-subharti-university": {
+    "name": "Swami Vivekanand Subharti University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/swami-vivekanand-subharti-university-meerut-1141.webp",
+    "source": "https://www.collegebatch.com/1141-swami-vivekanand-subharti-university-campus-tour-meerut",
+    "kind": "directory"
+  },
+  "symbiosis-international-university": {
+    "name": "Symbiosis International University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/symbiosis-international-university-pune-384.webp",
+    "source": "https://www.collegebatch.com/384-symbiosis-international-university-campus-tour-pune",
+    "kind": "directory"
+  },
+  "tata-institute-of-social-sciences": {
+    "name": "Tata Institute of Social Sciences",
+    "asset": "https://tiss.ac.in/uploads/images/tiss-logo_uJSyK8O.png",
+    "source": "https://tiss.ac.in/",
+    "kind": "official"
+  },
+  "teerthanker-mahaveer-university": {
+    "name": "Teerthanker Mahaveer University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/teerthanker-mahaveer-university-moradabad-828.webp",
+    "source": "https://www.collegebatch.com/828-teerthanker-mahaveer-university-campus-tour-moradabad",
+    "kind": "directory"
+  },
+  "teri-school-of-advanced-studies": {
+    "name": "TERI School of Advanced Studies",
+    "asset": "https://www.collegebatch.com/static/clg-logo/teri-university-new-delhi-238.webp",
+    "source": "https://www.collegebatch.com/238-teri-school-of-advanced-studies-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "thapar-institute-of-engineering-and-technology": {
+    "name": "Thapar Institute of Engineering and Technology",
+    "asset": "https://www.collegebatch.com/static/clg-logo/thapar-university-patiala-128.webp",
+    "source": "https://www.collegebatch.com/128-thapar-institute-of-engineering-and-technology-campus-tour-patiala",
+    "kind": "directory"
+  },
+  "the-northcap-university": {
+    "name": "The NorthCap University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/the-northcap-university-gurgaon-1464.webp",
+    "source": "https://www.collegebatch.com/1464-the-northcap-university-campus-tour-gurgaon",
+    "kind": "directory"
+  },
+  "university-college-of-medical-sciences": {
+    "name": "University College of Medical Sciences",
+    "asset": "https://ucms.ac.in/assets/img/logo-ucms.JPG",
+    "source": "https://www.ucms.ac.in/",
+    "kind": "official"
+  },
+  "university-of-allahabad": {
+    "name": "University of Allahabad",
+    "asset": "https://www.collegebatch.com/static/clg-logo/university-of-allahabad-allahabad-1419.webp",
+    "source": "https://www.collegebatch.com/1419-university-of-allahabad-campus-tour-prayagraj",
+    "kind": "directory"
+  },
+  "university-of-calcutta": {
+    "name": "University of Calcutta",
+    "asset": "https://www.collegebatch.com/static/clg-logo/calcutta-university-kolkata-147.webp",
+    "source": "https://www.collegebatch.com/147-university-of-calcutta-campus-tour-kolkata",
+    "kind": "directory"
+  },
+  "university-of-hyderabad": {
+    "name": "University of Hyderabad",
+    "asset": "https://www.collegebatch.com/static/clg-logo/university-of-hyderabad-hyderabad-172.webp",
+    "source": "https://www.collegebatch.com/172-university-of-hyderabad-campus-tour-hyderabad",
+    "kind": "directory"
+  },
+  "university-of-kota": {
+    "name": "University of Kota",
+    "asset": "https://www.collegebatch.com/static/clg-logo/university-of-kota-uok-kota-10425.webp",
+    "source": "https://www.collegebatch.com/10425-university-of-kota-campus-tour-kota",
+    "kind": "directory"
+  },
+  "university-of-lucknow": {
+    "name": "University of Lucknow",
+    "asset": "https://www.collegebatch.com/static/clg-logo/university-of-lucknow-lucknow-1570.webp",
+    "source": "https://www.collegebatch.com/1570-university-of-lucknow-campus-tour-lucknow",
+    "kind": "directory"
+  },
+  "university-of-mumbai": {
+    "name": "University of Mumbai",
+    "asset": "https://www.collegebatch.com/static/clg-logo/university-of-mumbai-mumbai-272.webp",
+    "source": "https://www.collegebatch.com/272-university-of-mumbai-campus-tour-mumbai",
+    "kind": "directory"
+  },
+  "university-of-rajasthan": {
+    "name": "University of Rajasthan",
+    "asset": "https://www.collegebatch.com/static/clg-logo/university-of-rajasthan-jaipur-1170.webp",
+    "source": "https://www.collegebatch.com/1170-university-of-rajasthan-campus-tour-jaipur",
+    "kind": "directory"
+  },
+  "upes-dehradun": {
+    "name": "UPES - University of Petroleum and Energy Studies",
+    "asset": "https://www.upes.ac.in/assets/images/favicon.png",
+    "source": "https://www.upes.ac.in/",
+    "kind": "official"
+  },
+  "vallabhbhai-patel-chest-institute": {
+    "name": "Vallabhbhai Patel Chest Institute",
+    "asset": "https://www.collegebatch.com/static/clg-logo/vallabhbhai-patel-chest-institute-new-delhi-3572.webp",
+    "source": "https://www.collegebatch.com/3572-vallabhbhai-patel-chest-institute-campus-tour-new-delhi-fs010",
+    "kind": "directory"
+  },
+  "vellore-institute-of-technology": {
+    "name": "Vellore Institute of Technology",
+    "asset": "https://www.collegebatch.com/static/clg-logo/vellore-institute-of-technology-vellore-117.webp",
+    "source": "https://www.collegebatch.com/117-vellore-institute-of-technology-campus-tour-vellore",
+    "kind": "directory"
+  },
+  "vips-delhi": {
+    "name": "Vivekananda Institute of Professional Studies",
+    "asset": "https://www.collegebatch.com/static/clg-logo/vivekananda-institute-of-professional-studies-new-delhi-2272.webp",
+    "source": "https://www.collegebatch.com/2272-vivekananda-institute-of-professional-studies-campus-tour-new-delhi",
+    "kind": "directory"
+  },
+  "vivekananda-college": {
+    "name": "Vivekananda College",
+    "asset": "https://www.collegebatch.com/static/clg-logo/vivekanand-college-new-delhi-6335.webp",
+    "source": "https://www.collegebatch.com/6335-vivekananda-college-campus-tour-new-delhi-fs015",
+    "kind": "directory"
+  },
+  "vivekananda-global-university": {
+    "name": "Vivekananda Global University",
+    "asset": "https://www.collegebatch.com/static/clg-logo/vivekananda-global-university-vgu-jaipur-2900.webp",
+    "source": "https://www.collegebatch.com/2900-vivekananda-global-university-campus-tour-jaipur",
+    "kind": "directory"
+  },
+  "world-university-of-design": {
+    "name": "World University of Design",
+    "asset": "https://www.collegebatch.com/static/clg-logo/world-school-of-design-wsd-sonepat-2218.webp",
+    "source": "https://www.collegebatch.com/2218-world-university-of-design-campus-tour-sonipat",
+    "kind": "directory"
+  },
+  "xlri-jamshedpur": {
+    "name": "XLRI - Xavier School of Management",
+    "asset": "https://www.collegebatch.com/static/clg-logo/xlri-xavier-school-of-management-jamshedpur-15.webp",
+    "source": "https://www.collegebatch.com/15-xavier-school-of-management-campus-tour-jamshedpur",
+    "kind": "directory"
+  },
+  "zakir-husain-delhi-college": {
+    "name": "Zakir Husain Delhi College",
+    "asset": "https://www.zakirhusaindelhicollege.ac.in/wp-content/uploads/2024/08/Logocolorzhdc.png",
+    "source": "https://www.zakirhusaindelhicollege.ac.in/",
+    "kind": "official"
+  },
+  "zakir-husain-post-graduate-evening-college": {
+    "name": "Zakir Husain Post Graduate Evening College",
+    "asset": "https://zhdce.ac.in/images/logo.jpg",
+    "source": "https://zhdce.ac.in/",
+    "kind": "official"
+  }
+}
