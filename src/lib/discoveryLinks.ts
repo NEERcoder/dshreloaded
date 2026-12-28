@@ -7,11 +7,10 @@ export const campusLinks = [
 
 export const sections = [
   { href: "/opportunities/internships", label: "Internships", icon: "briefcase", terms: "jobs work stipend internship platform placement" },
-  { href: "/opportunities/competitions", label: "Competitions", icon: "trophy", terms: "prizes contests competition platform" },
+  { href: "/opportunities/competitions", label: "Competitions", icon: "trophy", terms: "prizes contests competition platform hackathons hack challenges" },
   { href: "/opportunities/certifications", label: "Certifications", icon: "award", terms: "courses certificates" },
   { href: "/opportunities/research", label: "Research", icon: "flask", terms: "labs papers" },
   { href: "/events", label: "Events", icon: "calendar", terms: "fests workshops" },
-  { href: "/hackathons", label: "Hackathons", icon: "code", terms: "hack challenges" },
   { href: "/crew", label: "Find a team", icon: "handshake", terms: "crew teammates" },
   { href: "/applications", label: "My applications", icon: "book", terms: "applied status" },
   { href: "/assessments", label: "Assessments", icon: "checklist", terms: "tests quiz results interview" },

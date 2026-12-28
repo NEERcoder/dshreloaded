@@ -30,7 +30,7 @@ export default function DeadlinePill({
   const { text, tone } = formatDeadlineCountdown(instant, now);
 
   return (
-    <span
+    <span data-tone={tone}
       className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[11px] font-extrabold uppercase tracking-wider ${TONE_CLASS[tone]} ${className}`}
     >
       <Icon name={tone === "closed" ? "lock" : "clock"} className="h-3.5 w-3.5" />

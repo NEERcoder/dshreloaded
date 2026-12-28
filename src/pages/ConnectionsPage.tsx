@@ -118,26 +118,12 @@ export default function ConnectionsPage() {
       description="The students you're connected with, and the requests waiting on you."
       backgroundPreset="directory"
     >
-      <section className="page-hero pillar-circle">
-        <div className="container-px">
-          <Link
-            href="/circle"
-            className="link-pill"
-          >
-            <Icon name="arrow-left" className="h-4 w-4" /> Back to CIRCLE
-          </Link>
-          <h1 className="page-title font-display mt-3">
-            Your connections.
-          </h1>
-          <p className="page-lede mt-3 max-w-2xl">
-            {lists.connections.length} connection{lists.connections.length === 1 ? "" : "s"}
-            {lists.incoming.length > 0
-              ? ` · ${lists.incoming.length} request${lists.incoming.length === 1 ? "" : "s"} waiting`
-              : ""}
-          </p>
+      <header className="network-head">
+        <div><h1>Connections &amp; requests</h1>
+          <p>{lists.connections.length} connected · {lists.incoming.length} received · {lists.outgoing.length} sent</p>
         </div>
-      </section>
-
+        <Link href="/circle"><Icon name="search"/> Find</Link>
+      </header>
       <section className="container-px py-6 sm:py-8 max-w-2xl">
         {error && (
           <div className="mb-6 rounded-2xl border border-brand-red/20 bg-brand-red-soft px-4 py-3 text-sm font-bold text-brand-red-ink">

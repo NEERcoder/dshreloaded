@@ -38,7 +38,7 @@
   --d-r-lg: 20px;
   --d-shadow-1: 0 1px 2px rgba(11, 27, 46, 0.05), 0 8px 20px -14px rgba(11, 27, 46, 0.22);
   --d-shadow-2: 0 24px 56px -24px rgba(7, 26, 51, 0.55), 0 2px 6px rgba(7, 26, 51, 0.2);
-  font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-family: "Fira Sans", system-ui, -apple-system, sans-serif;
   color: var(--d-ink);
   background: var(--d-bg);
   padding: 24px 0 64px;
@@ -3186,7 +3186,7 @@
   overflow-y: auto;
   background: rgba(7, 20, 38, 0.72);
 
-  font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-family: "Fira Sans", system-ui, -apple-system, sans-serif;
   color: var(--d-ink);
 }
 .dash-crop__panel {

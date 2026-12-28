@@ -3,6 +3,7 @@ import type { SVGProps } from "react";
 type IconProps = SVGProps<SVGSVGElement> & { name: string };
 
 const paths: Record<string, JSX.Element> = {
+  banknote: <><rect x="2" y="5" width="20" height="14" rx="2.5"/><circle cx="12" cy="12" r="3"/><path d="M5.5 12h.25m12.5 0h.25" strokeWidth="2.5"/></>,
   mentor: <><path d="m3 6 7-3 7 3-7 3zM6 8v2a4 4 0 0 0 8 0V8M3 21v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1M19 9h3m-1.5-1.5v3"/></>,
   review: <><path d="M8 19H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3h-6l-5 3z"/><path d="m12 6 1.5 3 3.4.5-2.5 2.4.6 3.4-3-1.6-3 1.6.6-3.4-2.5-2.4 3.4-.5z" fill="currentColor" stroke="none"/></>,
   checklist: <><rect width="16" height="18" x="4" y="3" rx="3"/><path d="m8 9 1.5 1.5L12 7.8M15 9h2M8 15h8"/></>,

@@ -35,9 +35,10 @@ export default {
         },
       },
       fontFamily: {
-        // Barlow Semi Condensed is the JAVLIN brand/display face; the sans stack is UI/body only.
-        sans: ["ui-sans-serif", "system-ui", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "sans-serif"],
-        display: ['"Barlow Semi Condensed"', "system-ui", "sans-serif"],
+        // Fira Sans is the JAVLIN brand/display face; the sans stack is UI/body only.
+        mono: ['"Fira Mono"', "monospace"],
+        sans: ['"Fira Sans"', "system-ui", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "sans-serif"],
+        display: ['"Fira Sans"', "system-ui", "sans-serif"],
       },
       borderRadius: {
         xl: "0.875rem",

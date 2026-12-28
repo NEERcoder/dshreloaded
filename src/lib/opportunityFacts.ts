@@ -118,11 +118,11 @@ export function listingFacts(item: OpportunityRecord): ListingFact[] {
   const rounds = item.rounds?.length ?? 0;
   add("rounds", "flag", "Rounds", rounds > 0 ? `${rounds} round${rounds === 1 ? "" : "s"}` : null);
   if (item.prizeAmount != null && item.prizeAmount > 0) {
-    add("prize", "trophy", "Prize", formatPrizeAmount(item.prizeAmount), "cash");
+    add("prize", "banknote", "Prize", formatPrizeAmount(item.prizeAmount), "cash");
   }
   add("rewards", "award", "Rewards", item.rewards, "goods");
   add("mode", "monitor", "Mode", item.mode);
-  add("location", "map-pin", "Where", item.location);
+  add("location", "map-pin", "Location", item.location);
   add("duration", "clock", "Duration", item.duration);
   if (item.startAt) {
     const instant = deadlineInstant(item.startAt, null);

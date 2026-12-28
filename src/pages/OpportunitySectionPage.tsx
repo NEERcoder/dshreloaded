@@ -1,7 +1,7 @@
 import PageShell from "../components/PageShell";
 import OpportunityBrowser from "../components/opportunities/OpportunityBrowser";
 import JavlinOpportunityBrowser, { type JavlinLayout } from "../components/opportunities/javlin/JavlinOpportunityBrowser";
-import { isHackathonListing, isNotHackathonListing } from "../lib/opportunityKind";
+import { isHackathonListing } from "../lib/opportunityKind";
 import type { FilterOffering } from "../lib/opportunityFilters";
 import type { OpportunityRecord } from "../lib/dataAccess";
 import ResumeEntryStrip from "../components/resume/ResumeEntryStrip";
@@ -97,7 +97,6 @@ const SECTIONS: Record<OpportunitySectionId, SectionSpec> = {
     sidebar: "location",
     offering: { facets: ["locations"], controls: ["remoteOnly", "featuredOnly"] },
     featuredChipLabel: "Trending",
-    belongs: isNotHackathonListing,
     emptyTitle: "No competitions are open right now",
     emptyDescription: "New competitions appear here as they open.",
   },

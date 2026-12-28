@@ -2610,9 +2610,9 @@ export async function markNotificationRead(notificationId: string): Promise<Data
   return remoteSuccess(true);
 }
 
-export async function markAllNotificationsRead(): Promise<DataResult<number>> {
+export async function markAllNotificationsRead(expectedUserId: string): Promise<DataResult<number>> {
   const userId = await requireSessionUserId();
-  if (!userId) return failure(0, new Error("You must be signed in."));
+  if (!userId || userId!==expectedUserId) return failure(0, new Error("You must be signed in."));
   if (!supabase) return failure(0, new Error("Supabase is not configured."));
 
   const { data, error } = await supabase
@@ -2751,6 +2751,7 @@ export async function uploadStudentAvatar(file: File, deferProfile = false): Pro
     const filePath = `${userId}/${crypto.randomUUID()}-${safeName}`;
     const upload = await supabase.storage.from("student-avatars").upload(filePath, file, {
       upsert: false,
+      cacheControl: "86400",
       contentType: file.type || "image/jpeg",
     });
     if (upload.error) return failure(null, upload.error);

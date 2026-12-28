@@ -1,6 +1,5 @@
 import { getOpenOpportunityCount, type OpportunityRecord } from "./dataAccess";
 import { getPublishedEvents } from "./eventsAccess";
-import { isNotHackathonListing } from "./opportunityKind";
 import type { CountedSectionId, SectionCounts } from "./sectionHeading";
 
 const CACHE_TTL_MS = 3 * 60 * 1000;
@@ -39,7 +38,7 @@ export function getSectionCounts(): Promise<SectionCounts> {
   const request = Promise.all([
     countOpportunities("internship", "internships"),
     countOpportunities("certification", "certifications"),
-    countOpportunities("competition", "competitions", isNotHackathonListing),
+    countOpportunities("competition", "competitions"),
     countOpportunities("research", "research"),
     countEvents(),
   ]).then(([internships, certifications, competitions, research, events]) => {

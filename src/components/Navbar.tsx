@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import Icon from "./Icon";
-import AccountMenu from "./AccountMenu";
+import AccountMenu, {useAccountIdentity} from "./AccountMenu";
 import CollegeSearch from "./CollegeSearch";
 import HomepageAnimation from "./HomepageAnimation";
 import MobileMenu from "./MobileMenu";
@@ -32,6 +32,7 @@ export default function Navbar({ sidebarOpen = true, onToggleSidebar }: NavbarPr
   const [menuOpen, setMenuOpen] = useState(false);
   const isDesktop = useIsDesktop();
 
+  const identity = useAccountIdentity();
   const isHome = path === "/";
 
   useEffect(() => {
@@ -141,7 +142,7 @@ export default function Navbar({ sidebarOpen = true, onToggleSidebar }: NavbarPr
           {/* RIGHT — List Your Event and the account dropdown. */}
           <div className="flex shrink-0 items-center gap-1 sm:gap-1.5 max-sm:contents">
             <ListCtaButton />
-            <AccountMenu className="max-sm:order-6" />
+            <AccountMenu profile={identity} className="max-sm:order-6" />
           </div>
         </nav>
       </header>
@@ -168,7 +169,7 @@ export default function Navbar({ sidebarOpen = true, onToggleSidebar }: NavbarPr
         </Link>
         <div className="phone-topbar__right">
           <NotificationBell className="phone-topbar__bell" />
-          <AccountMenu variant="phone" />
+          <AccountMenu profile={identity} variant="phone" />
         </div>
       </header>
 

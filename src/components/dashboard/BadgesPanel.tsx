@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
+import Icon from "../Icon";
 import PackIcon, { type IconName } from "../ui/Icon";
 import {
   BADGE_METRICS,
@@ -282,7 +283,7 @@ export default function BadgesPanel({
             </span>
           ) : null}
         </div>
-        {state === "ready" && badges.length > 1 ? (
+        {state === "ready" && badges.length > 2 ? (
           <button
             type="button"
             className="dash-badges__all"
@@ -290,14 +291,14 @@ export default function BadgesPanel({
             aria-controls={showAll ? `${detailId}-grid` : undefined}
             onClick={() => setShowAll((value) => !value)}
           >
-            {showAll ? "Compact" : "All"} <span aria-hidden="true">↗</span>
+            {showAll ? "Less" : "All"} <Icon name={showAll ? "chevron-up" : "chevron-down"}/>
           </button>
         ) : null}
       </div>
 
       {state === "loading" ? (
         <div className="dash-badges__strip" role="status"><span className="sr-only">Loading badges…</span>
-          {[0, 1, 2, 3, 4].map((index) => (
+          {[0, 1].map((index) => (
             <div className="dash-ring-badge" key={index}>
               <div className="dash-skel" style={{ width: 76, height: 76, borderRadius: "50%" }} />
               <div className="dash-skel" style={{ width: 56, height: 11, marginTop: 8 }} />
@@ -324,8 +325,8 @@ export default function BadgesPanel({
         </div>
       ) : (
         <>
-          <div className="dash-badges__strip" role="group" aria-label="Badges">
-            {badges.map((badge) => {
+          {!showAll && <div className="dash-badges__strip" role="group" aria-label="Badges">
+            {[...badges].sort((a,b)=>Number(b.earned)-Number(a.earned)).slice(0,2).map((badge) => {
               const open = badge.id === selectedId;
               const isNew = badge.earned && newBadgeIds.includes(badge.id);
               return (
@@ -354,7 +355,8 @@ export default function BadgesPanel({
                 </button>
               );
             })}
-          </div>
+            {badges.length>2 && <span className="badge-overflow">+{badges.length-2}</span>}
+          </div>}
 
           {selected ? (
             <BadgeDetail

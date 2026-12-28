@@ -46,6 +46,10 @@ export function RouterProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const navigate = useCallback((to: string, opts?: { replace?: boolean }) => {
+    if (to === "/notifications" && path!=="/notifications" && !opts?.replace) {
+      window.dispatchEvent(new Event("javlin:open-notifications"));
+      return;
+    }
     const current = path + search;
     if (to === current) return;
     const [rawPath, nextQuery] = splitLocation(to);

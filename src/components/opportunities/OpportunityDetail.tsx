@@ -1,3 +1,4 @@
+import {expandTrendingDetail} from "../../lib/trendingTransition";
 import { progressLabel, type Progress } from "../../lib/competitionProgress";
 import {lazy,Suspense} from "react";
 const AssessmentLinks=lazy(()=>import("../../assessments/Links"));
@@ -128,7 +129,7 @@ export default function OpportunityDetail({ opportunityId, onLoaded }: { opportu
   const courseWebsite = certificate && !safeUrl ? organizerWebsite : undefined;
   const internalEntry = competition && opp.teamFormationEnabled;
   const benefit = facts.find(f => f.key === "prize") ?? facts.find(f => f.key === "stipend");
-  const info = facts.filter(f => f !== benefit && !["rewards","rounds","courses","team"].includes(f.key));
+  const info = facts.filter(f => f !== benefit && !["rewards","rounds","courses","team","field"].includes(f.key));
   const rounds = opp.rounds ?? [];
   const teamSize = competition && teamSizeLabel(opp);
   const hasEligibility = Boolean(opp.eligibility?.trim() || opp.eligibleCourses.length);
@@ -164,7 +165,7 @@ export default function OpportunityDetail({ opportunityId, onLoaded }: { opportu
           <SaveButton item={opp} saved={saves.isSaved(opp.id)} onToggleSave={saves.toggle} />
         </div>
       </nav>
-      <div className="opp-overview">
+      <div ref={expandTrendingDetail} className="opp-overview">
         <header className={"opp-hero" + (poster ? "" : " is-text")}>
           {poster && <a className="opp-art trend__poster" href={poster}
             target="_blank" rel="noreferrer" aria-label={"Open full poster for " + opp.title}>
@@ -173,7 +174,7 @@ export default function OpportunityDetail({ opportunityId, onLoaded }: { opportu
             <span><Icon name="external"/></span>
           </a>}
           <div className="opp-summary">
-            <div className="opp-kind">{opp.category}</div>
+            {!competition && <div className="opp-kind">{opp.category}</div>}
             <h1>{opp.title}</h1>
             <div className="opp-org">
               <OrganizationMark name={opp.organization} logo={opp.organizationLogoUrl} className="h-8 w-8 rounded-lg"/>
@@ -189,9 +190,13 @@ export default function OpportunityDetail({ opportunityId, onLoaded }: { opportu
             </Link>}
           </div>
         </header>
-        {!!(info.length || teamSize || opp.rewards) && <div className="opp-facts">
+        {!!(info.length || teamSize || opp.rewards || hasEligibility || competition) && <div className="opp-facts">
           {teamSize && competition && <div><span><Icon name="users"/> Team size</span><strong>{teamSize}</strong></div>}
           {info.map(f => <div key={f.key}><span><Icon name={f.icon}/> {f.label}</span><strong>{f.value}</strong></div>)}
+          {(hasEligibility || competition) && <Link className="opp-eligibility" href="#eligibility"
+            onClick={()=>document.getElementById("eligibility")?.focus({preventScroll:true})}>
+            <Icon name="check-circle"/> Eligibility <Icon name="arrow"/>
+          </Link>}
           {opp.rewards && <div><span><Icon name="award"/> Rewards</span><strong>{opp.rewards}</strong></div>}
         </div>}
       </div>
@@ -207,8 +212,9 @@ export default function OpportunityDetail({ opportunityId, onLoaded }: { opportu
         <div className="opp-copy">
           {details && <section><h2><Icon name={certificate ? "award" : competition ? "trophy" : "briefcase"}/>{title}</h2>
             <p>{details}</p></section>}
-          {hasEligibility && <section>
+          {(hasEligibility || competition) && <section tabIndex={-1} id="eligibility">
             <h2><Icon name="check-circle"/>Eligibility</h2>
+            {!hasEligibility && <p>The organiser hasn’t listed eligibility requirements. Check with them before registering.</p>}
             {opp.eligibility?.trim() && <p>{opp.eligibility}</p>}
             {!!opp.eligibleCourses.length && <ul>{opp.eligibleCourses.map(c => <li key={c}>{c}</li>)}</ul>}
           </section>}

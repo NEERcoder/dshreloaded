@@ -356,13 +356,15 @@ test("four phone destinations keep six shortcuts above the dock and a stable com
   assert.match(css,/body:has\(\.phone-dock\)[^{]*\{[^}]*padding-bottom:[^}]*safe-area-inset-bottom/);
 });
 
-test("Home keeps every original Explore destination, including related search terms", () => {
+test("Home combines hackathons with competitions and keeps the other Explore links", () => {
   const routes = sections.map(s=>s.href);
   assert.equal(new Set(routes).size,routes.length);
-  for (const path of ["/crew","/pulse","/circle","/applications","/explore","/hackathons","/events",
+  for (const path of ["/crew","/pulse","/circle","/applications","/explore","/events",
     "/opportunities/internships","/opportunities/certifications","/opportunities/research","/opportunities/competitions"]) {
     assert.ok(routes.includes(path),path);
   }
+  assert.ok(!routes.includes("/hackathons"));
+  assert.equal(matchingSections("hackathon")[0].href,"/opportunities/competitions");
   assert.equal(matchingSections("  campus TOUR ")[0].href,"/college-videos");
   assert.equal(matchingSections("teammate")[0].href,"/crew");
   assert.equal(matchingSections("quiz")[0].href,"/assessments");
@@ -890,7 +892,11 @@ test("dashboard wires compact profile editor, live progress and avatar cropper",
   const css = readFileSync(new URL("../src/dashboard.css", import.meta.url), "utf8");
   assert.ok(page.includes("AvatarCropDialog"));
   assert.ok(page.includes("photo={avatarSrc}"));
-  assert.ok(page.includes("dash-story__edit"));
+  assert.match(page, /className="account-photo"[\s\S]*?onClick=\{pickPhoto\}/);
+  assert.match(page, /loading="eager" fetchPriority="high"/);
+  assert.match(page, /role="switch" aria-checked=\{profile.isPublic\}/);
+  assert.ok(page.includes('href="#applied"') && page.includes('id="applied"'));
+  assert.ok(page.includes('href="#entries"') && page.includes('id="entries"'));
   assert.match(editor, /<progress[^>]+max=\{steps.length\}/);
   assert.ok(editor.includes("Other course"));
   assert.ok(editor.includes("<CollegeSearch"));

@@ -109,10 +109,10 @@
   --jv-text: #0b203b;
   --jv-secondary: #465c76;
   --jv-divider: #d6e0ec;
-  --jv-display: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
+  --jv-display: "Fira Sans", "Arial Narrow", system-ui, sans-serif;
 }
 body {
-  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-family: "Fira Sans", system-ui, sans-serif;
   font-size: 100%;
   line-height: 1.5;
 }

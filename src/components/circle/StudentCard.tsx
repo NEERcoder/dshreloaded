@@ -73,7 +73,7 @@ export function StudentAvatar({ src, name, className = "h-11 w-11 text-sm" }: St
   if (src && src !== failedSrc) {
     return (
       <img
-        src={src}
+        src={src} loading="eager"
         alt={name ? `${name}'s profile photo` : "Profile photo"}
         onError={() => setFailedSrc(src)}
         className={`shrink-0 rounded-full object-cover ${className}`}

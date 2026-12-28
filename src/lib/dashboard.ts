@@ -154,7 +154,7 @@ export function buildDashboardSteps(input: DashboardStepInput): DashboardStep[] 
       key: "entry",
       label: "Enter a competition",
       done: entryCount > 0,
-      hint: "Register on FIELD and it appears here",
+      hint: "Register for an open competition",
       action: "competitions",
     },
     {

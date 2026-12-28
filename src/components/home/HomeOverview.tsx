@@ -4,7 +4,6 @@ import { matchingSections } from "../../lib/discoveryLinks";
 import { Link } from "../../lib/router";
 import Icon from "../Icon";
 import FeaturedOpportunityTicker from "../FeaturedOpportunityTicker";
-import HomePeoplePreview from "./HomePeoplePreview";
 import HomePulsePreview from "./HomePulsePreview";
 import { useSectionSearch } from "../../context/SectionSearchContext";
 
@@ -50,18 +49,6 @@ export default function HomeOverview() {
         </div>
 
         {!searching && <div className="home-overview__lower">
-          <div className="home-overview__people-column">
-            <HomePeoplePreview />
-            <aside className="home-overview__crew">
-              <div>
-                <h2>Looking for teammates?</h2>
-                <p>Join an open team or invite classmates.</p>
-              </div>
-              <Link href="/crew" className="home-overview__crew-link">
-                Find teams <Icon name="arrow" className="h-4 w-4" />
-              </Link>
-            </aside>
-          </div>
           <HomePulsePreview />
         </div>}
       </div>

@@ -1,3 +1,4 @@
+import {expandTrendingDetail} from "../lib/trendingTransition";
 import { EXTERNAL_LINK_PROPS, ORGANIZER_FORM_URL } from "../lib/organizerCta";
 import { useEffect, useMemo, useState } from "react";
 import Icon from "../components/Icon";
@@ -36,7 +37,7 @@ function EventCard({ event, selected = false }: { event: EventRecord; selected?:
   const place = [event.city, event.venue].filter(Boolean).join(" · ");
 
   return (
-    <article className={`card group overflow-hidden bg-white p-0 ${selected ? "event-focus sm:grid sm:grid-cols-[minmax(200px,38%)_1fr] sm:items-start" : "card-interactive flex h-full flex-col"}`}>
+    <article ref={selected ? expandTrendingDetail : undefined} className={`card group overflow-hidden bg-white p-0 ${selected ? "event-focus sm:grid sm:grid-cols-[minmax(200px,38%)_1fr] sm:items-start" : "card-interactive flex h-full flex-col"}`}>
       <p className="col-span-full m-0 flex items-center gap-1.5 border-b border-surface-border bg-surface-soft px-3 py-2 text-[11px] font-extrabold uppercase tracking-wider text-ink-600">
         <OrganizationMark name={event.organizer} logo={event.organizationLogoUrl} className="h-7 w-7 rounded-lg" />
         <span className="min-w-0 break-words">{event.organizer}</span>
@@ -167,6 +168,14 @@ export default function EventsPage() {
     >
       <section className="events-hub feed-band bg-surface-soft border-b border-surface-border pt-3 pb-5 sm:pt-4 sm:pb-6">
         <div className="container-px max-w-7xl mx-auto">
+          <div className="jv-toolbar jv-hide-mobile">
+            <div className="jv-search">
+              <label className="sr-only" htmlFor="events-search">Search events</label>
+              <Icon name="search" className="jv-search__icon"/>
+              <input id="events-search" type="search" value={search} className="jv-search__input"
+                onChange={event=>setSearch(event.target.value)} placeholder="Search events, organisers, formats…"/>
+            </div>
+          </div>
           {events.length > 0 && <div className="chip-row">
             <button
               type="button"
@@ -187,22 +196,6 @@ export default function EventsPage() {
                 Open for all
               </button>
             )}
-            <div className="relative min-w-[200px] flex-1 sm:max-w-xs jv-hide-mobile">
-              <label className="sr-only" htmlFor="events-search">
-                Search events by name
-              </label>
-              <input
-                id="events-search"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search events by name…"
-                className="rail-input pr-8"
-              />
-              <Icon
-                name="search"
-                className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-400"
-              />
-            </div>
           </div>}
 
           <div className="feed-layout mt-4" data-cities={cities.length > 0}>

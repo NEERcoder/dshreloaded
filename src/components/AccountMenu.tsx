@@ -4,37 +4,55 @@ import { useAuth } from "../context/AuthContext";
 import Icon from "./Icon";
 import PackIcon from "./ui/Icon";
 import { StudentAvatar } from "./circle/StudentCard";
-import { resolveTier } from "../lib/markTier";
-import {
-  getConnectionSummary,
-  getStudentLevel,
-  getCurrentUserProfile,
-  type ProfileRecord,
-} from "../lib/dataAccess";
+import { getConnectionSummary } from "../lib/dataAccess";
+import { supabase } from "../lib/supabase";
 
-/**
- * The account area of the navbar. Everything shown is derived from the real
- * session and existing data-access calls — no invented name, avatar, league or
- * connection count. When a value is unavailable we show a neutral em dash.
- */
+type Identity={id:string;fullName:string;avatarUrl:string|null};
+
+// One small query for both responsive versions of the navbar.
+export function useAccountIdentity() {
+  const id=useAuth().user?.id;
+  const [identity,setIdentity]=useState<Identity|null>(null);
+  useEffect(()=>{
+    if(!id || !supabase) {setIdentity(null);return;}
+    let current=true;
+    const saved=(e:Event)=>{
+      const item=(e as CustomEvent<Identity>).detail;
+      if(item.id!==id)return;
+      current=false;
+      setIdentity(item);
+    };
+    window.addEventListener("javlin:identity",saved);
+    void supabase.from("profiles").select("full_name,avatar_url").eq("user_id",id).maybeSingle().then(({data})=>{
+      if(current && data) setIdentity({id,fullName:data.full_name,avatarUrl:data.avatar_url});
+    });
+    return ()=>{current=false;window.removeEventListener("javlin:identity",saved)};
+  },[id]);
+  return identity?.id===id ? identity : null;
+}
+
+export function updateIdentity(item:Identity){
+  window.dispatchEvent(new CustomEvent("javlin:identity",{detail:item}));
+}
+
 export default function AccountMenu({
+  profile,
   className = "",
   variant = "desktop",
 }: {
+  profile:Identity|null;
   className?: string;
   variant?: "desktop" | "phone";
 }) {
   const { user, signOut } = useAuth();
   const { path, navigate } = useLocation();
   const [open, setOpen] = useState(false);
-  const [profile, setProfile] = useState<ProfileRecord | null>(null);
-  const [competitions, setCompetitions] = useState<number | null>(null);
   const [connections, setConnections] = useState<number | null>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setOpen(false);
-  }, [path]);
+  }, [path,user?.id]);
 
   useEffect(() => {
     if (!open) return;
@@ -55,12 +73,10 @@ export default function AccountMenu({
     };
   }, [open]);
 
-  // Load real account data only while the menu is open and a user exists.
+  // Connection totals can wait until the menu is needed.
   useEffect(() => {
-    if (!open || !user) return;
+    if (!open || !user) { setConnections(null); return; }
     let cancelled = false;
-    getCurrentUserProfile().then((r) => !cancelled && r.data && setProfile(r.data));
-    getStudentLevel(user.id).then((r) => !cancelled && r.data != null && setCompetitions(r.data));
     getConnectionSummary().then((r) => !cancelled && !r.error && setConnections(r.data.connections));
     return () => {
       cancelled = true;
@@ -73,7 +89,6 @@ export default function AccountMenu({
     navigate("/");
   }
 
-  const tier = competitions != null ? resolveTier(competitions) : null;
   const displayName = profile?.fullName || user?.email || "Your account";
   const profileHref = user ? `/circle/${user.id}` : "/login";
 
@@ -127,19 +142,14 @@ export default function AccountMenu({
                 <StudentAvatar src={profile?.avatarUrl ?? null} name={displayName} className="h-12 w-12 shrink-0 text-base ring-2 ring-white" />
                 <div className="min-w-0">
                   <p className="truncate text-sm font-bold text-ink-900">{displayName}</p>
-                  <p className="truncate text-xs font-medium text-ink-500">{user.email ?? "N/A"}</p>
+                  <p className="truncate text-xs font-medium text-ink-500">{user.email}</p>
                 </div>
               </div>
-              <div className="flex items-center gap-2 px-2.5 pb-2.5 text-[11px] font-bold">
-                <span className="inline-flex items-center gap-1 rounded-full bg-brand-blue-pale px-2 py-0.5 text-brand-blue-dark">
-                  <Icon name="trophy" className="h-3 w-3" />
-                  {tier?.tierLabel ?? "N/A"}
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-surface-soft px-2 py-0.5 text-ink-600">
-                  <Icon name="users" className="h-3 w-3" />
-                  {connections != null ? `${connections} connection${connections === 1 ? "" : "s"}` : "N/A"}
-                </span>
-              </div>
+              {connections!=null && <Link href="/circle/connections" onClick={()=>setOpen(false)}
+                className="flex items-center gap-2 px-2.5 pb-2.5 text-sm font-semibold text-brand-blue">
+                <Icon name="users" className="h-4 w-4"/>
+                {connections} connection{connections === 1 ? "" : "s"}
+              </Link>}
               <div className="my-1 h-px bg-surface-border" />
 
               <Link href={profileHref} onClick={() => setOpen(false)} className={`${itemClass} text-ink-900 hover:bg-brand-blue-soft hover:text-brand-blue`}>

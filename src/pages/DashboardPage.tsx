@@ -8,8 +8,9 @@ import Icon from "../components/Icon";
 import PackIcon, { type IconName } from "../components/ui/Icon";
 import { useAuth } from "../context/AuthContext";
 import { Link, useLocation } from "../lib/router";
+import {updateIdentity} from "../components/AccountMenu";
 import CollegeLogo from "../components/CollegeLogo";
-import ProfileEditor, { ProfileCreated, VisibilityChoice } from "../components/dashboard/ProfileEditor";
+import ProfileEditor, { ProfileCreated } from "../components/dashboard/ProfileEditor";
 import AvatarCropDialog from "../components/dashboard/AvatarCropDialog";
 import BadgesPanel, { BadgePopper, type BadgesPanelState } from "../components/dashboard/BadgesPanel";
 import SkillsCard, { type SkillSection } from "../components/dashboard/SkillsCard";
@@ -66,7 +67,7 @@ import {
   parseSeenBadgeIds,
   type Quest,
 } from "../lib/dashboardRewards";
-import { blankDashboardForm, formFromProfile, yearLabel, type DashboardFormState } from "../lib/dashboardForm";
+import { blankDashboardForm, formFromProfile, type DashboardFormState } from "../lib/dashboardForm";
 
 const DATE_FORMAT = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
 
@@ -101,6 +102,7 @@ export default function DashboardPage() {
   const { navigate } = useLocation();
 
   const now = useDeadlineNow();
+  const [failedPhoto,setFailedPhoto]=useState<string|null>(null);
   const avatarInputId = useId();
 
   const [dataLoading, setDataLoading] = useState(true);
@@ -414,6 +416,7 @@ export default function DashboardPage() {
     setPendingPhoto(null);
     setAvatarError(null);
     setProfile(result.data);
+    updateIdentity({id:result.data.userId,fullName:result.data.fullName,avatarUrl:result.data.avatarUrl ?? null});
     setForm(formFromProfile(result.data));
     setEditing(false);
     setSaving(false);
@@ -447,7 +450,7 @@ export default function DashboardPage() {
       setVisibilityError(result.error);
       return;
     }
-    setProfile({ ...profile, isPublic: next });
+    setProfile(current=>current ? {...current,isPublic:next}:current);
   }
 
   function handleAvatarChange(event: ChangeEvent<HTMLInputElement>) {
@@ -492,6 +495,7 @@ export default function DashboardPage() {
       return;
     }
     setProfile((current) => (current ? { ...current, avatarUrl: url } : current));
+    if(profile) updateIdentity({id:profile.userId,fullName:profile.fullName,avatarUrl:url});
     setCropSource(null);
   }
 
@@ -668,7 +672,6 @@ export default function DashboardPage() {
   }
 
   const displayName = profile?.fullName?.trim() || "Student";
-  const metaLine = profile ? [profile.course,yearLabel(profile.yearOfStudy)].filter(Boolean).join(" · ") : "";
   const avatarSrc = avatarPreview || profile?.avatarUrl || null;
 
   const selectedConnectionList =
@@ -748,117 +751,52 @@ export default function DashboardPage() {
                 </section>
               ) : null}
 
-              <section className="dash-card dash-profile" aria-labelledby="dash-profile-name">
-                <div className="dash-profile__grid">
-                  <div className="dash-profile__main">
-                    <div className="dash-profile__id">
-                      <div className="dash-story-wrap">
-                        <span className="dash-story" aria-hidden="true">
-                          <span className="dash-story__inner">
-                            {avatarSrc ? (
-                              <img src={avatarSrc} alt="" width={108} height={108} />
-                            ) : (
-                              <span className="dash-story__initials">{initialsOf(displayName)}</span>
-                            )}
-                          </span>
-                        </span>
-                        <button
-                          type="button"
-                          className="dash-story__edit"
-                          aria-label={avatarSaving ? "Uploading profile photo" : "Change profile photo"}
-                          title="Change photo"
-                          onClick={pickPhoto}
-                          disabled={avatarSaving}
-                        >
-                          <Icon name="image" className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                      <div className="dash-profile__copy">
-                        <div className="dash-profile__name-row">
-                          <h2 id="dash-profile-name">{displayName}</h2>
-                          <span className={`dash-pill ${profile.isPublic ? "dash-pill--won" : "dash-pill--neutral"}`}>
-                            {profile.isPublic ? "Public profile" : "Private profile"}
-                          </span>
-                        </div>
-                        {profile.headline && <p className="dash-profile__meta">{profile.headline}</p>}
-                        {selectedCollege && <Link className="profile-college" href={"/explore/"+selectedCollege.slug}>
-                          <CollegeLogo college={selectedCollege} size={23}/>{selectedCollege.name}
-                        </Link>}
-                        <p className="dash-profile__meta">{metaLine}</p>
-                        <dl className="dash-profile__stats">
-                          <div>
-                            <dt>Applied</dt>
-                            <dd>{applicationsLoading ? "N/A" : applications.length}</dd>
-                          </div>
-                          <div>
-                            <dt>Entries</dt>
-                            <dd>{registrationsError ? "N/A" : myRegistrations.length}</dd>
-                          </div>
-                          <div>
-                            <dt>Connections</dt>
-                            <dd>{connectionSummary ? connectionSummary.connections : "N/A"}</dd>
-                          </div>
-                        </dl>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="dash-level" aria-label="Profile level">
-                    <span className="dash-level__tag">
-                      LEVEL {level.level} · {level.title.toUpperCase()}
-                    </span>
-                    <b className="dash-level__line">
-                      {level.nextTitle ? `${level.percent}% of the way to ${level.nextTitle}` : "Top level reached"}
-                    </b>
-                    <div
-                      className="dash-level__bar"
-                      role="progressbar"
-                      aria-label="Profile strength"
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                      aria-valuenow={level.percent}
-                    >
-                      <span style={{ width: `${level.percent}%` }} />
-                    </div>
-                    <span className="dash-level__next">
-                      {level.stepsLeft > 0 && level.nextStepLabel
-                        ? `${level.stepsLeft} step${level.stepsLeft === 1 ? "" : "s"} left: ${level.nextStepLabel}`
-                        : "Every profile step is done."}
-                    </span>
-                  </div>
-
-                  <div className="dash-profile__actions">
-                    <button
-                      type="button"
-                      className="dash-btn dash-btn--primary"
-                      aria-expanded={editing}
-                      onClick={() => (editing ? cancelEdit() : startEdit())}
-                    >
-                      {editing ? "Close editor" : "Edit profile"} <Icon name="chevron-down" className={`h-4 w-4 ${editing ? "rotate-180" : ""}`} />
+              <section className="account-strip" aria-labelledby="dash-profile-name">
+                <button className="account-photo" type="button" onClick={pickPhoto} disabled={avatarSaving}
+                  aria-label={avatarSaving ? "Uploading profile photo" : "Change profile photo"}>
+                  <span aria-hidden="true">{initialsOf(displayName)}</span>
+                  {avatarSrc && failedPhoto!==avatarSrc && <img src={avatarSrc} onError={()=>setFailedPhoto(avatarSrc)}
+                    alt="" width={60} height={60} loading="eager" fetchPriority="high" />}
+                  <i><Icon name={avatarSaving?"loader":"pen"}/></i>
+                </button>
+                <div className="account-info">
+                  <div className="account-title">
+                    <h2 id="dash-profile-name">{displayName}</h2>
+                    <button className="account-switch" type="button" role="switch" aria-checked={profile.isPublic}
+                      aria-label="Public profile" aria-describedby="visibility-help" disabled={visibilitySaving} onClick={toggleVisibility}>
+                      <span aria-hidden="true"/>{visibilitySaving ? "Saving…" : profile.isPublic ? "Public" : "Private"}
                     </button>
-                    <button
-                      type="button"
-                      className="dash-btn dash-btn--ghost"
-                      aria-label={avatarSaving ? "Uploading photo" : "Change photo"}
-                      onClick={pickPhoto}
-                      disabled={avatarSaving}
-                    >
-                      <Icon name="image" className="h-4 w-4" /> {avatarSaving ? "Uploading…" : <span><span className="hidden sm:inline">Change </span>Photo</span>}
-                    </button>
-                    <Link href={`/circle/${profile.userId}`} className="dash-btn dash-btn--secondary">
-                      View profile <Icon name="arrow-up-right" className="inline-block h-3.5 w-3.5" />
-                    </Link>
+                    <span className="sr-only" id="visibility-help">When off, your profile is hidden from search. Active competition teammates can still see it.</span>
                   </div>
-                  {avatarError && !cropSource ? (
-                    <p className="dash-acc__error dash-profile__avatar-error" role="alert">
-                      {avatarError}
-                    </p>
-                  ) : null}
+                  {selectedCollege && <Link className="account-college" href={"/explore/"+selectedCollege.slug}>
+                    <CollegeLogo college={selectedCollege} size={21}/>{selectedCollege.name}
+                  </Link>}
+                  {profile.course && <p>{profile.course}</p>}
                 </div>
-                <VisibilityChoice isPublic={profile.isPublic} busy={visibilitySaving} error={visibilityError} toggle={toggleVisibility}/>
+                <nav className="account-stats" aria-label="My activity">
+                  <Link href="#applied" onClick={()=>document.getElementById("applied")?.focus({preventScroll:true})}><b>{applicationsError || applicationsLoading ? "…" : applications.length}</b>Applied</Link>
+                  <Link href="#entries" onClick={()=>document.getElementById("entries")?.focus({preventScroll:true})}><b>{registrationsError ? "…" : myRegistrations.length}</b>Entries</Link>
+                  <Link href="/circle/connections"><b>{connectionSummary?.connections ?? "…"}</b>Connections</Link>
+                </nav>
+                <div className="account-links">
+                  <button type="button" onClick={startEdit}>Edit profile <Icon name="pen"/></button>
+                  <Link href={"/circle/"+profile.userId}>View profile <Icon name="arrow-up-right"/></Link>
+                </div>
+                <div className="account-level">
+                  <b>Level {level.level} · {level.title}</b>
+                  <div role="progressbar" aria-label="Profile strength" aria-valuemin={0} aria-valuemax={100} aria-valuenow={level.percent}>
+                    <span style={{width:level.percent+"%"}}/>
+                  </div>
+                  <span>{level.percent}%</span>
+                  {level.stepsLeft>0 && level.nextStepLabel && <small>{level.nextStepLabel}</small>}
+                </div>
+                {visibilityError && <p role="alert">{visibilityError}</p>}
+                {avatarError && !cropSource && <p role="alert">{avatarError}</p>}
                 {!profile.phone && <button className="dash-btn dash-btn--secondary" onClick={startEdit}>Add required mobile number</button>}
               </section>
 
+              <div className="dashboard-panels">
+                <div className="account-priorities">
               <BadgesPanel
                 badges={evaluatedBadges}
                 state={badgesState}
@@ -869,80 +807,35 @@ export default function DashboardPage() {
                 onOpenBadgeChange={handleBadgeOpenChange}
               />
 
-              <div className="dashboard-panels">
-                  <div className="dv-card--skills">
-                    <SkillsCard
-                      skills={skills}
-                      experience={experience}
-                      records={records}
-                      loading={skillsLoading}
-                      error={skillsError}
-                      openSection={openSection}
-                      onOpenSection={setOpenSection}
-                      onChanged={() => {
-                        void loadMark(user.id);
-                        void loadData();
-                      }}
-                    />
-                  </div>
-
-                <div className="dashboard-summary">
-                  <section className="dash-card dv-card dv-card--quests" aria-labelledby="dv-quests-title">
+                  <section className="dash-card dv-card dv-card--week" aria-labelledby="dv-week-title">
                     <div className="dash-card__head">
-                      <h2 id="dv-quests-title"><Icon name="target" aria-hidden="true" />Your quests</h2>
-                      <span className="dv-card__count">{quests.active.length + quests.moreCount}</span>
+                      <h2 id="dv-week-title"><Icon name="calendar" aria-hidden="true" />This week</h2>
+                      <span className={`dash-pill ${week.streak > 0 ? "dash-pill--soon" : "dash-pill--neutral"}`}>
+                        {week.streak} day{week.streak === 1 ? "" : "s"} streak
+                      </span>
                     </div>
-                    {quests.active.length === 0 ? (
-                      <p className="dash-acc__empty">Every quest is done. Nice work.</p>
-                    ) : (
-                      <ul className="dv-quests">
-                        {quests.active.map((quest) => {
-                          const art = questIcon(quest);
-                          return (
-                            <li key={quest.id} className="dv-quest">
-                              <span className={`dv-quest__tile is-${art.tone}`} aria-hidden="true">
-                                <PackIcon name={art.icon} size={18} filled />
-                              </span>
-                              <div className="dv-quest__body">
-                                <b>{quest.title}</b>
-                                <em>{quest.reward}</em>
-                                <div
-                                  className="dash-meter"
-                                  role="progressbar"
-                                  aria-label={`${quest.title} progress`}
-                                  aria-valuemin={0}
-                                  aria-valuemax={quest.target}
-                                  aria-valuenow={quest.current}
-                                >
-                                  <span className="dash-meter__fill" style={{ width: `${quest.percent}%` }} />
-                                </div>
-                                <span className="dv-quest__ratio">
-                                  {quest.current} / {quest.target}
-                                </span>
-                              </div>
-                              <button
-                                type="button"
-                                className="dash-btn dash-btn--primary dash-btn--sm dv-quest__cta"
-                                onClick={() => handleQuestAction(quest)}
-                              >
-                                {quest.cta}
-                              </button>
-                            </li>
-                          );
-                        })}
-                      </ul>
-                    )}
-                    {quests.moreCount > 0 ? (
-                      <p className="dv-more">+{quests.moreCount} more quest{quests.moreCount === 1 ? "" : "s"}</p>
-                    ) : null}
-                    {quests.completedCount > 0 ? (
-                      <p className="dv-done-count">
-                        <span aria-hidden="true">✓</span> {quests.completedCount} quest
-                        {quests.completedCount === 1 ? "" : "s"} completed
-                      </p>
-                    ) : null}
+                    <ol className="dv-week" aria-label="Days this week">
+                      {week.days.map((day) => (
+                        <li
+                          key={day.key}
+                          className={`dv-week__day is-${day.state}${day.active ? " is-active" : ""}`}
+                          aria-label={`${day.name}: ${day.active ? "active" : day.state}`}
+                        >
+                          <span className="dv-week__dot" aria-hidden="true">
+                            {day.active ? "✓" : ""}
+                          </span>
+                          <span className="dv-week__label" aria-hidden="true">
+                            {day.label}
+                          </span>
+                        </li>
+                      ))}
+                    </ol>
+                    <p className="dv-week__hint">
+                      {week.hasActivity
+                        ? "Apply, enter, connect or update your profile to keep the streak going."
+                        : "Apply, enter, connect or update your profile to start a streak."}
+                    </p>
                   </section>
-                  <div className="dashboard-social">
                   <section className="dash-card dv-card dv-card--requests" aria-labelledby="dv-requests-title">
                     <div className="dash-card__head">
                       <h2 id="dv-requests-title"><Icon name="users" aria-hidden="true" />Requests &amp; connections</h2>
@@ -1049,39 +942,65 @@ export default function DashboardPage() {
                       </ul>
                     )}
                   </section>
-                  <section className="dash-card dv-card dv-card--week" aria-labelledby="dv-week-title">
+                  <section className="dash-card dv-card dv-card--quests" aria-labelledby="dv-quests-title">
                     <div className="dash-card__head">
-                      <h2 id="dv-week-title"><Icon name="calendar" aria-hidden="true" />This week</h2>
-                      <span className={`dash-pill ${week.streak > 0 ? "dash-pill--soon" : "dash-pill--neutral"}`}>
-                        {week.streak} day{week.streak === 1 ? "" : "s"} streak
-                      </span>
+                      <h2 id="dv-quests-title"><Icon name="target" aria-hidden="true" />Your quests</h2>
+                      <span className="dv-card__count">{quests.active.length + quests.moreCount}</span>
                     </div>
-                    <ol className="dv-week" aria-label="Days this week">
-                      {week.days.map((day) => (
-                        <li
-                          key={day.key}
-                          className={`dv-week__day is-${day.state}${day.active ? " is-active" : ""}`}
-                          aria-label={`${day.name}: ${day.active ? "active" : day.state}`}
-                        >
-                          <span className="dv-week__dot" aria-hidden="true">
-                            {day.active ? "✓" : ""}
-                          </span>
-                          <span className="dv-week__label" aria-hidden="true">
-                            {day.label}
-                          </span>
-                        </li>
-                      ))}
-                    </ol>
-                    <p className="dv-week__hint">
-                      {week.hasActivity
-                        ? "Apply, enter, connect or update your profile to keep the streak going."
-                        : "Apply, enter, connect or update your profile to start a streak."}
-                    </p>
+                    {quests.active.length === 0 ? (
+                      <p className="dash-acc__empty">Every quest is done. Nice work.</p>
+                    ) : (
+                      <ul className="dv-quests">
+                        {quests.active.map((quest) => {
+                          const art = questIcon(quest);
+                          return (
+                            <li key={quest.id} className="dv-quest">
+                              <span className={`dv-quest__tile is-${art.tone}`} aria-hidden="true">
+                                <PackIcon name={art.icon} size={18} filled />
+                              </span>
+                              <div className="dv-quest__body">
+                                <b>{quest.title}</b>
+                                <em>{quest.reward}</em>
+                                <div
+                                  className="dash-meter"
+                                  role="progressbar"
+                                  aria-label={`${quest.title} progress`}
+                                  aria-valuemin={0}
+                                  aria-valuemax={quest.target}
+                                  aria-valuenow={quest.current}
+                                >
+                                  <span className="dash-meter__fill" style={{ width: `${quest.percent}%` }} />
+                                </div>
+                                <span className="dv-quest__ratio">
+                                  {quest.current} / {quest.target}
+                                </span>
+                              </div>
+                              <button
+                                type="button"
+                                className="dash-btn dash-btn--primary dash-btn--sm dv-quest__cta"
+                                onClick={() => handleQuestAction(quest)}
+                              >
+                                {quest.cta}
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                    {quests.moreCount > 0 ? (
+                      <p className="dv-more">+{quests.moreCount} more quest{quests.moreCount === 1 ? "" : "s"}</p>
+                    ) : null}
+                    {quests.completedCount > 0 ? (
+                      <p className="dv-done-count">
+                        <span aria-hidden="true">✓</span> {quests.completedCount} quest
+                        {quests.completedCount === 1 ? "" : "s"} completed
+                      </p>
+                    ) : null}
                   </section>
-                  </div>
                 </div>
+                <h2 className="activity-title">Activity</h2>
                 <div className="dashboard-activity">
-                  <section className="dash-card dv-card dv-card--comps" aria-labelledby="dv-comps-title">
+                  <section id="entries" tabIndex={-1} className="dash-card dv-card dv-card--comps" aria-labelledby="dv-comps-title">
                     <div className="dash-card__head">
                       <div className="dash-ring__heading">
                         <h2 id="dv-comps-title"><Icon name="trophy" aria-hidden="true" />Competitions &amp; rounds</h2>
@@ -1135,7 +1054,7 @@ export default function DashboardPage() {
                       </ul>
                     )}
                   </section>
-                  <section className="dash-card dv-card dv-card--internships" aria-labelledby="dv-internships-title">
+                  <section id="applied" tabIndex={-1} className="dash-card dv-card dv-card--internships" aria-labelledby="dv-internships-title">
                     <div className="dash-card__head">
                       <div className="dash-ring__heading">
                         <h2 id="dv-internships-title"><Icon name="briefcase" aria-hidden="true" />Internships applied</h2>
@@ -1292,6 +1211,22 @@ export default function DashboardPage() {
                     )}
                   </section>
                 </div>
+                  <div className="dv-card--skills">
+                    <SkillsCard
+                      skills={skills}
+                      experience={experience}
+                      records={records}
+                      loading={skillsLoading}
+                      error={skillsError}
+                      openSection={openSection}
+                      onOpenSection={setOpenSection}
+                      onChanged={() => {
+                        void loadMark(user.id);
+                        void loadData();
+                      }}
+                    />
+                  </div>
+
               </div>
             </>
           )}

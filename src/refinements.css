@@ -1,0 +1,223 @@
+/* Shared browse header. Keep the title, tabs and search in one navy band. */
+#root .browse-header {--mast:#071a33;--canvas:#102c4f;background:var(--canvas)}
+#root .browse-header :is(.phone-topbar,.glass-nav,.section-tabs-bar,.section-tabs) {
+  background:var(--mast);color:white;border-color:#324b69;box-shadow:none;
+}
+#root .browse-header .glass-nav .nav-control,#root .browse-header .phone-topbar .nav-control {color:white}
+#root .browse-header .section-tab {color:#dbe8fc}
+#root .browse-header .section-tab.is-active {color:white;background:#135bdb}
+#root .browse-header .section-tab-indicator {background:#135bdb}
+#root .browse-header .section-tabs-heading {color:white}
+#root .browse-header .section-tabs-heading__accent {color:#ff7a30}
+#root .browse-header .section-tabs-strip {border-color:#69829f}
+#root .browse-header :is(.section-search,.jv-search,.events-hub .rail-input,.jv-circle-toolbar input) {
+  background:#fff;color:#071a33;border-color:#c7d5ea;box-shadow:none;
+}
+#root .browse-header .section-search input {color:#071a33;background:transparent}
+#root .browse-header :is(.section-search input,.jv-search__input,.events-hub .rail-input,.jv-circle-toolbar input)::placeholder {color:#455d79;opacity:1}
+#root .browse-header :is(.section-search__icon,.section-search__clear,.jv-search__icon,.jv-search__clear) {color:#315577}
+#root .browse-header .section-search:focus-within {outline:3px solid #71aeff;outline-offset:1px}
+#root .browse-header :is(.section-navy,.jv-page,.events-hub) {background:transparent}
+#root .browse-header .section-tabs-bar {border-bottom:1px solid #365170}
+@media(min-width:768px) {
+  #root .browse-header .section-tabs-bar {border-bottom:0}
+  #root .browse-header :is(.jv-page,.events-hub,.circle-panel) {isolation:isolate}
+  #root .browse-header :is(.jv-toolbar,.circle-panel) {
+    position:relative;padding-bottom:12px;border-bottom:1px solid #365170;
+  }
+  #root .browse-header :is(.section-tabs-bar,.jv-toolbar,.circle-panel)::before {
+    content:"";position:absolute;inset:-160px 0 0;pointer-events:none;z-index:-1;
+    background:var(--mast);box-shadow:0 0 0 100vmax var(--mast);clip-path:inset(0 -100vmax);
+  }
+  #root .browse-header .section-tabs-bar {isolation:isolate}
+  #root .browse-header:not(.circle-root) .section-tabs-bar {position:relative;z-index:4}
+  #root .browse-header .events-hub .chip-row {margin-top:12px}
+  #root .browse-header .jv-search__input {background:transparent}
+  #root .browse-header .jv-search {box-shadow:none;overflow:hidden}
+}
+@media(max-width:767px) {
+  #root .browse-header .section-tabs-heading {font-size:clamp(16px,4.45vw,20px)}
+  #root .browse-header .section-search {border-radius:11px}
+}
+
+/* Trending controls and reward typography */
+#root .home-overview__lower {display:block}
+#root .trend-toggle {
+  display:inline-flex;align-items:center;gap:8px;min-height:38px;
+  border-radius:10px;padding:6px 11px;color:white;background:#16385c;font-size:18px;font-weight:700;
+}
+.trend-toggle svg {width:16px;height:16px;color:#c4dcff}
+.trend-toggle[aria-expanded=true] svg {transform:rotate(180deg)}
+#root .trend-toggle:hover {background:#214773}
+.trend-controls .link-pill svg {height:18px;width:18px}
+#root .trend-card__link:active {opacity:.88}
+#root :is(.trend-value.is-cash,.listing-benefit.is-prize) {
+  display:inline-flex;align-items:center;gap:5px;padding:6px 10px;background:#d6f7e6;
+  border:1px solid #82d2a9;color:#005637;border-radius:28px;box-shadow:none;
+  line-height:1.25;max-width:100%;overflow-wrap:anywhere;
+}
+#root .listing-benefit.is-prize>span {display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}
+#root .listing-benefit.is-prize small {text-transform:none;font-size:14px;letter-spacing:0;font-weight:600}
+#root .listing-benefit.is-prize strong {font-size:17px;font-weight:700}
+#root .trend-value.is-cash {padding:4px 7px;font-size:13px}
+#root .trend-value.is-cash svg {height:16px;width:16px}
+#root .trend-card__bottom span {font-size:12px;color:#9b3600}
+#root .jv-card .jv-pill:is(.jv-pill--urgent,.jv-pill--soon),#root .opp-summary .opp-time:is([data-tone=urgent],[data-tone=soon]) {
+  background:#ffe5d7;color:#902901;font-size:13px;min-height:28px;font-weight:700;padding:5px 9px;border-radius:9px
+}
+#root .opp-summary .opp-time[data-tone=urgent],#root .jv-card .jv-pill--urgent {background:#a72814;color:white}
+#root .opp-summary .opp-time {font-size:13px;background:#e9f2ff;color:#142f55;letter-spacing:0;padding:5px 9px}
+#root .opp-summary .opp-time[data-tone=closed] {background:#dde4ec;color:#334960}
+#root .opp-summary h1 {margin:2px 0 9px}
+#root .opp-org {gap:8px;margin-bottom:12px}
+#root .opp-org .org-mark {height:35px;width:35px;flex:none}
+#root .opp-org .org-mark img {object-fit:contain;height:100%;width:100%;padding:2px}
+#root .opp-summary {padding-block:3px;min-width:0}
+#root .opp-main-action {padding-bottom:4px}
+.opp-facts .opp-eligibility {display:inline-flex;gap:6px;flex-wrap:nowrap;justify-content:center;align-items:center;
+  color:#1047a5;background:#e9f2ff;font-weight:600;font-size:14px;border-radius:10px;min-height:40px;padding:7px 10px;align-self:center}
+.opp-facts .opp-eligibility svg {color:inherit}
+.opp-facts .opp-eligibility:hover {background:#d6e6ff}
+#eligibility:focus {outline:2px solid #1769ff;outline-offset:2px}
+@media(min-width:1000px){.opp-facts .opp-eligibility {flex-basis:100%;margin:5px 0}}
+@media(max-width:680px) {
+  #root .opp-page .listing-benefit.is-prize {padding:5px 8px}
+  #root .opp-page .listing-benefit.is-prize strong {font-size:15px}
+  #root .opp-page .listing-benefit.is-prize small {font-size:13px}
+  #root .opp-org {margin-bottom:8px;font-size:14px}
+  #root .opp-org .org-mark {height:27px;width:27px}
+  #root .opp-summary .opp-time[data-tone] {font-size:12px;padding:5px 7px}
+  .opp-facts .opp-eligibility {flex:1 1 120px}
+}
+
+/* The account is a short, editable identity strip. The work below gets its own rows. */
+.account-strip {
+  display:grid;grid-template-columns:60px minmax(0,1fr) auto auto;align-items:center;
+  gap:10px 18px;background:white;color:#071a33;border-radius:16px;padding:15px 18px;overflow-wrap:anywhere;
+}
+.account-photo {position:relative;width:60px;height:60px;border-radius:50%;background:#e2edff;color:#154aab;font-size:21px;font-weight:700}
+.account-photo img {position:absolute;inset:0;object-fit:cover;border-radius:50%;height:100%;width:100%}
+.account-photo i {display:grid;place-items:center;position:absolute;bottom:-3px;right:-4px;background:#155acf;color:white;border:2px solid white;width:25px;height:25px;border-radius:50%}
+.account-photo svg,.account-links svg,.network-head svg {width:15px;height:15px}
+.account-info {min-width:0}
+.account-title,.account-switch,.account-college,.account-links,.account-links>*,.network-head,.network-head a {display:flex;align-items:center;gap:7px}
+.account-title {flex-wrap:wrap;gap:2px 10px}
+#root #dash-profile-name {font-size:20px;line-height:1.1;color:#071a33}
+.account-switch {font-size:13px;font-weight:600;min-height:32px;color:#3a536f}
+.account-switch span {width:32px;height:19px;border-radius:20px;background:#60748e;padding:3px}
+.account-switch span:after {content:"";display:block;width:13px;height:13px;border-radius:50%;background:white}
+.account-switch[aria-checked=true] span {background:#145ace}
+.account-switch[aria-checked=true] span:after {transform:translateX(13px)}
+.account-switch[aria-checked=true] {color:#104eb8}
+.account-college {font-weight:600;color:#314965;font-size:14px;line-height:1.3;min-height:26px}
+.account-college:hover {text-decoration:underline}
+.account-info .account-college .jv-college-logo {margin:0}
+.account-info p {font-size:14px;color:#47617d;line-height:1.35}
+.account-stats {display:flex;align-items:center;justify-content:space-around}
+.account-stats a {white-space:nowrap;flex:1 0 auto;display:grid;min-width:74px;justify-items:center;font-size:13px;font-weight:500;color:#334d70;line-height:1.35;padding:4px 10px}
+.account-stats a+a {border-left:1px solid #dae3f0}
+.account-stats a:hover,.account-links>*:hover {background:#e7f0ff;color:#094cb8}
+.account-stats b {font-size:19px;font-weight:700;color:#104eb8}
+.account-links {justify-content:flex-end}
+.account-links>* {border:1px solid #c7d6e9;border-radius:10px;font-size:14px;min-height:38px;padding:7px 11px;font-weight:600;color:#184679;justify-content:center}
+.account-links button {background:#e9f2ff;color:#124eae;border-color:transparent}
+.account-level {grid-column:1/-1;display:flex;align-items:center;gap:9px;font-size:13px;color:#465e79}
+.account-level b {font-weight:600;color:#243f64}
+.account-level div {width:clamp(68px,16vw,195px);height:5px;border-radius:5px;background:#e4ecf8;overflow:hidden}
+.account-level div span {height:100%;background:#1769ff;display:block}
+.account-level>span,.inbox-meta time,.dv-card__count {font:500 12px/1.3 "Fira Mono",monospace}
+.account-level small {font-size:13px}
+.account-strip [role=alert] {grid-column:1/-1;color:#96280e}
+.account-priorities {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--dash-gap,12px);align-items:stretch}
+#root .account-priorities .dash-card {min-width:0;margin:0}
+#root .dashboard-panels .dash-card__head h2 {font-size:17px;line-height:1.25}
+#root .dashboard-panels .dash-card__head h2 svg {border-radius:0;background:none;padding:0;width:20px;height:20px}
+#root .account-priorities .dash-badges__strip {display:flex;align-items:flex-start;justify-content:flex-start;overflow:visible;gap:14px;padding:3px 0;margin:0}
+#root .account-priorities .dash-ring-badge {width:min(36%,124px);min-width:0;flex:none;padding:0;gap:5px}
+#root .account-priorities .dash-ring-badge__ring {width:54px;height:54px}
+#root .account-priorities .dash-ring-badge__name {font-size:13px;line-height:1.25}
+.badge-overflow {display:grid;place-items:center;min-width:42px;height:42px;border-radius:50%;background:#edf3fb;color:#194d9f;font-size:15px;font-weight:600}
+.account-priorities:has(.dash-badges__all-list) .dash-badges {grid-column:1/-1}
+#root .activity-title {color:#fff;font-size:21px;margin:3px 0 0}
+.dashboard-activity>section {scroll-margin-top:85px}
+.network-head {justify-content:space-between;max-width:672px;margin:18px auto 0;padding:0 16px;gap:14px;color:#071a33}
+.network-head h1 {font-size:clamp(20px,3vw,26px)}
+.network-head p {color:#445b76;font-size:14px}
+.network-head a {min-height:40px;padding:8px 14px;background:#1157cc;color:white;border-radius:12px;font-weight:600}
+@media(max-width:990px) {
+  .account-strip {grid-template-columns:54px minmax(0,1fr) auto;gap:8px 13px}
+  .account-photo {width:54px;height:54px}
+  .account-stats {grid-row:2;grid-column:1/3}
+  .account-links {grid-column:3;grid-row:1/3;flex-direction:column;align-items:stretch}
+}
+@media(max-width:740px) {
+  .account-priorities {grid-template-columns:minmax(0,1fr)}
+  #root .account-priorities>section {order:initial}
+  .account-stats a {flex:1}
+  #root .account-priorities .dash-ring-badge {width:min(36%,118px)}
+  #root .account-priorities .dash-ring-badge__name {white-space:normal}
+  #root .account-priorities .dash-badges__strip {gap:6px}
+  .account-strip {grid-template-columns:48px minmax(0,1fr);gap:8px 12px;padding:11px 13px}
+  .account-photo {width:48px;height:48px;font-size:17px}
+  .account-photo i {width:23px;height:23px}
+  .account-title {justify-content:space-between}
+  #root #dash-profile-name {font-size:17px}
+  .account-info p {font-size:13px}
+  .account-links,.account-stats {grid-column:1/-1;grid-row:auto}
+  .account-links {flex-direction:row}
+  .account-links>* {flex:1;min-height:36px;font-size:13px;padding:6px}
+  .account-stats a {font-size:13px;min-width:0;padding:2px 4px;min-height:42px}
+  .account-stats b {font-size:17px}
+  .account-level {flex-wrap:wrap;gap:4px 8px}
+  .account-level div {flex:1}
+  .account-level small {flex:1 0 100%}
+  #root .dashboard-panels .dash-card__head h2 {font-size:16px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .account-switch span:after,.trend-toggle svg {transition:transform .19s ease-out}
+}
+
+
+#root .account-priorities .dash-badges__all {font-size:14px;min-height:34px;padding:4px 8px;gap:3px}
+.account-priorities .dash-badges__all svg {width:15px;height:15px}
+#root .dashboard-panels .dv-quest__body em {color:#425875;font-style:normal;font-weight:400;font-size:13px}
+#root .dashboard-panels .dv-quest__body b {font-size:14px}
+#root .dashboard-panels .dash-btn--primary {box-shadow:none;background:#e6efff;color:#1049ad}
+#root .dashboard-panels .dash-btn--primary:hover {background:#d5e4ff}
+#root .dashboard-panels .dv-week__hint {font-size:13px;font-weight:400}
+#root .dashboard-activity>section:target {outline:3px solid #739fff;outline-offset:2px}
+#root .account-strip {font-family:"Fira Sans",system-ui,sans-serif}
+#root .account-strip .account-stats a {line-height:1.3}
+#root .account-priorities .dash-badges:has(.dash-badges__all-list) {grid-column:1/-1}
+#root .account-priorities:has(.dash-badges__all-list) .dv-card--quests {grid-column:1/-1}
+#root .dashboard-panels .dv-card--week .dash-pill {white-space:nowrap}
+#root .dashboard-panels .dv-card--week .dash-pill::before {display:none}
+#root .account-priorities .badge-overflow {margin-top:6px}
+#root .dash-v2 .dash__inner {gap:10px}
+#root .dash-v2 .dash__inner>.flex:first-child {min-height:38px}
+#root .dash-v2 .dash__inner>.flex:first-child a {min-height:36px;padding:7px 12px}
+#root .dash-v2 .dv-card--requests .dv-empty-row {min-height:64px}
+#root .opp-facts .opp-eligibility:last-child:nth-child(odd) {grid-column:1/-1}
+#root .org-mark:has(img[src$="/organization-logos/mars.png"]) {background:#90152b!important}
+#root .org-mark img[src$="/organization-logos/mars.png"] {padding:3px}
+@media(min-width:370px) and (max-width:740px) {
+  .account-priorities:not(:has(.dash-badges__all-list)) {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .account-priorities :is(.dv-card--requests,.dv-card--quests) {grid-column:1/-1}
+  #root .account-priorities :is(.dash-badges,.dv-card--week) {padding:10px}
+  #root .account-priorities .dv-card--week .dash-card__head {align-items:flex-start;flex-direction:column;gap:7px;margin-bottom:13px}
+  #root .account-priorities .dv-card--week h2 svg {display:none}
+  #root .account-priorities .dv-card--week .dv-week {gap:1px;margin-top:0}
+  #root .account-priorities .dv-week__dot {width:16px;height:16px;border-width:1px;font-size:12px}
+  #root .account-priorities .dv-week__day {padding:0;gap:4px}
+  #root .account-priorities .dv-week__hint {display:none}
+  #root .account-priorities .dash-card__head h2 {font-size:15px}
+  #root .account-priorities .dash-badges__count {display:none}
+  #root .account-priorities .dash-badges__all {padding:3px 4px;min-height:30px}
+  #root .account-priorities .dash-badges__strip {gap:4px;justify-content:space-between}
+  #root .account-priorities .dash-ring-badge {flex:1;width:0}
+  #root .account-priorities .dash-ring-badge__ring {height:38px;width:38px;padding:2px}
+  #root .account-priorities .dash-ring-badge__disc>svg:not(.dash-ring-badge__lock) {width:22px;height:22px}
+  #root .account-priorities .dash-ring-badge__lock {width:12px;height:12px;bottom:-2px;right:-3px}
+  #root .account-priorities .dash-ring-badge__name {font-size:12px;line-height:1.15}
+  #root .account-priorities .badge-overflow {height:26px;min-width:26px;font-size:12px}
+}

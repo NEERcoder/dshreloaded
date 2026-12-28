@@ -1,101 +1,42 @@
+.inbox-shade {position:fixed;inset:0;background:#071a332e}
 .inbox {
-  --inbox-pad: clamp(14px, 3vw, 24px);
-  width: min(700px,calc(100% - 24px));
-  margin: clamp(14px,3vw,32px) auto;
-  border-radius: 18px;
-  background: white;
-  border: 1px solid #d7e2ee;
-  color:#0d2544;
-  overflow:clip;
-  padding-bottom:8px;
+  position:absolute;top:var(--top);width:min(405px,100vw - 16px);display:flex;flex-direction:column;
+  max-height:min(620px,100dvh - var(--top) - 16px - env(safe-area-inset-bottom));
+  background:white;color:#071a33;border-radius:16px;box-shadow:0 12px 42px #071a3338;
+  transform-origin:var(--tip) 0;overflow-wrap:anywhere;isolation:isolate;
 }
-.inbox .inbox-top,.inbox-actions,.inbox-actions label,.inbox-filters,.inbox-meta,
-.inbox article,.inbox button,.inbox-destination { display:flex; align-items:center; gap:10px; }
-.inbox-top,.inbox-actions {justify-content:space-between; padding:16px var(--inbox-pad) 0}
-.inbox h1 { font-size:clamp(24px,4vw,30px); line-height:1.2; }
-.inbox button,.inbox-destination {
-  color:#0c4cb8; min-height:40px; font-size:14px; font-weight:670; gap:6px;
-}
-.inbox button:disabled {color:#586c83; cursor:default}
-.inbox .jv-sound { background:transparent; border:0; padding:0; color:#254567; font-size:13px; }
-.inbox .jv-sound i {display:none}
-.inbox button svg,.inbox-destination svg,.inbox-actions svg,.inbox-empty a svg {width:17px; height:17px;flex:none}
-.inbox-actions {padding-top:8px;}
-.inbox-actions label {
-  flex:1; min-width:0; max-width:400px; color:#465d79; background:#f2f6fb;
-  padding:0 12px; border-radius:12px; min-height:42px; gap:8px;
-}
-.inbox-actions input {width:100%;min-width:0; background:none; color:#102c4f}
-.inbox .inbox-mark {font-size:13px;flex:none}
-.inbox-filters {
-  overflow:auto; scrollbar-width:none; margin-top:8px; padding:0 var(--inbox-pad);
-  border-bottom:1px solid #dce5ef; gap:18px;
-}
-.inbox-filters button {
-  flex:none; font-size:13px; min-height:44px; color:#445a74; border-bottom:2px solid transparent;
-}
-.inbox-filters button[aria-pressed=true] { color:#104fc3; border-color:currentColor; }
-.inbox-filters b { font-size:12px; color:#133968; border-radius:12px; background:#e4efff; padding:1px 6px; }
-.inbox-feed h2 {padding:14px var(--inbox-pad) 8px; color:#344e70; font-size:16px}
-.inbox article {
-  align-items:flex-start; gap:14px; padding:14px var(--inbox-pad) 7px;
-  border-top:1px solid #e5ebf4;
-}
-.inbox article.is-new {background:#eff5ff}
-.inbox-symbol {
-  flex:none; width:40px; height:40px; display:grid; place-items:center; border-radius:50%;
-  color:#134fb1; background:#dbe8ff; font-size:14px; font-weight:700;
-}
-.inbox-photo {flex:none; border-radius:50%}
-.inbox-face {width:44px;height:44px;font-size:15px;}
-.inbox-reply {display:flex;align-items:center;gap:7px;margin:10px 0 6px;flex-wrap:wrap}
-.inbox-reply button {border-radius:11px; padding:0 13px; color:#852c25; background:#fff; border:1px solid #e1cecb}
-.inbox-reply button:first-child {color:white;background:#1057cd;border-color:#1057cd}
-.inbox-reply button:disabled {color:#344c6b;background:#e4ebf4;border-color:transparent}
-.inbox-reply button:active {transform:scale(.98)}
-.inbox-feedback {display:flex;align-items:center;justify-content:space-between;gap:10px;background:#ebf9f3;color:#115c49;padding:2px var(--inbox-pad)}
-.inbox-feedback button {min-width:38px; justify-content:center}
-@media(max-width:365px){.inbox-face{width:36px;height:36px}.inbox-reply button{padding:0 9px}}
-.inbox-symbol svg {width:21px; height:21px}
-.inbox-symbol[data-group="Assessments"],.inbox-symbol[data-group="Internships"] {color:#0b624a;background:#d1f5e9}
-.inbox-symbol[data-group="Competitions"] {color:#8f3c06;background:#ffe7ca}
-.inbox-copy { flex:1; min-width:0; overflow-wrap:anywhere; }
-.inbox-meta { color:#4b617c; font-size:12px; line-height:1.4; flex-wrap:wrap; gap:3px 9px; }
-.inbox-meta span {font-weight:680}
-.inbox-meta b {color:#a33600}
-.inbox-copy h3 {font-size:16px; font-weight:720; line-height:1.3; margin:4px 0 1px}
-.inbox-copy p {color:#354e6a; line-height:1.4;}
-.inbox-copy p a {font-weight:620}
-.inbox-destination {width:fit-content; min-height:36px; font-size:13px;}
-.inbox button.inbox-check {width:42px; height:42px; flex:none; justify-content:center; border-radius:50%;}
-.inbox-check svg {width:21px;height:21px}
-.inbox-check:hover {background:#d4e4ff}
-.inbox a:hover,.inbox button.inbox-mark:enabled:hover {text-decoration:underline}
-.inbox-more {margin:8px auto}
-.inbox-empty {
-  display:flex; flex-direction:column; align-items:center; gap:12px; text-align:center;
-  padding:32px var(--inbox-pad) 28px;
-}
-.inbox-empty p {max-width:38ch; color:#435b78;}
-.inbox-empty h2 {font-size:22px; line-height:1.1;}
-.inbox-empty .btn-primary {margin-top:4px; min-width:128px; justify-content:center;}
-.inbox-art {width:84px;height:68px}
-.inbox [role=alert] {padding:12px var(--inbox-pad);color:#972617}
-.inbox .ax.ax-inline {width:auto; margin:0 var(--inbox-pad);}
-.inbox .ax-inline .ax-card {border:0; border-radius:0; box-shadow:none; padding:0; background:transparent}
-.inbox .ax-inline .ax-card a {display:block; padding:12px 0; border-top:1px solid #dce5ef; color:#104ba7;}
-@media(max-width:520px) {
-  .inbox {margin-top:12px;}
-  .inbox article {gap:9px;padding-right:5px;}
-  .inbox-symbol {width:34px; height:34px;}
-  .inbox-symbol svg {width:18px;height:18px}
-  .inbox-top {padding-top:9px;}
-  .inbox-actions {padding-top:6px}
-  .inbox-filters {gap:14px}
-  .inbox-actions label {padding-inline:9px;}
-}
-@media(max-width:365px) {
-  .inbox .inbox-mark svg {display:none}
-  .inbox .inbox-mark {font-size:12px}
-  .inbox-actions {gap:6px}
+.inbox::before {content:"";position:absolute;top:-6px;left:calc(var(--tip) - 7px);height:14px;width:14px;background:white;transform:rotate(45deg);border-radius:2px}
+.inbox>header {padding:7px 9px 7px 18px;border-bottom:1px solid #dce4f0;display:flex;align-items:center;justify-content:space-between}
+.inbox>header h2 {font-size:19px;letter-spacing:-.025em;font-weight:700}
+.inbox :is(button,a) {font-weight:600}
+.inbox svg {width:18px;height:18px;flex:none}
+.inbox-close {width:40px;height:40px;display:grid;place-items:center;border-radius:50%;color:#274667}
+.inbox-close:hover,.inbox-reply button+button:hover {background:#e9eff9}
+.inbox-scroll {min-height:0;overflow-y:auto;overscroll-behavior:contain;border-radius:0 0 16px 16px}
+.inbox-feed h2 {background:#f1f5fb;font-size:13px;font-weight:600;color:#425975;padding:6px 16px}
+.inbox-feed article {display:flex;align-items:flex-start;padding:14px 16px 9px;gap:11px;border-bottom:1px solid #e6ebf2}
+.inbox-feed :is(.inbox-symbol,.inbox-face) {width:38px;height:38px;display:grid;place-items:center;border-radius:50%;background:#e6efff;color:#114dbd}
+.inbox-photo,.inbox-symbol {flex:none}
+.inbox-symbol[data-group=Internships] {background:#daf7ea;color:#006749}
+.inbox-symbol[data-group=Competitions] {background:#ffecdd;color:#a44407}
+.inbox-copy {flex:1;min-width:0}
+.inbox-copy h3 {font-size:16px;font-weight:600;line-height:1.28}
+.inbox-meta {float:right;margin:2px 0 2px 7px;color:#4b627d;font-size:12px;font-variant-numeric:tabular-nums}
+.inbox-copy p {color:#445b76;font-size:15px;line-height:1.36;margin-top:3px}
+.inbox-copy a,.inbox-more {color:#0d51bd}
+.inbox-copy a:hover {text-decoration:underline}
+.inbox-destination,.inbox-reply,.inbox-reply button {display:inline-flex;align-items:center;gap:6px;min-height:36px;font-size:14px}
+.inbox-reply {margin:9px 0 4px}
+.inbox-reply button {padding:7px 12px;border-radius:10px;background:#1157cc;color:white}
+.inbox-reply button+button {background:white;color:#314c6e;border:1px solid #b6c5d7}
+.inbox-reply button:disabled {opacity:.6}
+.inbox-more {padding:11px;width:100%}
+.inbox-empty {padding:28px 24px;text-align:center;color:#435971}
+.inbox-empty .btn-primary {margin-top:14px}
+.inbox [role=alert],.inbox-feedback {padding:9px 16px;background:#fff1ec;color:#912d0f}
+.inbox [role=alert] button {text-decoration:underline}
+.inbox-feedback {background:#e4f7ef;color:#00573c}
+@media(prefers-reduced-motion:no-preference){
+  .inbox {animation:notice-open .19s cubic-bezier(.21,.8,.3,1)}
+  @keyframes notice-open {from {transform:translateY(-7px) scale(.94);opacity:0}}
 }

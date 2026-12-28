@@ -843,7 +843,7 @@ table td {
     border-top-color: var(--javlin-navy);
   }
   .card-editorial .editorial-title {
-    font-family: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
+    font-family: "Fira Sans", "Arial Narrow", system-ui, sans-serif;
     letter-spacing: -0.01em;
   }
 
@@ -2047,7 +2047,7 @@ table td {
     gap: 0.75rem 1rem;
   }
   .feed-count {
-    font-family: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
+    font-family: "Fira Sans", "Arial Narrow", system-ui, sans-serif;
     font-size: 1.25rem;
     line-height: 1.2;
     font-weight: 700;
@@ -2163,7 +2163,7 @@ table td {
     }
   }
   .rail-title {
-    font-family: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
+    font-family: "Fira Sans", "Arial Narrow", system-ui, sans-serif;
     font-size: 15px;
     font-weight: 700;
     color: var(--javlin-navy, #071a33);
@@ -2400,7 +2400,7 @@ table td {
      near the navy scope, because the page owns it and not this card.
      ------------------------------------------------------------ */
   .mark-figure {
-    font-family: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
+    font-family: "Fira Sans", "Arial Narrow", system-ui, sans-serif;
     font-size: 1.75rem;
     line-height: 1;
     font-weight: 700;
@@ -3126,7 +3126,7 @@ table td {
   border-radius: 1rem;
 }
 .listing-cert .card-title {
-  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-family: "Fira Sans", system-ui, sans-serif;
   font-weight: 700;
 }
 
@@ -4169,7 +4169,7 @@ table td {
 
 .section-tabs-heading {
   color: #ffffff;
-  font-family: ui-sans-serif, system-ui, sans-serif;
+  font-family: "Fira Sans", system-ui, sans-serif;
   font-size: 44px;
   font-weight: 800;
   letter-spacing: -0.03em;

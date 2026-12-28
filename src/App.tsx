@@ -35,7 +35,6 @@ const CrewPage = lazy(() => import("./pages/CrewPage"));
 const CirclePage = lazy(() => import("./pages/CirclePage"));
 const ConnectionsPage = lazy(() => import("./pages/ConnectionsPage"));
 const StudentProfilePage = lazy(() => import("./pages/StudentProfilePage"));
-const NotificationsPage = lazy(() => import("./pages/NotificationsPage"));
 const PulsePage = lazy(() => import("./pages/PulsePage"));
 const OpportunitySectionPage = lazy(() => import("./pages/OpportunitySectionPage"));
 const EventsPage = lazy(() => import("./pages/EventsPage"));
@@ -103,7 +102,6 @@ function RouteContent({ path }: { path: string }) {
   else if (path === "/circle/connections") page = <ConnectionsPage />;
   else if (path.startsWith("/circle/")) page = <StudentProfilePage key={path} userId={path.replace("/circle/", "").replace(/\/$/, "")} />;
   else if (path === "/mark") page = <MarkRedirect />;
-  else if (path === "/notifications") page = <NotificationsPage />;
   else if (path === "/pulse") page = <PulsePage />;
   // The Events destination also matches future detail paths; those nested paths
   // deliberately do not show the primary section row.
@@ -174,6 +172,7 @@ function SectionShell({ path }: { path: string }) {
   const hasTabs = isSectionTabPath(path);
   const navySection = isSectionCanvasRoot(path);
   const jvPage = isJavlinPage(path);
+  const browseHeader = hasTabs && !isHome && !(path==="/events" && location.search.includes("event="));
   // Feed sections use a fixed-height shell so the card column is the only thing
   // that scrolls. Circle remains a long page with its footer.
   const feedLocked = isFeedScrollRoot(path) && !jvPage;
@@ -184,7 +183,7 @@ function SectionShell({ path }: { path: string }) {
       className={`${isHome ? "homepage-canvas" : "page-canvas"} relative flex min-h-screen flex-col ${
         navySection ? "shell-sections navy-canvas" : ""
       }${feedLocked ? " shell-locked feed-locked" : ""}${path === "/circle" ? " circle-root" : ""}${
-        jvPage ? " jv-shell" : ""
+        jvPage ? " jv-shell" : ""} ${browseHeader ? "browse-header" : ""
       } ${sidebarOpen ? "rail-open" : "rail-closed"}`}
     >
       <Navbar sidebarOpen={sidebarOpen} onToggleSidebar={() => setSidebarOpen((v) => !v)} />
@@ -219,6 +218,7 @@ function AppRouter() {
   // admin and legal routes keep their standalone layout.
   const inShell = isSectionTabPath(path) || (isDesktop && isSectionPath(path));
 
+  if (path === "/notifications") return <SectionShell path="/" />;
   if (inShell) return <SectionShell path={path} />;
 
   return <PageTransition><RouteContent path={path} /></PageTransition>;
