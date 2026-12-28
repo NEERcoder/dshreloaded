@@ -1,0 +1,48 @@
+.people-list {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 22px;
+  background:#fff; border-radius:16px; padding:0 16px; border:1px solid #dce4ef;
+}
+.person-row,.person-loading {display:flex;align-items:center;gap:10px;min-width:0;background:#fff}
+.people-list .person-row:nth-child(n+3) {border-top:1px solid #dee5ef}
+.person-link {flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:13px 0;min-height:78px}
+.person-link>div {min-width:0;overflow-wrap:anywhere}
+.person-link .person-face {height:52px;width:52px;background:#e1ecff;color:#134caa;font-size:17px}
+.person-link h3 {color:#0a213e;font-size:16px;font-weight:740;line-height:1.22;letter-spacing:-.02em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.person-link h3 span {color:#49617e;font-weight:500}
+.person-link p {font-size:14px;line-height:1.36;margin-top:3px;color:#425673;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.person-link:hover h3 {color:#114dbc;text-decoration:underline}
+.person-connect {flex:none;max-width:39%}
+.person-connect .connect-action,.student-actions .connect-action,.student-actions .student-cta {
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  min-height:38px;padding:8px 14px;border-radius:24px;border:1px solid #104bca;
+  font-size:14px;font-weight:700;line-height:1.2;white-space:nowrap;
+}
+.person-connect .connect-action:not(:disabled) {background:white;color:#104bca;box-shadow:none}
+.person-connect .connect-action:not(:disabled):hover {background:#edf4ff;color:#103995}
+.person-connect .connect-action svg,.student-actions :is(.connect-action,.student-cta) svg {width:16px;height:16px;flex:none}
+.person-row :focus-visible,.student-sheet :focus-visible {outline:3px solid #1561d9;outline-offset:2px}
+.person-loading {padding:14px;border-radius:12px}
+.person-loading span {height:44px;width:44px;border-radius:50%;background:#e4ebf6}
+.person-loading span+span {width:50%;height:18px;border-radius:7px}
+.suggestions:not(.is-compact) .suggestions-row {grid-auto-columns:calc((100% - 12px)/2)}
+.suggestions .person-row {padding:0 21px;border-radius:14px}
+@media(max-width:940px){
+  .people-list {grid-template-columns:minmax(0,1fr);padding:0 13px}
+  .people-list .person-row+.person-row {border-top:1px solid #dee5ef}
+  .suggestions:not(.is-compact) .suggestions-row {grid-auto-columns:100%}
+}
+@media(max-width:540px){
+  .people-list {padding:0 11px}
+  .person-row,.person-link {gap:8px}
+  .person-link {padding:11px 0;min-height:70px}
+  .person-link .person-face {width:46px;height:46px;font-size:16px}
+  .person-connect .connect-action {font-size:13px;min-height:38px;padding:7px 11px;gap:3px}
+  .person-connect .connect-action svg {height:14px;width:14px}
+  .person-link h3 {font-size:15px}
+}
+@media(max-width:370px) {
+  .person-connect .connect-action svg {display:none}
+  .person-connect .connect-action {padding-inline:9px}
+  .person-link .person-face {width:40px;height:40px}
+  .person-connect span:not(.sr-only) {font-size:11px;padding-inline:5px}
+}

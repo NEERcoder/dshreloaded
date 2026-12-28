@@ -19,7 +19,7 @@ import {
   type StudentPreview,
   getStudentExperience,
   getStudentLevel,
-  getStudentLevels,
+  type CollegeRecord,
   getStudentRecords,
   getStudentSkills,
   createStudentExperience,
@@ -36,8 +36,7 @@ import {
   type StudentRecordCategory,
   type StudentSkill,
 } from "../lib/dataAccess";
-import { getActiveBadges, getPublicStudentBadges } from "../lib/badgesAccess";
-import { earnedBadgesForUser, type BadgeRecord } from "../lib/badges";
+import "../components/circle/people.css";
 
 function distinct(values: Array<string | number>): string[] {
   return Array.from(new Set(values.map((v) => String(v).trim()).filter(Boolean))).sort((a, b) =>
@@ -62,9 +61,6 @@ export default function CirclePage() {
   const [previews,setPreviews] = useState<Record<string,StudentPreview>>({});
   const [students, setStudents] = useState<StudentProfileRecord[]>([]);
   const [connectionStates, setConnectionStates] = useState<Record<string, ConnectionRef>>({});
-  const [levels, setLevels] = useState<Record<string, number>>({});
-  const [activeBadges, setActiveBadges] = useState<BadgeRecord[]>([]);
-  const [earnedBadgesByUser, setEarnedBadgesByUser] = useState<Record<string, string[]>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -73,16 +69,10 @@ export default function CirclePage() {
   const [college, setCollege] = useState(collegeFromUrl);
   const [course, setCourse] = useState("");
   const [year, setYear] = useState("");
-  const [graduation, setGraduation] = useState("");
-
-  /** The four dropdowns live inside `CircleDirectorySearch`, which owns only
-      their open/closed state; the values stay here because the college banner
-      and the empty state clear them too. */
-  function setFilterValue(key: "college" | "course" | "year" | "graduation", next: string) {
+  function setFilterValue(key: "college" | "course" | "year", next: string) {
     if (key === "college") setCollege(next);
     else if (key === "course") setCourse(next);
     else if (key === "year") setYear(next);
-    else setGraduation(next);
   }
 
   useEffect(() => {
@@ -114,23 +104,6 @@ export default function CirclePage() {
 
       setLoading(false);
 
-      const levelResult = await getStudentLevels(
-        directory.data.map((student) => student.userId)
-      );
-      if (cancelled) return;
-      setLevels(levelResult.data ?? {});
-
-      const badgeResult = await getActiveBadges();
-      if (cancelled) return;
-      const active = badgeResult.status === "ok" ? badgeResult.badges : [];
-      setActiveBadges(active);
-      if (active.length === 0) {
-        setEarnedBadgesByUser({});
-        return;
-      }
-      const earned = await getPublicStudentBadges(directory.data.map((student) => student.userId));
-      if (cancelled) return;
-      setEarnedBadgesByUser(earned.status === "ok" ? earned.byUser : {});
     }
 
     load();
@@ -149,7 +122,7 @@ export default function CirclePage() {
   // a slow profile round trip cannot hold up the list of people, and so a
   // visitor who is not signed in never fires these four queries at all.
   const [myProfile, setMyProfile] = useState<ProfileRecord | null>(null);
-  const [myCollegeName, setMyCollegeName] = useState<string | null>(null);
+  const [myCollege, setMyCollege] = useState<CollegeRecord | null>(null);
   const [myConnections, setMyConnections] = useState(0);
   const [myCompetitions, setMyCompetitions] = useState(0);
   const [myRecords, setMyRecords] = useState<StudentRecord[]>([]);
@@ -159,7 +132,7 @@ export default function CirclePage() {
   useEffect(() => {
     if (!user) {
       setMyProfile(null);
-      setMyCollegeName(null);
+      setMyCollege(null);
       setMyConnections(0);
       setMyCompetitions(0);
       setMyRecords([]);
@@ -187,7 +160,7 @@ export default function CirclePage() {
       setMySkills(skills.data ?? []);
       setMyExperience(experience.data ?? []);
       if (colleges && profile?.collegeId) {
-        setMyCollegeName(colleges.data.find((entry) => entry.id === profile.collegeId)?.name ?? null);
+        setMyCollege(colleges.data.find((entry) => entry.id === profile.collegeId) ?? null);
       }
     })();
     return () => {
@@ -309,18 +282,12 @@ export default function CirclePage() {
     () => distinct(students.map((s) => s.yearOfStudy)).filter((v) => v !== "0"),
     [students]
   );
-  const graduationOptions = useMemo(
-    () => distinct(students.map((s) => s.graduationYear)).filter((v) => v !== "0"),
-    [students]
-  );
-
   const filtered = useMemo(() => {
     const query = search.toLowerCase().trim();
     return students.filter((student) => {
       if (college && student.collegeName !== college) return false;
       if (course && student.course !== course) return false;
       if (year && String(student.yearOfStudy) !== year) return false;
-      if (graduation && String(student.graduationYear) !== graduation) return false;
       if (query) {
         const haystack = [
           student.fullName,
@@ -331,7 +298,6 @@ export default function CirclePage() {
           student.course,
           student.collegeName,
           yearLabel(student.yearOfStudy),
-          String(student.graduationYear),
         ]
           .join(" ")
           .toLowerCase();
@@ -339,7 +305,7 @@ export default function CirclePage() {
       }
       return true;
     });
-  }, [students, previews, search, college, course, year, graduation]);
+  }, [students, previews, search, college, course, year]);
 
   const visible = useMemo(() => {
     if (tab === "suggested") return filtered.filter((student) => student.userId !== user?.id && !connectionStates[student.userId]);
@@ -348,10 +314,10 @@ export default function CirclePage() {
     return filtered;
   }, [filtered, tab, user?.id, connectionStates]);
 
-  const filtersActive = Boolean(search || college || course || year || graduation);
-  // The badge on the Filters button: how many of the four dropdowns are
+  const filtersActive = Boolean(search || college || course || year);
+  // The badge on the Filters button: how many of the three dropdowns are
   // narrowing the list right now, so a filtered directory never looks plain.
-  const selectCount = [college, course, year, graduation].filter(Boolean).length;
+  const selectCount = [college, course, year].filter(Boolean).length;
   const meOnDirectory = user ? students.some((s) => s.userId === user.id) : false;
 
   async function refreshConnections() {
@@ -367,24 +333,13 @@ export default function CirclePage() {
     setCollege("");
     setCourse("");
     setYear("");
-    setGraduation("");
   }
 
-  const cards = visible.map((student) => (
-                    <StudentCard
-                      key={student.userId}
-                      student={student}
-                      preview={previews[student.userId]}
-                      isSelf={student.userId === user?.id}
-                      connection={connectionStates[student.userId]}
-                      onChanged={user ? refreshConnections : undefined}
-                      competitions={levels[student.userId] ?? 0}
-                      badges={earnedBadgesForUser(
-                        activeBadges,
-                        earnedBadgesByUser[student.userId] ?? []
-                      )}
-                    />
-                  ));
+  const cards = visible.map(student => (
+    <StudentCard key={student.userId} student={student}
+      isSelf={student.userId === user?.id} connection={connectionStates[student.userId]}
+      onChanged={user ? refreshConnections : undefined} />
+  ));
 
   return (
     <PageShell
@@ -420,7 +375,7 @@ export default function CirclePage() {
             <div className="circle-band__main">
               <CircleYourProfile
                 profile={myProfile}
-                collegeName={myCollegeName}
+                college={myCollege}
                 connections={myConnections}
                 mark={markSummary}
                 adders={
@@ -447,13 +402,12 @@ export default function CirclePage() {
               search={search}
               onSearch={setSearch}
               hideSearchOnMobile
-              values={{ college, course, year, graduation }}
+              values={{ college, course, year }}
               onValue={setFilterValue}
               optionSets={{
                 college: collegeOptions,
                 course: courseOptions,
                 year: yearOptions,
-                graduation: graduationOptions,
               }}
               selectCount={selectCount}
             />
@@ -484,7 +438,7 @@ export default function CirclePage() {
 
       <section className="container-px circle-results">
         {authLoading || loading ? (
-          <div className="circle-grid">
+          <div className="people-list">
             {Array.from({ length: 8 }).map((_, index) => (
               <StudentCardSkeleton key={index} />
             ))}
@@ -567,7 +521,7 @@ export default function CirclePage() {
               ) : (
                 tab === "suggested" ?
                   <CircleSuggestedProfiles key={visible.map(person => person.userId).join(",")}>{cards}</CircleSuggestedProfiles> :
-                  <div className="circle-grid">{cards}</div>
+                  <div className="people-list">{cards}</div>
 
               )}
             </div>

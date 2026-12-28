@@ -3,13 +3,12 @@ import PageShell from "../components/PageShell";
 import Icon from "../components/Icon";
 import ConnectControl from "../components/circle/ConnectControl";
 import ProfileRecordManager from "../components/profile/ProfileRecordManager";
+import CollegeLogo from "../components/CollegeLogo";
 import "./student.css";
 import { EarnedBadgesSection } from "../components/circle/EarnedBadges";
 import { getActiveBadges, getPublicStudentBadges } from "../lib/badgesAccess";
 import { earnedBadgesForUser, type BadgeRecord } from "../lib/badges";
 import {
-  LevelBadge,
-  PublicProfileMark,
   StudentAvatar,
   StudentRecordList,
   yearLabel,
@@ -20,7 +19,6 @@ import {
   getConnectedPeerNames,
   getConnectionStatus,
   getStudentExperience,
-  getStudentLevel,
   getStudentProfile,
   getStudentRecords,
   getStudentSkills,
@@ -67,7 +65,6 @@ export default function StudentProfilePage({ userId }: StudentProfilePageProps) 
   const [records, setRecords] = useState<StudentRecord[]>([]);
   const [skills, setSkills] = useState<StudentSkill[]>([]);
   const [experience, setExperience] = useState<StudentExperience[]>([]);
-  const [competitions, setCompetitions] = useState(0);
   const [badges, setBadges] = useState<BadgeRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -93,7 +90,7 @@ export default function StudentProfilePage({ userId }: StudentProfilePageProps) 
     setRecords([]);
     setSkills([]);
     setExperience([]);
-    setCompetitions(0);
+    setManage(false);
     setBadges([]);
 
     if (!profileId) {
@@ -129,12 +126,11 @@ export default function StudentProfilePage({ userId }: StudentProfilePageProps) 
       setLoading(false);
       if (!found) return;
 
-      // Records, skills, experience and level fill in once the profile itself is
+      // Records, skills and experience fill in once the profile itself is
       // on screen. RLS gives a visitor only the rows the owner marked public on
       // a public profile — nothing is filtered down here.
-      const [recordsResult, levelResult, skillsResult, experienceResult] = await Promise.all([
+      const [recordsResult, skillsResult, experienceResult] = await Promise.all([
         getStudentRecords(profileId),
-        getStudentLevel(profileId),
         getStudentSkills(profileId),
         getStudentExperience(profileId),
       ]);
@@ -143,7 +139,6 @@ export default function StudentProfilePage({ userId }: StudentProfilePageProps) 
       if (recordsResult.error) setRecordsError(recordsResult.error);
       setSkills((skillsResult.data ?? []).filter((r) => r.isPublic));
       setExperience((experienceResult.data ?? []).filter((r) => r.isPublic));
-      setCompetitions(levelResult.data ?? 0);
 
       const badgeResult = await getActiveBadges();
       if (cancelled) return;
@@ -284,74 +279,58 @@ export default function StudentProfilePage({ userId }: StudentProfilePageProps) 
             </button>
           )}
         </div>
-        <header className="folio-hero">
-          <svg viewBox="0 0 460 200" aria-hidden="true" fill="none" className="folio-lines">
-            <g transform="rotate(-30 230 100)" stroke="#c8e4ff" strokeOpacity=".26">
-              {Array.from({length: 10}, (_, i) => <ellipse key={i} cx="220" cy="106" rx={115 + 15*i} ry={33 + i*8} />)}
-              <circle cx="263" cy="74" r="8" stroke="white" fill="#ff9032" />
-              <circle cx="73" cy="152" r="5" fill="#74ebfb" />
-            </g>
-          </svg>
-          <div className="folio-photo"><StudentAvatar src={student.avatarUrl} name={student.fullName} className="h-full w-full text-2xl" /></div>
-          <div className="folio-title">
-            <div className="flex flex-wrap items-center gap-2">
-              {student.isPublic ? <PublicProfileMark className="!text-blue-100" /> : <small>Private profile</small>}
-              <LevelBadge competitions={competitions} />
+        <article className="student-sheet" aria-labelledby="student-name">
+          <header className="student-heading">
+            <StudentAvatar src={student.avatarUrl} name={student.fullName} className="student-photo" />
+            <div className="student-intro">
+              <h1 id="student-name">{student.fullName}</h1>
+              {student.headline && <p>{student.headline}</p>}
             </div>
-            <h1>{student.fullName}</h1>
-            {student.headline && <p>{student.headline}</p>}
-          </div>
-          <div className="folio-actions">
-            {isSelf ? <Link href="/dashboard" className="folio-cta"><Icon name="pen"/> Edit profile</Link> :
-              user ? <ConnectControl peerUserId={profileId} connection={connection} onChanged={reloadConnection} /> :
-              <Link href={`/login?next=${encodeURIComponent("/circle/"+profileId)}`} className="folio-cta"><Icon name="users"/> Sign in to connect</Link>}
-          </div>
-        </header>
-        {manage && isSelf ? (
-          <div className="folio-manager"><ProfileRecordManager /></div>
-        ) : (
-          <div className="folio-grid">
-            <aside>
-              <section className="folio-box">
-                <h2><Icon name="building"/> Education</h2>
-                <strong>{student.collegeName || "College not listed"}</strong>
-                <p>{[student.course, student.yearOfStudy && yearLabel(student.yearOfStudy), student.graduationYear && `Class of ${student.graduationYear}`].filter(Boolean).join(" · ")}</p>
+            <div className="student-actions">
+              {isSelf ? <Link href="/dashboard" className="student-cta"><Icon name="pen"/> Edit profile</Link> :
+                user ? <ConnectControl key={profileId} peerUserId={profileId} connection={connection}
+                  onChanged={reloadConnection} variant="profile" /> :
+                <Link href={"/login?next="+encodeURIComponent("/circle/"+profileId)} className="student-cta"
+                  aria-label={"Sign in to connect with "+student.fullName}><Icon name="plus"/> Connect</Link>}
+            </div>
+          </header>
+          {manage && isSelf ? <div className="folio-manager"><ProfileRecordManager /></div> : <>
+            <section className="student-section student-education" aria-labelledby="education-label">
+              <h2 id="education-label">Education</h2>
+              <div className="student-study">
+                <div>
+                  {student.collegeSlug ? <Link className="student-campus" href={"/explore/"+student.collegeSlug}>
+                    <CollegeLogo college={{slug:student.collegeSlug,name:student.collegeName}} size={27}/>
+                    <strong>{student.collegeName}</strong>
+                  </Link> : <strong>{student.collegeName}</strong>}
+                  <p>{[student.course,yearLabel(student.yearOfStudy)].filter(Boolean).join(" · ")}</p>
+                </div>
                 {student.instagramHandle && instagramProfileUrl(student.instagramHandle) && (
-                  <a className="folio-social" href={instagramProfileUrl(student.instagramHandle)!} target="_blank" rel="noopener noreferrer">
-                    <Icon name="instagram"/> @{student.instagramHandle}<Icon name="external"/>
+                  <a className="student-insta" href={instagramProfileUrl(student.instagramHandle)!} target="_blank" rel="noopener noreferrer">
+                    <Icon name="instagram"/> @{student.instagramHandle}
                   </a>
                 )}
-              </section>
-              <EarnedBadgesSection badges={badges} />
-            </aside>
-            <div>
-              {skills.length > 0 && (
-                <section className="folio-box">
-                  <h2><Icon name="star"/> Skills <small>{skills.length}</small></h2>
-                  <ul className="folio-skills">{skills.map(skill => <li key={skill.id}>{skill.name}</li>)}</ul>
-                </section>
-              )}
-              {experience.length > 0 && (
-                <section className="folio-box">
-                  <h2><Icon name="briefcase"/> Experience <small>{experience.length}</small></h2>
-                  {experience.map((item) => (
-                    <div key={item.id} className="folio-role">
-                      <strong>{item.role}</strong>
-                      <p>{[item.organization, item.period, item.location].filter(Boolean).join(" · ")}</p>
-                      {item.description && <p>{item.description}</p>}
-                    </div>
-                  ))}
-                </section>
-              )}
-              <section className="folio-box folio-records">
-                <h2><Icon name="trophy"/> Achievements &amp; records <small>{records.length}</small></h2>
-                {recordsError ? <p role="alert">Couldn’t load records. {recordsError}</p> :
-                  records.length ? <StudentRecordList records={records} /> : <p>No public records yet.</p>}
-                <p className="folio-total"><Icon name="flag" />{competitions} {competitions === 1 ? "competition" : "competitions"} joined</p>
-              </section>
-            </div>
-          </div>
-        )}
+              </div>
+            </section>
+            <EarnedBadgesSection key={profileId} badges={badges} />
+            {skills.length > 0 && <section className="student-section">
+              <h2>Skills</h2>
+              <ul className="student-skills">{skills.map(skill=><li key={skill.id}>{skill.name}</li>)}</ul>
+            </section>}
+            {experience.length > 0 && <section className="student-section">
+              <h2>Experience</h2>
+              {experience.map(item=><div className="student-role" key={item.id}>
+                <strong>{item.role}</strong>
+                <p>{[item.organization,item.period,item.location].filter(Boolean).join(" · ")}</p>
+                {item.description && <p>{item.description}</p>}
+              </div>)}
+            </section>}
+            {(recordsError || records.length > 0) && <section className="student-section student-records">
+              <h2>Achievements &amp; records</h2>
+              {recordsError ? <p role="alert">Couldn’t load records. {recordsError}</p> : <StudentRecordList records={records} />}
+            </section>}
+          </>}
+        </article>
       </div>
     </PageShell>
   );

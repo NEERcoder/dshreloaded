@@ -1,6 +1,6 @@
 .jv-college-logo {
   display:inline-grid!important; place-items:center; flex:none; box-sizing:border-box;
-  border-radius:9px; background:#fff; color:#1142a5; font:700 12px/1 system-ui;
+  border-radius:50%!important; background:#fff; color:#1142a5; font:700 12px/1 system-ui;
   padding:3px!important; box-shadow:0 0 0 1px #142e5219; overflow:hidden;
   align-self:center; vertical-align:middle;
 }

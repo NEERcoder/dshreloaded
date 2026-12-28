@@ -24,7 +24,6 @@ export const PROFILE_COMPLETION_FIELDS: { key: string; label: string; isFilled: 
   { key: "headline", label: "Headline", isFilled: profile => Boolean(profile.headline?.trim()) },
   { key: "gender", label: "Gender", isFilled: profile => Boolean(profile.gender?.trim()) },
   { key: "yearOfStudy", label: "Year of study", isFilled: (profile) => profile.yearOfStudy > 0 },
-  { key: "graduationYear", label: "Graduation year", isFilled: (profile) => profile.graduationYear > 0 },
 ];
 
 export const PROFILE_COMPLETION_TOTAL = PROFILE_COMPLETION_FIELDS.length;

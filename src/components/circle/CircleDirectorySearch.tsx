@@ -2,21 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import Icon from "../Icon";
 import { yearLabel } from "./StudentCard";
 
-/**
- * The directory's search and its four refinements, as one control.
- *
- * The dropdowns used to be a row of four selects in a card of their own, which
- * made the least-used part of the page the loudest. They now live behind a
- * small Filters button set into the trailing end of the search field, so
- * narrowing a search and running it are the same gesture. The button carries
- * how many of the four are set, because a filtered list that looks unfiltered
- * is worse than a hidden control.
- *
- * It is presentational on purpose: the filter values belong to the page, which
- * also clears them from the college banner and the empty state. Only the
- * popover's open state lives here, next to the element it is anchored to.
- */
-
 type Option = { value: string; label: string; options: string[]; render?: (value: string) => string };
 
 export default function CircleDirectorySearch({
@@ -30,9 +15,9 @@ export default function CircleDirectorySearch({
 }: {
   search: string;
   onSearch: (next: string) => void;
-  values: { college: string; course: string; year: string; graduation: string };
+  values: { college: string; course: string; year: string };
   onValue: (key: keyof typeof values, next: string) => void;
-  optionSets: { college: string[]; course: string[]; year: string[]; graduation: string[] };
+  optionSets: { college: string[]; course: string[]; year: string[] };
   selectCount: number;
   hideSearchOnMobile?: boolean;
 }) {
@@ -63,12 +48,6 @@ export default function CircleDirectorySearch({
       label: "Year of study",
       options: optionSets.year,
       render: (option) => yearLabel(Number(option)),
-    },
-    {
-      value: "graduation",
-      label: "Graduation year",
-      options: optionSets.graduation,
-      render: () => "Any Graduation Year",
     },
   ];
 
@@ -112,7 +91,7 @@ export default function CircleDirectorySearch({
           aria-label="Filter students"
           className="card absolute left-0 right-0 top-[calc(100%+0.5rem)] z-40 bg-white p-3 shadow-lift sm:left-auto sm:w-[min(24rem,100%)] sm:p-4"
         >
-          <div className="grid gap-2 sm:grid-cols-2">
+          <div className="grid gap-2 sm:grid-cols-3">
             {selects.map((select) => (
               <label key={select.value} className="block">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-ink-500">

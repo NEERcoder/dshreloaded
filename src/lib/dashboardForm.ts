@@ -7,7 +7,6 @@ export type DashboardFormState = {
   collegeId: string;
   course: string;
   yearOfStudy: string;
-  graduationYear: string;
   gender: string;
   /** Student headline, max 60 words. */
   headline: string;
@@ -22,7 +21,6 @@ export const blankDashboardForm: DashboardFormState = {
   collegeId: "",
   course: "",
   yearOfStudy: "",
-  graduationYear: "",
   gender: "",
   headline: "",
   instagramHandle: "",
@@ -36,7 +34,6 @@ export function formFromProfile(profile: ProfileRecord): DashboardFormState {
     collegeId: profile.collegeId,
     course: profile.course,
     yearOfStudy: profile.yearOfStudy ? String(profile.yearOfStudy) : "",
-    graduationYear: profile.graduationYear ? String(profile.graduationYear) : "",
     gender: profile.gender,
     headline: profile.headline ?? "",
     instagramHandle: profile.instagramHandle ?? "",
@@ -49,7 +46,6 @@ export type ProfileFormFieldKey =
   | "collegeId"
   | "course"
   | "yearOfStudy"
-  | "graduationYear"
   | "photo"
   | "gender"
   | "headline"
@@ -68,7 +64,6 @@ const PROFILE_FORM_FIELDS: { key: ProfileFormFieldKey; label: string }[] = [
   { key: "collegeId", label: "College" },
   { key: "course", label: "Course" },
   { key: "yearOfStudy", label: "Year" },
-  { key: "graduationYear", label: "Graduation year" },
   { key: "photo", label: "Photo" },
   { key: "gender", label: "Gender" },
   { key: "headline", label: "Headline" },

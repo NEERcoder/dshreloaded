@@ -502,8 +502,8 @@ test("public badges RPCs enforce profile visibility and admin-only earned counts
   assert.ok(!migration.includes("grant execute on function public.get_badge_earned_counts() to anon"));
   assert.ok(access.includes('rpc("get_public_student_badges"'));
   assert.ok(access.includes('rpc("get_badge_earned_counts"'));
-  assert.ok(circle.includes("getPublicStudentBadges"));
-  assert.ok(circle.includes("EarnedBadgeChips") || circle.includes("badges={earnedBadgesForUser"));
+  assert.ok(!circle.includes("getPublicStudentBadges"));
+  assert.ok(profile.includes("getPublicStudentBadges"));
   assert.ok(profile.includes("EarnedBadgesSection"));
   assert.ok(admin.includes("getBadgeEarnedCounts"));
 });
@@ -822,7 +822,6 @@ test("profile editor progress rises live as details are filled", () => {
     collegeId: "",
     course: "",
     yearOfStudy: "",
-    graduationYear: "",
     gender: "",
     headline: "",
     instagramHandle: "",
@@ -830,7 +829,7 @@ test("profile editor progress rises live as details are filled", () => {
   };
   const start = profileFormProgress(empty, false);
   assert.equal(start.filled, 0);
-  assert.equal(start.total, 10);
+  assert.equal(start.total, 9);
   assert.equal(start.percent, 0);
   assert.deepEqual(start.missing.slice(0, 2), ["Name", "College"]);
 
@@ -841,7 +840,7 @@ test("profile editor progress rises live as details are filled", () => {
     true
   );
   assert.equal(partial.filled, 4);
-  assert.equal(partial.percent, 40);
+  assert.equal(partial.percent, 44);
 
   const full = profileFormProgress(
     {
@@ -849,7 +848,6 @@ test("profile editor progress rises live as details are filled", () => {
       collegeId: "college-1",
       course: "BSc Physics",
       yearOfStudy: "2",
-      graduationYear: "2029",
       gender: "Female",
       headline: "Physics and ML",
       instagramHandle: "ananya",

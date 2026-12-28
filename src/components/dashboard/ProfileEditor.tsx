@@ -15,14 +15,13 @@ type Props = {
   form: DashboardFormState;
   setForm: (next: DashboardFormState) => void;
   colleges: CollegeRecord[];
-  graduationYearOptions: number[];
   photo: string | null;
   photoError: string | null;
   choosePhoto: () => void;
   discardPhoto?: () => void;
   saving: boolean;
   saveError: string | null;
-  onSubmit: () => void;
+  onSubmit: (initialPublic:boolean) => void;
   onCancel: () => void;
 };
 
@@ -34,7 +33,7 @@ const steps = [
   ["Gender", "What’s your gender?", "Your gender stays off your student profile."],
   ["Phone", "What’s your mobile number?", "Enter 10 digits for India. For other countries, include the country code with +."],
   ["Photo", "Add a profile photo", "A photo helps your teammates recognise you. You can skip this step."],
-  ["Review", "One last look", "Check your details and add your graduation year and headline."],
+  ["Review", "One last look", "Check your details and add your headline."],
 ] as const;
 const review = steps.length - 1;
 
@@ -110,8 +109,9 @@ function CourseField({value, change, courses, invalid}: {
   </div>;
 }
 
-export default function ProfileEditor({profile,form,setForm,colleges,graduationYearOptions,photo,
+export default function ProfileEditor({profile,form,setForm,colleges,photo,
   choosePhoto,discardPhoto,photoError,saving,saveError,onSubmit,onCancel}:Props) {
+  const [initialPublic,setInitialPublic] = useState(profile?.isPublic ?? true);
   const [step,setStep] = useState(profile ? review : 0);
   const [revising,setRevising] = useState(false);
   const original = useRef(form);
@@ -130,8 +130,7 @@ export default function ProfileEditor({profile,form,setForm,colleges,graduationY
     [...GENDER_OPTIONS,"Non-binary","Prefer not to say"].includes(form.gender) ? "" : "Select a gender.",
     normalizePhoneNumber(form.phone) ? "" : "Enter a valid mobile number. Indian numbers start with 6, 7, 8 or 9.",
     "",
-    !graduationYearOptions.includes(Number(form.graduationYear)) ? "Select your graduation year." :
-      !form.headline.trim() ? "Write a short headline or use the suggestion." : headlineIssue ||
+    !form.headline.trim() ? "Write a short headline or use the suggestion." : headlineIssue ||
       (instagramIssue ? "Enter your Instagram username without a link." : ""),
   ];
   const details = [form.fullName, college?.name, form.course, year ? yearLabel(year) : "", form.gender, form.phone, photo ? "Photo added" : "Add photo (optional)"];
@@ -159,13 +158,12 @@ export default function ProfileEditor({profile,form,setForm,colleges,graduationY
       if(index!==step) go(index,true);
       setError(issues[index]);
       if(index===review) {
-        const id = !graduationYearOptions.includes(Number(form.graduationYear)) ? "grad" :
-          (!form.headline.trim() || headlineIssue) ? "headline" : "instagram";
+        const id = (!form.headline.trim() || headlineIssue) ? "headline" : "instagram";
         document.getElementById("setup-"+id)?.focus();
       }
       return;
     }
-    if(last) {setShowServerError(true); onSubmit(); return;}
+    if(last) {setShowServerError(true); onSubmit(initialPublic); return;}
     go(revising ? review : step+1);
   }
   const fault = error || (showServerError && saveError);
@@ -221,13 +219,6 @@ export default function ProfileEditor({profile,form,setForm,colleges,graduationY
             {provided(i) ? <Tick/> : null}<Icon name="pen" className="h-4 w-4" />
           </button>)}
         </div>
-        <label htmlFor="setup-grad">Graduation year</label>
-        <Entry valid={graduationYearOptions.includes(Number(form.graduationYear))}>
-          <select required id="setup-grad" aria-invalid={!!error && !graduationYearOptions.includes(Number(form.graduationYear))} aria-describedby={error ? "setup-error" : undefined} value={form.graduationYear} onChange={e=>update("graduationYear",e.target.value)}>
-            <option value="">Choose a year</option>
-            {graduationYearOptions.map(y=><option key={y}>{y}</option>)}
-          </select>
-        </Entry>
         <label htmlFor="setup-headline">Profile headline <small>{countHeadlineWords(form.headline)} / 60 words</small></label>
         <Entry valid={!!form.headline.trim() && !headlineIssue}>
           <textarea id="setup-headline" aria-invalid={!!error && (!form.headline.trim() || !!headlineIssue)} aria-describedby={error ? "setup-error" : undefined} rows={2} placeholder="What are you interested in?" required
@@ -240,7 +231,7 @@ export default function ProfileEditor({profile,form,setForm,colleges,graduationY
           <input id="setup-instagram" aria-invalid={!!error && !!instagramIssue} aria-describedby={error ? "setup-error" : undefined} placeholder="Username" autoCapitalize="none" value={form.instagramHandle}
             onChange={e=>update("instagramHandle",e.target.value)}/>
         </Entry>
-        {!profile && <p className="setup-note">Your profile starts private. You can make it public on the next screen.</p>}
+        {!profile && <VisibilityChoice isPublic={initialPublic} toggle={()=>setInitialPublic(!initialPublic)} />}
       </>}
       {fault && <p className="setup-error" role="alert" id="setup-error">{fault}</p>}
       <div className="setup-actions">
@@ -264,15 +255,21 @@ export function ProfileCreated({isPublic,busy,error,toggle,finish}:{
   return <section className="jv-setup setup-success" aria-labelledby="created-title">
     <Tick/>
     <h1 id="created-title" tabIndex={-1} ref={title}>Congratulations, you have successfully created your profile.</h1>
-    <p className="setup-intro">Who can find you? You can change this later in Settings.</p>
-    <div className="setup-options" role="group" aria-label="Profile visibility">
-      {[false,true].map(p=><button key={String(p)} type="button" disabled={busy} aria-pressed={isPublic===p}
-        onClick={()=>{if(p!==isPublic) toggle();}}>
-        <b>{p ? "Public" : "Private"}</b>{p===isPublic && <Tick/>}
-        <span>{p ? "Anyone can find you in Circle, search and your college." : "Hidden from search. Active competition teammates can view your profile."}</span>
-      </button>)}
-    </div>
-    <p className={error ? "setup-error" : "setup-note"} role="status">{error || (busy ? "Saving…" : (isPublic ? "Public" : "Private")+" profile saved")}</p>
+    <VisibilityChoice isPublic={isPublic} busy={busy} error={error} toggle={toggle} />
     <button type="button" className="setup-primary" onClick={finish} disabled={busy}>Go to dashboard <span aria-hidden="true">→</span></button>
   </section>;
+}
+
+export function VisibilityChoice({isPublic,busy=false,error,toggle}:{
+  isPublic:boolean; busy?:boolean; error?:string|null; toggle:()=>void;
+}) {
+  return <div className="student-visibility" aria-busy={busy}>
+    <div role="status">
+      <strong>{isPublic ? "Public profile" : "Private profile"}</strong>
+      <p>{isPublic ? "Anyone can find you in Circle, college pages and search." :
+        "Hidden from search. Active competition teammates can still see your profile."}</p>
+    </div>
+    <button type="button" disabled={busy} onClick={toggle}>{busy ? "Saving…" : isPublic ? "Make private" : "Make public"}</button>
+    {error && <p role="alert">{error}</p>}
+  </div>;
 }

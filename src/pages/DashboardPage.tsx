@@ -8,7 +8,8 @@ import Icon from "../components/Icon";
 import PackIcon, { type IconName } from "../components/ui/Icon";
 import { useAuth } from "../context/AuthContext";
 import { Link, useLocation } from "../lib/router";
-import ProfileEditor, { ProfileCreated } from "../components/dashboard/ProfileEditor";
+import CollegeLogo from "../components/CollegeLogo";
+import ProfileEditor, { ProfileCreated, VisibilityChoice } from "../components/dashboard/ProfileEditor";
 import AvatarCropDialog from "../components/dashboard/AvatarCropDialog";
 import BadgesPanel, { BadgePopper, type BadgesPanelState } from "../components/dashboard/BadgesPanel";
 import SkillsCard, { type SkillSection } from "../components/dashboard/SkillsCard";
@@ -99,14 +100,8 @@ export default function DashboardPage() {
   const { user, loading: authLoading } = useAuth();
   const { navigate } = useLocation();
 
-  const currentYear = new Date().getFullYear();
-  const graduationYearOptions = useMemo(
-    () => Array.from({ length: 8 }, (_, i) => currentYear + i),
-    [currentYear]
-  );
   const now = useDeadlineNow();
   const avatarInputId = useId();
-  const visibilityId = useId();
 
   const [dataLoading, setDataLoading] = useState(true);
   const [colleges, setColleges] = useState<CollegeRecord[]>([]);
@@ -379,7 +374,7 @@ export default function DashboardPage() {
     };
   }, [savedIds]);
 
-  async function save() {
+  async function save(initialPublic:boolean) {
     if (saving) return;
     setSaveError(null);
     setSaving(true);
@@ -397,7 +392,7 @@ export default function DashboardPage() {
       collegeId: form.collegeId,
       course: form.course.trim(),
       yearOfStudy: Number(form.yearOfStudy),
-      graduationYear: Number(form.graduationYear),
+      initialPublic,
       gender: form.gender,
       headline: form.headline,
       instagramHandle: form.instagramHandle,
@@ -673,11 +668,7 @@ export default function DashboardPage() {
   }
 
   const displayName = profile?.fullName?.trim() || "Student";
-  const metaLine = profile
-    ? [profile.headline, selectedCollege && !profile.headline?.includes(selectedCollege.name) && selectedCollege.name, !profile.headline?.includes(profile.course) && profile.course, yearLabel(profile.yearOfStudy), profile.graduationYear ? `Graduates ${profile.graduationYear}` : ""]
-        .filter(Boolean)
-        .join(" · ")
-    : "";
+  const metaLine = profile ? [profile.course,yearLabel(profile.yearOfStudy)].filter(Boolean).join(" · ") : "";
   const avatarSrc = avatarPreview || profile?.avatarUrl || null;
 
   const selectedConnectionList =
@@ -716,7 +707,7 @@ export default function DashboardPage() {
               toggle={toggleVisibility} finish={()=>setCreated(false)} />
           ) : !profile || editing ? (
             <ProfileEditor profile={profile} form={form} setForm={setForm} colleges={colleges}
-              graduationYearOptions={graduationYearOptions} photo={avatarSrc} photoError={avatarError}
+              photo={avatarSrc} photoError={avatarError}
               choosePhoto={pickPhoto} discardPhoto={pendingPhoto ? ()=>setPendingPhoto(null) : undefined}
               saving={saving} saveError={saveError} onSubmit={save} onCancel={cancelEdit}/>
           ) : (
@@ -789,6 +780,10 @@ export default function DashboardPage() {
                             {profile.isPublic ? "Public profile" : "Private profile"}
                           </span>
                         </div>
+                        {profile.headline && <p className="dash-profile__meta">{profile.headline}</p>}
+                        {selectedCollege && <Link className="profile-college" href={"/explore/"+selectedCollege.slug}>
+                          <CollegeLogo college={selectedCollege} size={23}/>{selectedCollege.name}
+                        </Link>}
                         <p className="dash-profile__meta">{metaLine}</p>
                         <dl className="dash-profile__stats">
                           <div>
@@ -860,14 +855,8 @@ export default function DashboardPage() {
                     </p>
                   ) : null}
                 </div>
-                <div className="setup-visibility" aria-busy={visibilitySaving}>
-                  <input id={visibilityId} type="checkbox" checked={profile.isPublic}
-                    disabled={visibilitySaving} onChange={() => void toggleVisibility()}/>
-                  <label htmlFor={visibilityId}>Public profile</label>
-                  <span role="status">{visibilitySaving ? "Saving visibility…" : profile.isPublic ? "Visible in Circle, search and college pages." : "Only you and active competition teammates can see your profile."}</span>
-                  {visibilityError && <p role="alert">{visibilityError}</p>}
-                  {!profile.phone && <button className="setup-link" onClick={startEdit}>Add required mobile number</button>}
-                </div>
+                <VisibilityChoice isPublic={profile.isPublic} busy={visibilitySaving} error={visibilityError} toggle={toggleVisibility}/>
+                {!profile.phone && <button className="dash-btn dash-btn--secondary" onClick={startEdit}>Add required mobile number</button>}
               </section>
 
               <BadgesPanel

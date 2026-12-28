@@ -4,8 +4,6 @@ import PackIcon from "../ui/Icon";
 import { Link } from "../../lib/router";
 import ConnectControl from "./ConnectControl";
 import { resolveTier } from "../../lib/markTier";
-import type { BadgeRecord } from "../../lib/badges";
-import { EarnedBadgeChips } from "./EarnedBadges";
 import { sanitizeExternalUrl } from "../../lib/urlSafety";
 import {
   STUDENT_RECORD_CATEGORIES,
@@ -109,93 +107,37 @@ export function LevelBadge({ competitions, className = "" }: { competitions: num
   );
 }
 
-/**
- * The owner opted into public view. This says exactly that — it is not a claim
- * that JAVLIN knows who they are or has checked anything about them, so it never
- * says "verified" and never borrows the brand mark.
- */
-export function PublicProfileMark({ className = "" }: { className?: string }) {
-  return (
-    <span className={`inline-flex shrink-0 items-center gap-1 text-[11px] font-bold text-ink-500 ${className}`}>
-      <PackIcon name="profile" size={16} className="shrink-0" />
-      Public profile
-    </span>
-  );
-}
-
 type StudentCardProps = {
   student: StudentProfileRecord;
-  preview?: import("../../lib/dataAccess").StudentPreview;
   isSelf?: boolean;
-  /** The viewer's relationship with this student, when they are signed in. */
   connection?: ConnectionRef;
   onChanged?: () => Promise<void>;
-  /** Distinct competitions joined, from one batched getStudentLevels call. */
-  competitions?: number;
-  /** Earned active badges for this student; empty or omitted renders nothing. */
-  badges?: readonly BadgeRecord[];
 };
 
 export function StudentCardSkeleton() {
-  return (
-    <div className="card p-4 sm:p-5">
-      <div className="flex items-center gap-3">
-        <div className="h-11 w-11 shrink-0 rounded-full bg-surface-soft" />
-        <div className="min-w-0 flex-1 space-y-2">
-          <div className="h-3.5 w-2/3 rounded bg-surface-soft" />
-          <div className="h-3 w-1/2 rounded bg-surface-soft" />
-        </div>
-      </div>
-      <div className="mt-4 h-3 w-3/4 rounded bg-surface-soft" />
-      <div className="mt-2 h-3 w-1/3 rounded bg-surface-soft" />
-    </div>
-  );
+  return <div className="person-loading" aria-hidden="true"><span /><span /></div>;
 }
 
-export default function StudentCard({ student, preview, isSelf, connection, onChanged, competitions = 0, badges = [] }: StudentCardProps) {
-  const href = `/circle/${student.userId}`;
-  const education = [student.course, yearLabel(student.yearOfStudy)].filter(Boolean).join(" · ");
-
-  return (
-    <article className="circle-person folio-card">
-      <Link className="folio-mini" href={href}>
-        <StudentAvatar src={student.avatarUrl} name={student.fullName} className="circle-person__avatar" />
-        <div className="min-w-0">
-          <h3>{student.fullName}{isSelf && <span> · You</span>}</h3>
-          <p>{student.headline?.trim() || education || student.collegeName}</p>
-        </div>
-        <Icon name="arrow-up-right" />
-      </Link>
-      <div className="folio-preview">
-        <div className="folio-school">
-          <Icon name="building"/>
-          <div>
-            <strong>{student.collegeName || "College not listed"}</strong>
-            <p>{[student.headline?.trim() && education, student.graduationYear && "Class of " + student.graduationYear].filter(Boolean).join(" · ")}</p>
-          </div>
-        </div>
-        {!!preview?.skills.length && <ul>{preview.skills.map((skill,i)=><li key={i}>{skill}</li>)}</ul>}
-        {preview?.role && <div><Icon name="briefcase"/><span>{preview.role}</span></div>}
-        {preview?.achievement && <div><Icon name="trophy"/><span>{preview.achievement}</span></div>}
-        <EarnedBadgeChips badges={badges} />
+export default function StudentCard({ student, isSelf, connection, onChanged }: StudentCardProps) {
+  const href = "/circle/"+student.userId;
+  const headline = student.headline?.trim() || student.course || student.collegeName;
+  return <article className="person-row">
+    <Link className="person-link" href={href} aria-label={"View profile of "+student.fullName}>
+      <StudentAvatar src={student.avatarUrl} name={student.fullName} className="person-face" />
+      <div>
+        <h3>{student.fullName}{isSelf && <span> · You</span>}</h3>
+        {headline && <p>{headline}</p>}
       </div>
-      <div className="circle-person__footer">
-        <div className="flex min-w-0 flex-wrap items-center gap-2">
-          <Link href={href}>View profile <Icon name="arrow" className="h-3.5 w-3.5" /></Link>
-          <LevelBadge competitions={competitions} />
-        </div>
-        {!isSelf && (onChanged ? (
-          <ConnectControl peerUserId={student.userId} connection={connection ?? null}
-            onChanged={onChanged} variant="compact" />
-        ) : (
-          <Link className="connect-action" aria-label={`Sign in to connect with ${student.fullName}`}
-            href={`/login?next=${encodeURIComponent(href)}`}>
-            <Icon name="users" className="h-4 w-4" /> Connect
-          </Link>
-        ))}
-      </div>
-    </article>
-  );
+    </Link>
+    {!isSelf && <div className="person-connect">
+      {onChanged ? <ConnectControl peerUserId={student.userId} connection={connection ?? null}
+        onChanged={onChanged} variant="compact" /> :
+        <Link className="connect-action" aria-label={"Sign in to connect with "+student.fullName}
+          href={"/login?next="+encodeURIComponent(href)}>
+          <Icon name="plus"/> Connect
+        </Link>}
+    </div>}
+  </article>;
 }
 
 type StudentRecordListProps = {

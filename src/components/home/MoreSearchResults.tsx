@@ -22,7 +22,7 @@ async function readDirectory() {
     ...clips.data.map(v=>({title:v.title,group:"College videos",icon:"play",detail:v.college || "",
       href:"/college-videos?q="+encodeURIComponent(v.title),keys:[v.category,v.description].join(" ")})),
     ...people.data.filter(p=>p.isPublic).map(p=>({title:p.fullName,group:"Students",icon:"users",
-      href:"/circle/"+p.userId,detail:p.collegeName,keys:[p.course,p.headline,p.instagramHandle,p.graduationYear].join(" ")})),
+      href:"/circle/"+p.userId,detail:p.collegeName,keys:[p.course,p.headline,p.instagramHandle].join(" ")})),
     ...stories.data.map(p=>({title:p.title,group:"Pulse",icon:"pulse",
       href:"/pulse?post="+encodeURIComponent(p.id),detail:p.category.replace(/_/g," "),keys:p.summary+" "+p.content})),
     ...reviews.data.filter(r=>r.collegeSlug && r.status==="approved").map(r=>({

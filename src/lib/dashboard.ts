@@ -133,7 +133,7 @@ export function buildDashboardSteps(input: DashboardStepInput): DashboardStep[] 
       hint:
         missingFields.length > 0
           ? `Add ${missingFields.slice(0, 2).join(", ")}`
-          : "Name, college, course, year and graduation year",
+          : "Name, education, mobile number, gender and headline",
       action: "edit",
     },
     {

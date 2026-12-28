@@ -1,3 +1,4 @@
+import CollegeLogo from "../CollegeLogo";
 import type { ReactNode } from "react";
 import Icon from "../Icon";
 import PackIcon from "../ui/Icon";
@@ -33,20 +34,20 @@ export type MarkSummary = {
 
 export default function CircleYourProfile({
   profile,
-  collegeName,
+  college,
   connections,
   mark,
   adders,
 }: {
   profile: ProfileRecord;
-  collegeName: string | null;
+  college: {name:string;slug:string} | null;
   connections: number;
   mark: MarkSummary;
   /** The Mark column's add rows, built by the page so this card does not have
       to thread six write handlers through itself. */
   adders?: ReactNode;
 }) {
-  const completion = profileCompletion(profile, Boolean(collegeName));
+  const completion = profileCompletion(profile, Boolean(college));
   const tier = resolveTier(mark.competitions);
   const headline = profile.headline?.trim() ?? "";
 
@@ -69,11 +70,9 @@ export default function CircleYourProfile({
             <div className="min-w-0">
               <h2 className="card-title truncate text-lg text-ink-900">{profile.fullName || "Add your name"}</h2>
               <p className="mt-0.5 flex min-w-0 items-center gap-1 truncate text-xs font-semibold text-ink-500">
-                {/* The schoolhouse at the size of the word beside it, so the line
-                    reads as one fact rather than an icon plus a fact. */}
-                <PackIcon name="college" size={16} className="flex-none" aria-hidden="true" />
+                {college && <CollegeLogo college={college} size={22} />}
                 <span className="min-w-0 truncate">
-                  {collegeName ?? "College not listed"}
+                  {college?.name ?? "College not listed"}
                   {profile.course ? ` · ${profile.course}` : ""}
                 </span>
               </p>

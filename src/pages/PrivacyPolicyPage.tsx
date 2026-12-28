@@ -99,7 +99,7 @@ export default function PrivacyPolicyPage() {
                   Authentication). Email verification may be required depending on project settings.
                 </li>
                 <li>
-                  <strong>Profile:</strong> full name, college, course, year of study, graduation year
+                  <strong>Profile:</strong> full name, college, course, year of study
                   and gender, stored in your student profile.
                 </li>
                 <li>
@@ -151,10 +151,10 @@ export default function PrivacyPolicyPage() {
 
             <Section n={5} title="Public profiles and visibility">
               <p>
-                A new profile starts private. You can change this in your dashboard or Settings.
+                New profiles are public by default. You can choose private before creating your profile or change visibility later on your dashboard or in Settings.
               </p>
               <ul className="ml-5 list-disc space-y-2">
-                <li>Public profiles can be found in Circle, college searches and by direct link. Visitors can see your name, college, course, year, graduation year, headline, photo, Instagram handle and any records you mark public.</li>
+                <li>Public profiles can be found in Circle, college searches and by direct link. Visitors can see your name, college, course, year, headline, photo, Instagram handle and any records you mark public.</li>
                 <li>Private profiles are hidden from discovery. Members of the same active competition team can view each other’s basic profiles, including the photo, headline and Instagram handle. Joining requests alone do not give access.</li>
                 <li>Gender and phone numbers are excluded from both views. Profile photos use public image URLs. Someone who already has a direct image link can still open it after a profile is made private.</li>
               </ul>

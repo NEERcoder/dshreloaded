@@ -66,10 +66,6 @@ export default function ProfileSummary({
             <dd>{profile.yearOfStudy ? yearLabel(profile.yearOfStudy) : "Not added"}</dd>
           </div>
           <div>
-            <dt>Graduation year</dt>
-            <dd>{profile.graduationYear || "Not added"}</dd>
-          </div>
-          <div>
             <dt>Gender</dt>
             <dd>{profile.gender || "Not added"}</dd>
           </div>

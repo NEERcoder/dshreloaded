@@ -115,7 +115,7 @@ check("Directory projection is a subset of the granted profile columns", () => {
   const granted = new Set(grant[1].split(",").map((s) => s.trim()).filter(Boolean));
   const cols = /const DIRECTORY_COLUMNS =\s*\n?\s*"([^"]+)"/.exec(data);
   assert.ok(cols, "DIRECTORY_COLUMNS not found");
-  const requested = cols[1].split(",").map((s) => s.trim().replace(/\(.*\)$/, "")).filter(Boolean);
+  const requested = cols[1].replace(/colleges\(name,slug\)/,"colleges").split(",").map((s) => s.trim().replace(/\(.*\)$/, "")).filter(Boolean);
   const missing = requested.filter((c) => c !== "colleges" && !granted.has(c));
   assert.deepEqual(missing, [], `directory asks for columns 029 does not grant: ${missing.join(", ")}`);
   for (const hidden of ["gender", "id", "created_at", "updated_at"])

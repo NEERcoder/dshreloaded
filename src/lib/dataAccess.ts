@@ -100,7 +100,7 @@ export type ProfileInput = {
   collegeId: string;
   course: string;
   yearOfStudy: number;
-  graduationYear: number;
+  initialPublic: boolean;
   gender: string;
   phone: string;
   avatarUrl?: string | null;
@@ -179,9 +179,9 @@ export type StudentProfileRecord = {
   fullName: string;
   collegeId: string;
   collegeName: string;
+  collegeSlug: string;
   course: string;
   yearOfStudy: number;
-  graduationYear: number;
   /** Owner-uploaded image, or null when the student has not chosen one. */
   avatarUrl: string | null;
   /** Whether the owner has let anonymous visitors read this profile. */
@@ -2108,7 +2108,7 @@ export async function saveStudentProfile(input: ProfileInput): Promise<DataResul
   try {
     const {error} = await supabase.rpc("save_student_profile", {
       p_name:input.fullName.trim(), p_college:input.collegeId, p_course:input.course.trim(),
-      p_year:input.yearOfStudy, p_graduation:input.graduationYear, p_gender:input.gender,
+      p_year:input.yearOfStudy, p_public:input.initialPublic, p_gender:input.gender,
       p_phone:phone, p_headline:headline, p_instagram:handle, p_avatar: input.avatarUrl ?? null
     });
     if(error) return failure(null,new Error("We couldn’t save your profile. Check your connection and try again."));
@@ -2130,18 +2130,16 @@ export async function saveStudentProfile(input: ProfileInput): Promise<DataResul
 //     is never queried from the client.
 // Query projections do not enforce privacy; row policies and column grants do.
 const DIRECTORY_COLUMNS =
-  "user_id, full_name, college_id, course, year_of_study, graduation_year, is_public, avatar_url, instagram_handle, headline, colleges(name)";
+  "user_id, full_name, college_id, course, year_of_study, is_public, avatar_url, instagram_handle, headline, colleges(name,slug)";
 
 const mapStudent = (row: Record<string, unknown>): StudentProfileRecord => ({
   userId: String(row.user_id),
   fullName: String(row.full_name ?? ""),
   collegeId: row.college_id ? String(row.college_id) : "",
-  collegeName:
-    (row.colleges as { name?: string } | null)?.name ??
-    (Array.isArray(row.colleges) ? String((row.colleges as Array<{ name?: string }>)[0]?.name ?? "") : ""),
+  collegeName: String((Array.isArray(row.colleges) ? row.colleges[0] : row.colleges as {name?:string})?.name ?? ""),
+  collegeSlug: String((Array.isArray(row.colleges) ? row.colleges[0] : row.colleges as {slug?:string})?.slug ?? ""),
   course: String(row.course ?? ""),
   yearOfStudy: Number(row.year_of_study ?? 0),
-  graduationYear: Number(row.graduation_year ?? 0),
   avatarUrl: row.avatar_url ? String(row.avatar_url) : null,
   isPublic: Boolean(row.is_public),
   headline: row.headline ? String(row.headline) : null,
@@ -2151,7 +2149,7 @@ const mapStudent = (row: Record<string, unknown>): StudentProfileRecord => ({
 export async function getStudentDirectory(limit = 240): Promise<DataResult<StudentProfileRecord[]>> {
   if (!supabase || !isSupabaseConfigured) return remoteSuccess([]);
   try {
-    // Discovery must stay opt-in even when the caller can read additional profiles.
+    // Only public profiles are discoverable, even when the caller can read additional rows.
     const people: StudentProfileRecord[] = [];
     while (people.length < limit) {
       const size = Math.min(1000, limit-people.length);
@@ -2189,7 +2187,9 @@ export async function getStudentProfile(userId: string): Promise<DataResult<Stud
       const peer = await supabase.rpc("get_team_student_profile", {p_user_id:userId});
       if (peer.error) return failure(null,peer.error);
       const row = peer.data?.[0];
-      return remoteSuccess(row ? mapStudent({...row,colleges:{name:row.college_name}}) : null);
+      if (!row) return remoteSuccess(null);
+      const college = row.college_id ? await supabase.from("colleges").select("slug").eq("id",row.college_id).maybeSingle() : null;
+      return remoteSuccess(mapStudent({...row,colleges:{name:row.college_name,slug:college?.data?.slug}}));
     }
     return remoteSuccess(mapStudent(data as Record<string, unknown>));
   } catch (err) {

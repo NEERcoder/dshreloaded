@@ -22,7 +22,7 @@ type ConnectControlProps = {
    * removing a connection stay on the full control, because a corner is not
    * room for four buttons and a destructive one should not be a stray tap.
    */
-  variant?: "full" | "compact";
+  variant?: "full" | "compact" | "profile";
 };
 
 const BTN = "min-h-[44px] px-4 text-sm";
@@ -66,7 +66,7 @@ export default function ConnectControl({
             onClick={() => run("send", () => sendConnectionRequest(peerUserId))}
             disabled={busy !== null}
           >
-            <Icon name="users" className="h-3.5 w-3.5" />
+            <Icon name="plus" className="h-3.5 w-3.5" />
             {busy === "send" ? "Sending…" : "Connect"}
           </button>
         )}
@@ -119,7 +119,7 @@ export default function ConnectControl({
             onClick={() => run("send", () => sendConnectionRequest(peerUserId))}
             disabled={busy !== null}
           >
-            <Icon name="users" className="h-4 w-4" />
+            <Icon name="plus" className="h-4 w-4" />
             {busy === "send" ? "Sending…" : "Connect"}
           </button>
         )}
@@ -195,7 +195,7 @@ export default function ConnectControl({
         )}
       </div>
 
-      <p className="mt-3 text-xs font-semibold text-ink-500" role="status" aria-live="polite">
+      <p className={variant==="profile" && !notice ? "sr-only" : "mt-3 text-xs font-semibold text-ink-500"} role="status" aria-live="polite">
         {notice ? (
           <span className="text-brand-red-ink">{notice}</span>
         ) : state === "incoming_pending" ? (
