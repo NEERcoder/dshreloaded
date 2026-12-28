@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation } from "../lib/router";
 import { useAuth } from "../context/AuthContext";
 import Icon from "./Icon";
+import { getStudentProfile } from "../lib/dataAccess";
+import { sanitizeExternalUrl } from "../lib/urlSafety";
 import { notificationChime } from "../lib/feedback";
 import type { NotificationRecord } from "../lib/notifications";
 import { announceNotificationsChanged, NOTICE_RECEIVED } from "./NotificationBell";
@@ -27,7 +29,7 @@ function safeRoute(raw: unknown): string {
 export default function PushForeground() {
   const { user } = useAuth();
   const { navigate, path } = useLocation();
-  const [toast, setToast] = useState<ForegroundPushPayload | null>(null);
+  const [toast, setToast] = useState<(ForegroundPushPayload & {photo?:string}) | null>(null);
   const seenRef = useRef<Set<string>>(new Set());
   const timerRef = useRef<number | null>(null);
 
@@ -62,8 +64,15 @@ export default function PushForeground() {
     }
     function receive(event: Event) {
       const item = (event as CustomEvent<NotificationRecord>).detail;
-      show({title:item.title, body:item.detail || item.group, route:item.href,
+      const request = item.type === "connection_request";
+      show({title:item.title, body:item.detail || item.group, route:request ? "/notifications" : item.href,
         notificationId:item.id, category:item.group});
+      if (request && item.actorId) void getStudentProfile(item.actorId).then(({data})=>{
+        if (!active || !data?.isPublic) return;
+        setToast(current=>current?.notificationId===item.id
+          ? {...current,body:data.fullName || item.detail,photo:sanitizeExternalUrl(data.avatarUrl),route:"/notifications"}
+          : current);
+      });
     }
     window.addEventListener(NOTICE_RECEIVED, receive);
     if (getPushPermissionStatus() === "granted") void listenForForegroundMessages(payload => {
@@ -95,7 +104,7 @@ export default function PushForeground() {
     >
       <div className="flex items-start gap-3">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-blue-soft text-brand-blue">
-          <Icon name="bell" className="h-5 w-5" />
+          {toast.photo ? <img src={toast.photo} alt="" className="h-9 w-9 object-cover rounded-full" onError={()=>setToast(t=>t ? {...t,photo:undefined} : null)}/> : <Icon name="bell" className="h-5 w-5" />}
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-extrabold text-ink-900">{toast.title}</p>

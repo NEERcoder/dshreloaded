@@ -1,3 +1,5 @@
+import { lazy, Suspense, useEffect } from "react";
+import { usePageMeta } from "../../hooks/usePageMeta";
 import { matchingSections } from "../../lib/discoveryLinks";
 import { Link } from "../../lib/router";
 import Icon from "../Icon";
@@ -6,9 +8,14 @@ import HomePeoplePreview from "./HomePeoplePreview";
 import HomePulsePreview from "./HomePulsePreview";
 import { useSectionSearch } from "../../context/SectionSearchContext";
 
+const MoreSearchResults = lazy(()=>import("./MoreSearchResults"));
 export default function HomeOverview() {
-  const [searchTerm, setSearchTerm] = useSectionSearch("Search opportunities or sections");
+  usePageMeta({});
+  const [searchTerm, setSearchTerm] = useSectionSearch("Search all of JAVLIN");
   const searching = !!searchTerm.trim();
+  useEffect(()=>{
+    if(searching && matchMedia("(max-width:767px)").matches) window.scrollTo({top:0,behavior:"instant"});
+  },[searching]);
   const matches = matchingSections(searchTerm);
   const browse = (
     <section className={"home-overview__section home-overview__browse" + (!matches.length ? " no-sections" : "")} aria-labelledby="browse-by-type">
@@ -16,8 +23,8 @@ export default function HomeOverview() {
         <h2 id="browse-by-type">{!searching ? "Explore opportunities" : matches.length ? "Matching sections" : "Search sections"}</h2>
         <label className="topic-search">
           <Icon name="search" />
-          <input aria-label="Search opportunities or sections" type="search" value={searchTerm}
-            onChange={e => setSearchTerm(e.target.value)} placeholder="Search sections and listings" />
+          <input aria-label="Search all of JAVLIN" type="search" value={searchTerm}
+            onChange={e => setSearchTerm(e.target.value)} placeholder="Search all of JAVLIN" />
         </label>
       </div>
       {matches.length > 0 && <nav className="topic-links" aria-labelledby="browse-by-type">
@@ -37,9 +44,10 @@ export default function HomeOverview() {
         <div className={searching ? "home-finder is-searching" : "home-finder"}>
           <FeaturedOpportunityTicker searchTerm={searchTerm} />
           {browse}
+          {searching && <Suspense fallback={null}><MoreSearchResults query={searchTerm}/></Suspense>}
         </div>
 
-        <div className="home-overview__lower">
+        {!searching && <div className="home-overview__lower">
           <div className="home-overview__people-column">
             <HomePeoplePreview />
             <aside className="home-overview__crew">
@@ -53,7 +61,7 @@ export default function HomeOverview() {
             </aside>
           </div>
           <HomePulsePreview />
-        </div>
+        </div>}
       </div>
     </div>
   );

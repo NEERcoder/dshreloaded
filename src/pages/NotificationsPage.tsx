@@ -3,12 +3,13 @@ import PageShell from "../components/PageShell";
 import Icon from "../components/Icon";
 import SoundSwitch from "../components/SoundSwitch";
 import { announceNotificationsChanged, NOTIFICATIONS_CHANGED, useUnreadNotificationCount } from "../components/NotificationBell";
-import { initialsOf } from "../components/circle/StudentCard";
+import { StudentAvatar } from "../components/circle/StudentCard";
+import { sanitizeExternalUrl } from "../lib/urlSafety";
 import { filterActivity, type ActivityGroup } from "../lib/notifications";
 import { Link } from "../lib/router";
 import { useAuth } from "../context/AuthContext";
 import {
-  getMyNotifications, markAllNotificationsRead, markNotificationRead, type NotificationRecord,
+  acceptConnectionRequest, rejectConnectionRequest, getMyNotifications, markAllNotificationsRead, markNotificationRead, type NotificationRecord,
 } from "../lib/dataAccess";
 import "./notifications.css";
 
@@ -45,6 +46,7 @@ function Inbox() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [actionError, setActionError] = useState("");
+  const [feedback, setFeedback] = useState("");
   const [busy, setBusy] = useState("");
   const [filter, setFilter] = useState("All");
   const [query, setQuery] = useState("");
@@ -84,6 +86,32 @@ function Inbox() {
     announceNotificationsChanged();
   }
 
+  async function respond(item: NotificationRecord, approve: boolean) {
+    if (!item.connectionId || busy || item.request !== "pending") return;
+    setBusy(item.id);
+    setActionError("");
+    setFeedback("");
+    try {
+      const reply = approve ? acceptConnectionRequest : rejectConnectionRequest;
+      const result = await reply(item.connectionId);
+      if (result.error) {
+        setActionError(result.error);
+        return;
+      }
+      // Reject removes the request and its linked notification in the same transaction.
+      setItems(rows => approve
+        ? rows.map(row => row.id === item.id ? {...row, request:"accepted", read:true} : row)
+        : rows.filter(row => row.id !== item.id));
+      setFeedback(approve ? "Connection approved." : "Request rejected.");
+      if (approve && !item.read) await markNotificationRead(item.id);
+    } catch {
+      setActionError("Couldn’t verify the latest status. Check your connections before trying again.");
+    } finally {
+      setBusy("");
+      announceNotificationsChanged();
+    }
+  }
+
   const visible = filterActivity(items.slice(0,limit), filter, query);
   const filtered = filter !== "All" || !!query;
   const hasMore = items.length > limit;
@@ -109,6 +137,9 @@ function Inbox() {
       </button>)}
     </nav>
     {error && <p role="alert">{error} <button onClick={refresh}>Try again</button></p>}
+    {feedback && <div className="inbox-feedback" role="status">{feedback}
+      <button onClick={()=>setFeedback("")} aria-label="Dismiss status"><Icon name="close"/></button>
+    </div>}
     {actionError && <p role="alert">{actionError}</p>}
     {loading && !items.length ? <p className="inbox-empty" role="status">Loading notifications…</p>
     : !visible.length && !error ? (
@@ -125,9 +156,11 @@ function Inbox() {
           return <div key={item.id}>
             {(!i || day !== dayOf(visible[i-1].createdAt)) && <h2>{day}</h2>}
             <article className={item.read ? "" : "is-new"}>
-              <span className="inbox-symbol" data-group={item.group} aria-hidden="true">
-                {item.actor ? initialsOf(item.actor.fullName) : <Icon name={icons[item.group]}/>}
-              </span>
+              {item.actor ? <Link className="inbox-photo" href={"/circle/"+item.actor.userId} aria-label={"View "+item.actor.fullName}>
+                <StudentAvatar name={item.actor.fullName} src={sanitizeExternalUrl(item.actor.avatarUrl) ?? null} className="inbox-face"/>
+              </Link> : <span className="inbox-symbol" data-group={item.group} aria-hidden="true">
+                <Icon name={icons[item.group]}/>
+              </span>}
               <div className="inbox-copy">
                 <div className="inbox-meta">
                   <span>{item.group}</span>
@@ -139,10 +172,15 @@ function Inbox() {
                   <Link href={"/circle/"+item.actor.userId}>{item.actor.fullName}</Link>
                   {item.detail.slice(item.actor.fullName.length)}
                 </> : item.detail}</p>}
-                <Link className="inbox-destination" href={item.href}
+                {item.request === "pending" ? <div className="inbox-reply" aria-busy={busy===item.id}>
+                  <button disabled={!!busy} onClick={()=>respond(item,true)} aria-label={"Approve request from "+item.detail}>
+                    <Icon name="check"/> Approve
+                  </button>
+                  <button disabled={!!busy} onClick={()=>respond(item,false)} aria-label={"Reject request from "+item.detail}>Reject</button>
+                </div> : <Link className="inbox-destination" href={item.href}
                   onClick={() => {if (!item.read) void mark(item.id);}}>
-                  {item.action} <Icon name="arrow"/>
-                </Link>
+                  {item.request === "accepted" ? "Connected" : item.action} <Icon name="arrow"/>
+                </Link>}
               </div>
               {!item.read && <button className="inbox-check" disabled={!!busy}
                 aria-label={"Mark as read, "+item.title} title="Mark as read" onClick={() => mark(item.id)}>

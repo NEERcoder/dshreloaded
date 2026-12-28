@@ -183,7 +183,7 @@ test("page JSON-LD only describes routes with authored metadata", () => {
   assert.equal(page["@type"], "WebPage");
   assert.equal(page.url, `${SITE_URL}/opportunities/internships`);
   assert.equal(page.name, PAGE_META["/opportunities/internships"].title);
-  assert.equal(webPageJsonLd("/") !== null, false);
+  assert.equal(webPageJsonLd("/")?.name, PAGE_META["/"].title);
   assert.ok(!serializeJsonLd({ name: "</script><script>alert(1)</script>" }).includes("</script>"));
 });
 
@@ -340,14 +340,15 @@ test("phone swipe helper reads horizontal flings and stops at the ends", () => {
   assert.equal(adjacentSectionHref("/login", "next"), null);
 });
 
-import { campusLinks, matchingSections, sections } from "../src/lib/discoveryLinks.ts";
+import { exploreLinks, matchingSections, sections } from "../src/lib/discoveryLinks.ts";
 import { activity, describeNotification, filterActivity, mapNotificationRow } from "../src/lib/notifications.ts";
 
-test("four phone destinations keep only campus shortcuts above the dock", () => {
+test("four phone destinations keep six shortcuts above the dock and a stable compass", () => {
   const dock = readFileSync(new URL("../src/components/MobileSectionBar.tsx", import.meta.url), "utf8");
   assert.match(dock, /href="\/"[\s\S]*Home[\s\S]*Explore[\s\S]*href="\/circle"[\s\S]*href="\/dashboard"/);
-  assert.ok(dock.includes("campusLinks.map") && !dock.includes("showModal"));
-  assert.deepEqual(campusLinks.map(item=>item.href), ["/colleges","/college-videos","/college-reviews","/mentors"]);
+  assert.ok(dock.includes("exploreLinks.map") && !dock.includes("showModal"));
+  assert.deepEqual(exploreLinks.map(item=>item.href), ["/explore","/opportunities/internships","/opportunities/certifications","/opportunities/competitions","/opportunities/research","/events"]);
+  assert.match(dock, /<Icon name="compass"/);
   const navbar = readFileSync(new URL("../src/components/Navbar.tsx",import.meta.url),"utf8");
   assert.ok(!navbar.includes("phone-topbar__dash"));
   const css = readFileSync(new URL("../src/index.css", import.meta.url), "utf8");
@@ -368,7 +369,7 @@ test("Home keeps every original Explore destination, including related search te
 });
 
 test("All inbox events have searchable details, clear actions and internal destinations", () => {
-  const sql=readFileSync(new URL("../supabase/migrations/20261228000514_student_activity_inbox.sql",import.meta.url),"utf8");
+  const sql=readFileSync(new URL("../supabase/migrations/20261228001919_student_activity_inbox.sql",import.meta.url),"utf8");
   const check=sql.split("check (type in (")[1].split("))")[0];
   assert.deepEqual([...check.matchAll(/'([a-z_]+)'/g)].map(x=>x[1]).sort(),Object.keys(activity).sort());
   const destination = "12345678-1234-1234-1234-123456789012";
@@ -931,4 +932,41 @@ test("team invites show JAVLIN and accept both old and newly shared codes", () =
   assert.equal(teamCodeForLookup(stored), stored);
   assert.equal(displayTeamCode("CUSTOM"), "CUSTOM");
   assert.equal(teamCodeForLookup(" custom "), "CUSTOM");
+});
+
+test("Inbox only offers decisions for a real incoming pending connection", () => {
+  const raw={id:"notice",type:"connection_request",user_id:"me",actor_user_id:"sender",connection_id:"pair"};
+  const request={requester_user_id:"sender",recipient_user_id:"me",status:"pending"};
+  function state(relation:unknown){
+    const row=mapNotificationRow({...raw,student_connections:relation});
+    assert.ok(row);
+    return describeNotification(row).request;
+  }
+  assert.equal(state(request),"pending");
+  assert.equal(state({...request,status:"accepted"}),"accepted");
+  assert.equal(state({...request,recipient_user_id:"other"}),null);
+  assert.equal(state({...request,requester_user_id:"other"}),null);
+  assert.equal(state(null),null);
+});
+
+test("Homepage search finds student tasks, campus content and opportunity categories",()=>{
+  for (const [keyword,url] of [["resume","/resumes"],["connections","/circle/connections"],
+    ["saved","/dashboard"],["college videos","/college-videos"],["student ratings","/college-reviews"],
+    ["Javlin internship platform","/opportunities/internships"],["competition platform","/opportunities/competitions"]]){
+    assert.ok(matchingSections(keyword).some(link=>link.href===url),keyword);
+  }
+});
+
+import {collegeJsonLd} from "../src/lib/jsonLd.ts";
+import {collegeMeta} from "../src/lib/seo.ts";
+test("College pages only declare real ratings and use canonical breadcrumbs",()=>{
+  const c={slug:"sample",name:"Sample College",location:"New Delhi",campus:"North",courses:["Physics"],about:null};
+  const page=collegeJsonLd(c,undefined,[]);
+  assert.ok(!serializeJsonLd(page).includes("aggregateRating"));
+  assert.equal(page.breadcrumb.itemListElement.at(-1)?.item,SITE_URL+"/explore/sample");
+  const reviewed=collegeJsonLd(c,undefined,[4,5,0]).mainEntity.aggregateRating;
+  assert.equal(reviewed?.ratingValue,4.5);
+  assert.equal(reviewed?.ratingCount,2);
+  assert.ok(collegeMeta(c,0).description.includes("Physics"));
+  assert.ok(collegeMeta(c,1).title.includes("Reviews"));
 });

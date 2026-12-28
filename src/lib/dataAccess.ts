@@ -2667,7 +2667,12 @@ export async function rejectConnectionRequest(connectionId: string): Promise<Dat
   if (found.row.status !== "pending") {
     return failure(false, new Error("This request has already been handled."));
   }
-  return deleteConnectionRow(connectionId);
+  // A response from a different tab must never delete a newly accepted connection.
+  const { data, error } = await supabase!.from("student_connections").delete()
+    .eq("id", connectionId).eq("recipient_user_id", found.userId).eq("status","pending").select("id");
+  if (error) return failure(false,error);
+  if (!data?.length) return failure(false, new Error("This request has already been handled."));
+  return remoteSuccess(true);
 }
 
 export async function cancelConnectionRequest(connectionId: string): Promise<DataResult<boolean>> {
@@ -2699,7 +2704,7 @@ export async function removeConnection(connectionId: string): Promise<DataResult
 // ever surface what actually happened. There is no LocalProvider fallback: an
 // unconfigured backend reports an empty inbox rather than invented activity.
 const NOTIFICATION_COLUMNS =
-  "id, user_id, type, actor_user_id, connection_id, subject, destination, read_at, created_at";
+  "id, user_id, type, actor_user_id, connection_id, subject, destination, read_at, created_at, student_connections(status, requester_user_id, recipient_user_id)";
 
 export async function getMyNotifications(limit = 50): Promise<DataResult<NotificationRecord[]>> {
   const userId = await requireSessionUserId();
@@ -2725,7 +2730,7 @@ export async function getMyNotifications(limit = 50): Promise<DataResult<Notific
   const actors = await getPeerProfiles(actorIds);
   // A missing profile must not hide registration or application events.
 
-  return remoteSuccess(assembleNotifications(rows, actors.profiles));
+  return remoteSuccess(assembleNotifications(rows, actors.profiles, actors.names));
 }
 
 export async function getUnreadNotificationCount(): Promise<DataResult<number>> {

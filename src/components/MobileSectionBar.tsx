@@ -3,7 +3,7 @@ import { Link, useLocation } from "../lib/router";
 import Icon from "./Icon";
 import PackIcon from "./ui/Icon";
 import { showMobileSectionBar } from "../lib/listCta";
-import { campusLinks } from "../lib/discoveryLinks";
+import { exploreLinks } from "../lib/discoveryLinks";
 
 export default function MobileSectionBar() {
   const { path } = useLocation();
@@ -68,7 +68,7 @@ export default function MobileSectionBar() {
   }, [open]);
 
   if (!showMobileSectionBar(path)) return null;
-  const campus = path === "/explore" || path.startsWith("/explore/") || campusLinks.some(link => path === link.href);
+  const exploring = path.startsWith("/explore/") || exploreLinks.some(link => path === link.href);
   const circle = path === "/circle" || path.startsWith("/circle/");
   const hit = (e: React.PointerEvent) => document.elementFromPoint(e.clientX, e.clientY)
     ?.closest<HTMLAnchorElement>("#explore-sheet a");
@@ -80,7 +80,7 @@ export default function MobileSectionBar() {
           onClick={() => { close(); if (path === "/") window.scrollTo({ top: 0 }); }}>
           <Icon name="home" /> Home
         </Link>
-        <button ref={trigger} type="button" className={campus || open ? "is-active" : ""}
+        <button ref={trigger} type="button" className={exploring || open ? "is-active" : ""}
           aria-expanded={open} aria-controls="explore-sheet"
           onPointerDown={event => {
             if (!event.isPrimary || event.button !== 0) return;
@@ -113,7 +113,7 @@ export default function MobileSectionBar() {
               requestAnimationFrame(() => dock.current?.querySelector<HTMLAnchorElement>("#explore-sheet a")?.focus());
             }
           }}>
-          <Icon name={open ? "close" : "compass"} /> Explore
+          <Icon name="compass" /> Explore
         </button>
         <Link href="/circle" aria-current={circle ? "page" : undefined} onClick={close}>
           <PackIcon name="circle" size={21} /> Circle
@@ -122,9 +122,9 @@ export default function MobileSectionBar() {
           <PackIcon name="dashboard" size={21} /> Dashboard
         </Link>
       </nav>
-      <nav id="explore-sheet" aria-label="Explore colleges"
+      <nav id="explore-sheet" aria-label="Explore sections"
         hidden={!open} onPointerLeave={() => setPreview("")}>
-        {campusLinks.map(({href,label,icon}, i) =>
+        {exploreLinks.map(({href,label,icon}, i) =>
           <Link key={href} href={href} aria-label={label} title={label}
             aria-current={path === href ? "page" : undefined} data-highlight={preview === label}
             onFocus={() => setPreview(label)} onBlur={() => setPreview("")}
@@ -133,7 +133,7 @@ export default function MobileSectionBar() {
               const dir = e.key === "ArrowLeft" ? -1 : e.key === "ArrowRight" ? 1 : 0;
               if (dir) {
                 e.preventDefault();
-                e.currentTarget.parentElement?.querySelectorAll("a")[(i+dir+campusLinks.length)%campusLinks.length].focus();
+                e.currentTarget.parentElement?.querySelectorAll("a")[(i+dir+exploreLinks.length)%exploreLinks.length].focus();
               }
             }}
             onClick={close}>

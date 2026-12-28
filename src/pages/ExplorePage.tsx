@@ -30,6 +30,28 @@ function Photo({ src, fallback, label, icon }: {src?: string | null; fallback?: 
   return <img src={url} alt="" loading="lazy" decoding="async" onError={() => setAttempt(attempt+1)}/>;
 }
 
+// A text alternative to paging through hundreds of photo cards.
+function CollegeIndex({colleges}:{colleges:CollegeRecord[]}) {
+  const groups = useMemo(()=>{
+    const rows = new Map<string,CollegeRecord[]>();
+    for (const college of colleges) {
+      const letter = college.name.trim()[0]?.toUpperCase() || "#";
+      if (!rows.has(letter)) rows.set(letter,[]);
+      rows.get(letter)!.push(college);
+    }
+    return [...rows].sort(([a],[b])=>a.localeCompare(b));
+  },[colleges]);
+  return <details className="college-index">
+    <summary>All colleges A–Z ({colleges.length})</summary>
+    <nav aria-label="Alphabetical index of colleges">
+      {groups.map(([letter,items])=><details key={letter}>
+        <summary>{letter} <small>{items.length}</small></summary>
+        <ul>{items.map(c=><li key={c.id}><Link href={"/explore/"+c.slug}>{c.name}</Link></li>)}</ul>
+      </details>)}
+    </nav>
+  </details>;
+}
+
 function Mentor({ item }: {item: MentorRecord}) {
   const profile = sanitizeExternalUrl(item.profileUrl);
   const contact = sanitizeExternalUrl(item.contactUrl);
@@ -219,6 +241,7 @@ export default function ExplorePage({path}: {path: string}) {
           </div>
         </section>}
         {!overview && count>limit && <button className="dir-more" onClick={()=>setLimit(limit+pageSize)}>Show more ({count-limit})</button>}
+        {path==="/colleges" && !query && !area && !campus && !type && colleges.length>0 && <CollegeIndex colleges={colleges}/>}
       </>}
       {playing && <VideoDialog video={playing} close={()=>setPlaying(null)}/>}
     </div>

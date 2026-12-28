@@ -60,3 +60,26 @@ export function webPageJsonLd(path: string) {
 export function serializeJsonLd(data: unknown): string {
   return JSON.stringify(data).replace(/</g, "\\u003c");
 }
+
+export function collegeJsonLd(college:{slug:string;name:string;location:string;about:string|null},
+  image:string|undefined,ratings:number[]) {
+  const url = canonicalUrl("/explore/"+college.slug);
+  const values = ratings.filter(n=>Number.isFinite(n) && n>=1 && n<=5);
+  const entity = {
+    "@type":"CollegeOrUniversity", "@id":url+"#college", name:college.name,
+    description:college.about || undefined, image, address:college.location || undefined,
+    aggregateRating: values.length ? {
+      "@type":"AggregateRating",ratingValue:Number((values.reduce((a,b)=>a+b,0)/values.length).toFixed(1)),
+      ratingCount:values.length, bestRating:5, worstRating:1,
+    } : undefined,
+  };
+  return {
+    "@context":"https://schema.org","@type":"WebPage",name:college.name,url,
+    mainEntity:entity, isPartOf:{"@type":"WebSite",url:SITE_URL+"/",name:SITE_NAME},
+    breadcrumb:{"@type":"BreadcrumbList",itemListElement:[
+      {"@type":"ListItem",position:1,name:SITE_NAME,item:SITE_URL+"/"},
+      {"@type":"ListItem",position:2,name:"College directory",item:canonicalUrl("/explore")},
+      {"@type":"ListItem",position:3,name:college.name,item:url},
+    ]},
+  };
+}

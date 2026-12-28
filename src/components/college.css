@@ -175,3 +175,8 @@ body:has(.review-dialog[open]) { overflow: hidden; }
   .campus__nav svg { display: none; }
   .review-rate span { position: static; }
 }
+
+.campus-summary {margin-top:12px;}
+.campus-summary summary {font-weight:700;cursor:pointer;line-height:1.4;}
+.campus-summary[open] > * + * {margin-top:12px;}
+.campus-summary a {display:inline-flex;min-height:40px;align-items:center;color:#104cae;font-weight:650;}

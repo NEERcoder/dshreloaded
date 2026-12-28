@@ -29,7 +29,7 @@ import { teamSizeLabel } from "../../lib/prize";
 import { listingFacts } from "../../lib/opportunityFacts";
 import { modeOf } from "../../lib/applications/mode";
 
-export default function OpportunityDetail({ opportunityId }: { opportunityId: string }) {
+export default function OpportunityDetail({ opportunityId, onLoaded }: { opportunityId: string; onLoaded?: (item:OpportunityRecord|null)=>void }) {
   const [opp, setOpp] = useState<OpportunityRecord | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -58,11 +58,12 @@ export default function OpportunityDetail({ opportunityId }: { opportunityId: st
     getOpportunityById(opportunityId).then((res) => {
       if (cancelled) return;
       setOpp(res.data);
+      onLoaded?.(res.data);
       setErrorMessage(res.error);
       setLoading(false);
     });
     return () => { cancelled = true; };
-  }, [opportunityId]);
+  }, [opportunityId,onLoaded]);
 
   // Re-read published stages while the competition is on screen.
   useEffect(() => {

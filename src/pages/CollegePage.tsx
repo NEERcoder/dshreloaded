@@ -1,3 +1,6 @@
+import { collegeMeta, publicImage } from "../lib/seo";
+import { collegeJsonLd } from "../lib/jsonLd";
+import { campusPhotos } from "../lib/campusPhotos";
 import CampusGallery from "../components/CampusGallery";
 import { useEffect, useState } from "react";
 import Icon from "../components/Icon";
@@ -108,7 +111,7 @@ export default function CollegePage({ slug }: { slug: string }) {
 
   if (!college) {
     return (
-      <PageShell title="College profile coming soon | JAVLIN" backgroundPreset="college">
+      <PageShell noIndex title="College profile coming soon | JAVLIN" backgroundPreset="college">
         <section className="container-px py-12 sm:py-16">
           <Link href="/explore" className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-blue hover:underline">
             <Icon name="arrow-left" className="h-4 w-4" /> Back to College Directory
@@ -132,6 +135,7 @@ export default function CollegePage({ slug }: { slug: string }) {
     );
   }
 
+  const cover = campusPhotos(college)[0]?.full;
   const categories = college.academicAreas.length ? college.academicAreas.join(" · ") : "";
   const collegeTerms = [college.name, ...college.courses, ...college.academicAreas]
     .filter(Boolean)
@@ -155,8 +159,9 @@ export default function CollegePage({ slug }: { slug: string }) {
 
   return (
     <PageShell
-      title={`${college.name} | JAVLIN`}
-      description={`Explore ${college.name} · courses, reviews, student experiences and opportunities on JAVLIN.`}
+      {...collegeMeta(college,reviews.length)}
+      image={cover}
+      schema={collegeJsonLd(college,cover ? publicImage(cover) : undefined,reviews.map(r=>r.rating))}
       backgroundPreset="college"
     >
       <div className="campus">
@@ -281,6 +286,16 @@ export default function CollegePage({ slug }: { slug: string }) {
             <Link className="campus__link" href={`/circle?college=${encodeURIComponent(college.name)}`}>Find students on Circle →</Link>
           </div>)}
         </section>
+        {activeTab === "reviews" && (college.about || college.courses.length>0) && (
+          <details className="campus__block campus-summary">
+            <summary>About {college.name} and its courses</summary>
+            {college.about && <p>{college.about}</p>}
+            {college.courses.length>0 && <ul className="campus__courses">
+              {college.courses.map(course=><li key={course}>{course}</li>)}
+            </ul>}
+            <Link href="/colleges">Browse colleges by city and course →</Link>
+          </details>
+        )}
         {writing && <ReviewDialog college={college} onClose={() => {
           setWriting(false);
           if (window.location.hash === "#write-review") window.history.replaceState(null, "", "#reviews");

@@ -46,6 +46,16 @@
   flex:none; width:40px; height:40px; display:grid; place-items:center; border-radius:50%;
   color:#134fb1; background:#dbe8ff; font-size:14px; font-weight:700;
 }
+.inbox-photo {flex:none; border-radius:50%}
+.inbox-face {width:44px;height:44px;font-size:15px;}
+.inbox-reply {display:flex;align-items:center;gap:7px;margin:10px 0 6px;flex-wrap:wrap}
+.inbox-reply button {border-radius:11px; padding:0 13px; color:#852c25; background:#fff; border:1px solid #e1cecb}
+.inbox-reply button:first-child {color:white;background:#1057cd;border-color:#1057cd}
+.inbox-reply button:disabled {color:#344c6b;background:#e4ebf4;border-color:transparent}
+.inbox-reply button:active {transform:scale(.98)}
+.inbox-feedback {display:flex;align-items:center;justify-content:space-between;gap:10px;background:#ebf9f3;color:#115c49;padding:2px var(--inbox-pad)}
+.inbox-feedback button {min-width:38px; justify-content:center}
+@media(max-width:365px){.inbox-face{width:36px;height:36px}.inbox-reply button{padding:0 9px}}
 .inbox-symbol svg {width:21px; height:21px}
 .inbox-symbol[data-group="Assessments"],.inbox-symbol[data-group="Internships"] {color:#0b624a;background:#d1f5e9}
 .inbox-symbol[data-group="Competitions"] {color:#8f3c06;background:#ffe7ca}

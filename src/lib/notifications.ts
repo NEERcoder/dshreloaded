@@ -38,6 +38,7 @@ export type NotificationRow = {
   type: NotificationType;
   actorUserId: string | null;
   connectionId: string | null;
+  request: "pending" | "accepted" | null;
   subject: string;
   destination: string | null;
   readAt: string | null;
@@ -47,7 +48,12 @@ export type NotificationRow = {
 export function mapNotificationRow(row: Record<string, unknown>): NotificationRow | null {
   const type = String(row.type) as NotificationType;
   if (!Object.prototype.hasOwnProperty.call(activity, type)) return null;
+  const connection = row.student_connections as Record<string, unknown> | null;
+  const status = connection?.status;
+  const incoming = type === "connection_request" && !!row.connection_id &&
+    connection?.recipient_user_id === row.user_id && connection?.requester_user_id === row.actor_user_id;
   return {
+    request: incoming && (status === "pending" || status === "accepted") ? status : null,
     id: String(row.id),
     userId: String(row.user_id),
     type,
@@ -60,7 +66,7 @@ export function mapNotificationRow(row: Record<string, unknown>): NotificationRo
   };
 }
 
-export function describeNotification(row: NotificationRow, actor?: StudentProfileRecord) {
+export function describeNotification(row: NotificationRow, actor?: StudentProfileRecord, privateName?: string) {
   const [group, title, action] = activity[row.type];
   const id = row.destination && /^[a-f0-9-]{36}$/i.test(row.destination) ? row.destination : null;
   const href = group === "Circle" ? "/circle/connections"
@@ -68,19 +74,19 @@ export function describeNotification(row: NotificationRow, actor?: StudentProfil
     : group === "Competitions" ? id ? "/opportunities/" + id : "/opportunities/competitions"
     : group === "Assessments" ? id ? "/assessment/" + id : "/assessments"
     : "/applications";
-  const who = actor?.fullName || (row.actorUserId && group === "Circle" ? "A student" : "");
+  const who = actor?.fullName || privateName || (row.actorUserId && group === "Circle" ? "A student" : "");
   const detail = [who, row.subject].filter(Boolean).join(" · ");
   return {
     id: row.id, type: row.type, createdAt: row.createdAt, read: !!row.readAt, actor: actor ?? null,
-    group, title, action, href, detail,
+    group, title, action, href, detail, actorId:row.actorUserId, connectionId:row.connectionId, request:row.request,
   };
 }
 
 export type NotificationRecord = ReturnType<typeof describeNotification>;
 
-export function assembleNotifications(rows: NotificationRow[], profiles: StudentProfileRecord[]) {
+export function assembleNotifications(rows: NotificationRow[], profiles: StudentProfileRecord[], peerNames: Record<string,string> = {}) {
   const actors = new Map(profiles.map(profile => [profile.userId, profile]));
-  return rows.map(row => describeNotification(row, actors.get(row.actorUserId ?? "")));
+  return rows.map(row => describeNotification(row, actors.get(row.actorUserId ?? ""), peerNames[row.actorUserId ?? ""]));
 }
 
 export function filterActivity(rows: NotificationRecord[], filter: string, term: string) {

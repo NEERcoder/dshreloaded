@@ -6,6 +6,7 @@ import { getPublishedEvents } from "../lib/eventsAccess";
 import { deadlineInstant, deadlinePillState, eventRegistrationClosed, formatDeadlineInIst } from "../lib/deadline";
 import Icon from "./Icon";
 
+import { searchKey, searchWords } from "../lib/discoveryLinks";
 import SaveButton from "./opportunities/SaveButton";
 import { useSavedListings } from "../hooks/useSavedListings";
 import { listingFacts } from "../lib/opportunityFacts";
@@ -169,7 +170,7 @@ export default function FeaturedOpportunityTicker({ searchTerm = "" }: { searchT
             const start = deadlineInstant(event.startsAt, null);
             items.push({ id: "event:" + event.id, kind: "Event", benefit: event.ticketPrice || (start ? formatDeadlineInIst(start) : undefined),
               tone: "event", deadline: deadlineInstant(null, event.registrationDeadline), title: event.title, organization: event.organizer, image: event.imageUrl,
-              href: `/events?event=${encodeURIComponent(event.id)}`, keywords: ["event", event.city, event.category, event.mode].join(" ") });
+              href: `/events?event=${encodeURIComponent(event.id)}`, keywords: searchKey(["event", event.city, event.category, event.mode, event.venue, event.description, event.eligibility].join(" ")) });
           }
         }
         // Keep featured events and competitions first without disturbing their publishing order.
@@ -182,7 +183,7 @@ export default function FeaturedOpportunityTicker({ searchTerm = "" }: { searchT
             id: item.id, kind: item.category, deadline: deadlineInstant(item.deadlineAt, item.deadline),
             benefit: value?.key === "prize" ? value.value + " prize" : value?.value,
             tone: value?.tone, href: opportunityHref(item.id), title: item.title, organization: item.organization,
-            image: item.imageUrl, keywords: [item.category, item.location, item.mode].join(" "),
+            image: item.imageUrl, keywords: searchKey([item.category, item.location, item.mode, item.description, item.eligibility, item.field, item.duration, ...item.eligibleCourses].join(" ")),
           });
         }
         setListings(items);
@@ -192,8 +193,9 @@ export default function FeaturedOpportunityTicker({ searchTerm = "" }: { searchT
     return () => { cancelled = true; };
   }, [searching]);
 
+  const words = searchWords(query);
   const items = listings.filter((item) => searching
-    ? query.split(/\s+/).every(term => [item.title, item.organization, item.keywords, item.benefit].join(" ").toLowerCase().includes(term))
+    ? words.length > 0 && words.every(term => item.keywords.includes(term) || searchKey([item.title, item.organization, item.benefit].join(" ")).includes(term))
     : item.image?.trim() && !broken.includes(item.href));
 
   if (!loading && !items.length && !searching && !failed) return null;
@@ -201,7 +203,7 @@ export default function FeaturedOpportunityTicker({ searchTerm = "" }: { searchT
     <section className="on-navy tone-dark" aria-label={searching ? "Search results" : "Trending opportunities"}>
       <div className="mb-2 flex items-center justify-between gap-2">
         <h2 className="trend-heading">
-          {searching ? "Search results" : "Trending now"}
+          {searching ? "Opportunities and events" : "Trending now"}
         </h2>
         {!searching && !loading && (overflow || expanded) && (
           <div className="trend-controls">
@@ -219,7 +221,7 @@ export default function FeaturedOpportunityTicker({ searchTerm = "" }: { searchT
       {failed && <p role="alert" className="py-2 text-sm">Some opportunities couldn't load. Please try again later.</p>}
       {searching ? (
         <div className="grid gap-2 sm:grid-cols-2" aria-live="polite">
-          {loading ? "Searching…" : !items.length && !failed ? "No matching listings. Try a different search." : items.map((item) => (
+          {loading ? "Searching…" : !items.length && !failed ? "No matching opportunities or events." : items.map((item) => (
             <ListingCard key={item.href} compact item={item} saved={saves.isSaved(item.id)} toggle={saves.toggle} />
           ))}
         </div>

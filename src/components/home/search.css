@@ -1,0 +1,14 @@
+.jv-find-message {color:white}
+.jv-find {background:white; border-radius:16px; color:#102947; padding:13px 16px 6px}
+.jv-find h2 {font-size:20px; margin-bottom:7px;}
+.jv-find h2 span {font-size:15px;color:#40577a}
+.jv-find a {display:flex;align-items:center;gap:10px;padding:10px 2px;border-top:1px solid #e1e8f0}
+.jv-find svg {width:20px;height:20px;flex:none;color:#1356c2}
+.jv-find a span {flex:1;min-width:0;}
+.jv-find a :is(strong,small) {display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.jv-find strong {font-size:15px;line-height:1.4}
+.jv-find small {font-size:13px;color:#495e76;}
+.jv-find small b {color:#144b9c}
+.jv-find a:is(:hover,:focus-visible){background:#eff6ff;}
+.jv-find button {min-height:44px;color:#144b9c;font-weight:700;}
+@media(min-width:900px){.jv-find>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px}}

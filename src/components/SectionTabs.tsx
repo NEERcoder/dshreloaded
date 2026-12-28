@@ -135,10 +135,10 @@ export default function SectionTabs() {
           <form
             className="section-search"
             role="search"
-            onSubmit={(event) => event.preventDefault()}
+            onSubmit={(event) => {event.preventDefault(); event.currentTarget.querySelector("input")?.blur();}}
           >
             <label className="sr-only" htmlFor="section-search-input">
-              Search {parts.before || "this section"}
+              {path==="/" ? "Search all of JAVLIN" : "Search " + (parts.before || "this section")}
             </label>
             <PackIcon name="search" size={20} className="section-search__icon" aria-hidden="true" />
             <input

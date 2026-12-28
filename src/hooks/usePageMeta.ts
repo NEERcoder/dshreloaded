@@ -7,6 +7,7 @@ import {
   canonicalUrl,
   normalizePath,
   pageMetaForPath,
+  publicImage,
 } from "../lib/seo";
 import { serializeJsonLd, webPageJsonLd } from "../lib/jsonLd";
 
@@ -40,19 +41,30 @@ function upsertCanonical(href: string) {
 export function usePageMeta({
   title,
   description,
+  image, schema, noIndex,
 }: {
   title?: string;
   description?: string;
+  image?:string|null;
+  schema?:object;
+  noIndex?:boolean;
 }) {
   const { path } = useLocation();
 
   useEffect(() => {
     const normalized = normalizePath(path);
     const routeMeta = pageMetaForPath(normalized);
-    const finalTitle = title ?? routeMeta?.title ?? DEFAULT_TITLE;
-    const finalDescription = description ?? routeMeta?.description ?? DEFAULT_DESCRIPTION;
+    const finalTitle = routeMeta?.title ?? title ?? DEFAULT_TITLE;
+    const finalDescription = routeMeta?.description ?? description ?? DEFAULT_DESCRIPTION;
     const url = canonicalUrl(normalized);
 
+    const embedded = document.getElementById(PAGE_JSON_LD_ID);
+    // While fetching a detail page, retain the canonical server-rendered snapshot.
+    if (embedded?.dataset.url === url && !schema && !noIndex && !routeMeta) return;
+    const imageUrl = publicImage(image);
+    upsertMeta("name", "robots", noIndex || (!routeMeta && !schema) ? "noindex,follow" : "index,follow,max-image-preview:large");
+    upsertMeta("property","og:image",imageUrl);
+    upsertMeta("name","twitter:image",imageUrl);
     document.title = finalTitle;
     upsertMeta("name", "description", finalDescription);
     upsertMeta("property", "og:title", finalTitle);
@@ -61,13 +73,14 @@ export function usePageMeta({
     upsertMeta("property", "og:url", url);
     upsertMeta("property", "og:type", "website");
     upsertMeta("property", "og:site_name", "JAVLIN");
-    upsertMeta("name", "twitter:card", "summary");
+    upsertMeta("name", "twitter:card", image ? "summary_large_image" : "summary");
     upsertMeta("name", "twitter:title", finalTitle);
     upsertMeta("name", "twitter:description", finalDescription);
     upsertMeta("name", "theme-color", THEME_COLOR);
     upsertCanonical(url);
 
-    const pageJsonLd = webPageJsonLd(normalized);
+    if (embedded?.dataset.url === url && routeMeta) return;
+    const pageJsonLd = schema ?? webPageJsonLd(normalized);
     let script = document.getElementById(PAGE_JSON_LD_ID) as HTMLScriptElement | null;
     if (pageJsonLd) {
       if (!script) {
@@ -76,9 +89,10 @@ export function usePageMeta({
         script.type = "application/ld+json";
         document.head.appendChild(script);
       }
+      script.removeAttribute("data-url");
       script.textContent = serializeJsonLd(pageJsonLd);
     } else if (script) {
       script.remove();
     }
-  }, [path, title, description]);
+  }, [path, title, description, image, schema, noIndex]);
 }

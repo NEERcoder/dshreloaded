@@ -13,6 +13,9 @@ type PageShellProps = {
   children: ReactNode;
   title: string;
   description?: string;
+  image?:string|null;
+  schema?:object;
+  noIndex?:boolean;
   // Retained so the ~30 call sites keep compiling. The page canvas has no
   // texture now, so the value is accepted and ignored rather than deleted here.
   backgroundPreset?: string;
@@ -29,10 +32,10 @@ export function useInSectionShell(): boolean {
   return useContext(SectionShellContext);
 }
 
-export default function PageShell({ children, title, description }: PageShellProps) {
+export default function PageShell({ children, title, description, image, schema, noIndex }: PageShellProps) {
   const inShell = useInSectionShell();
   const { path } = useLocation();
-  usePageMeta({ title, description });
+  usePageMeta({ title, description, image, schema, noIndex });
   // The shared shell owns the seven-tab row and its navbar clearance.
   const showsTabs = isSectionTabPath(path);
   // Legacy section surfaces such as Pulse and Hackathons keep their navy canvas

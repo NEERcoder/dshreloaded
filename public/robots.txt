@@ -9,5 +9,10 @@ Disallow: /resumes
 Disallow: /login
 Disallow: /signup
 Disallow: /reset-password
+Disallow: /assessment/
+Disallow: /assessments
+Disallow: /teams/
+Disallow: /apply/
+Disallow: /circle/
 
 Sitemap: https://javlin.space/sitemap.xml
