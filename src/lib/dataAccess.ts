@@ -2692,14 +2692,14 @@ export async function removeConnection(connectionId: string): Promise<DataResult
 }
 
 // ==========================================
-// NOTIFICATIONS — CONNECTION ACTIVITY
+// NOTIFICATIONS — STUDENT ACTIVITY
 // ==========================================
 // Rows in public.student_notifications (migration 006) are written by database
-// triggers on the connection table, never by a client, so these readers only
+// triggers on activity tables, never by a client, so these readers only
 // ever surface what actually happened. There is no LocalProvider fallback: an
 // unconfigured backend reports an empty inbox rather than invented activity.
 const NOTIFICATION_COLUMNS =
-  "id, user_id, type, actor_user_id, connection_id, read_at, created_at";
+  "id, user_id, type, actor_user_id, connection_id, subject, destination, read_at, created_at";
 
 export async function getMyNotifications(limit = 50): Promise<DataResult<NotificationRecord[]>> {
   const userId = await requireSessionUserId();
@@ -2723,7 +2723,7 @@ export async function getMyNotifications(limit = 50): Promise<DataResult<Notific
     new Set(rows.map((row) => row.actorUserId).filter((id): id is string => Boolean(id)))
   );
   const actors = await getPeerProfiles(actorIds);
-  if (actors.error) return failure([], new Error(actors.error));
+  // A missing profile must not hide registration or application events.
 
   return remoteSuccess(assembleNotifications(rows, actors.profiles));
 }

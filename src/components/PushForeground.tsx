@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation } from "../lib/router";
 import { useAuth } from "../context/AuthContext";
 import Icon from "./Icon";
-import { announceNotificationsChanged } from "./NotificationBell";
+import { notificationChime } from "../lib/feedback";
+import type { NotificationRecord } from "../lib/notifications";
+import { announceNotificationsChanged, NOTICE_RECEIVED } from "./NotificationBell";
 import {
   getPushPermissionStatus,
   listenForForegroundMessages,
@@ -24,7 +26,7 @@ function safeRoute(raw: unknown): string {
  */
 export default function PushForeground() {
   const { user } = useAuth();
-  const { navigate } = useLocation();
+  const { navigate, path } = useLocation();
   const [toast, setToast] = useState<ForegroundPushPayload | null>(null);
   const seenRef = useRef<Set<string>>(new Set());
   const timerRef = useRef<number | null>(null);
@@ -41,26 +43,40 @@ export default function PushForeground() {
   }, [navigate]);
 
   useEffect(() => {
-    if (!user || getPushPermissionStatus() !== "granted") return;
+    setToast(null);
+    seenRef.current.clear();
+    if (!user) return;
     let active = true;
     let unsubscribe: (() => void) | null = null;
 
-    listenForForegroundMessages((payload) => {
-      if (!active) return;
+    function show(payload: ForegroundPushPayload) {
+      if (!active || document.hidden || location.pathname.startsWith("/assessment/")) return;
       const key = payload.notificationId ?? `${payload.title}|${payload.body}`;
       if (seenRef.current.has(key)) return;
       if (seenRef.current.size >= 100) seenRef.current.clear();
       seenRef.current.add(key);
       setToast(payload);
-      announceNotificationsChanged();
+      notificationChime();
       if (timerRef.current !== null) window.clearTimeout(timerRef.current);
       timerRef.current = window.setTimeout(() => setToast(null), 8000);
+    }
+    function receive(event: Event) {
+      const item = (event as CustomEvent<NotificationRecord>).detail;
+      show({title:item.title, body:item.detail || item.group, route:item.href,
+        notificationId:item.id, category:item.group});
+    }
+    window.addEventListener(NOTICE_RECEIVED, receive);
+    if (getPushPermissionStatus() === "granted") void listenForForegroundMessages(payload => {
+      if (!active) return;
+      show(payload);
+      announceNotificationsChanged();
     }).then((fn) => {
       if (active) unsubscribe = fn;
       else fn();
-    });
+    }).catch(() => { /* The in-app stream works without FCM. */ });
 
     return () => {
+      window.removeEventListener(NOTICE_RECEIVED, receive);
       active = false;
       unsubscribe?.();
       if (timerRef.current !== null) {
@@ -68,14 +84,14 @@ export default function PushForeground() {
         timerRef.current = null;
       }
     };
-  }, [user]);
+  }, [user?.id]);
 
-  if (!toast) return null;
+  if (!toast || path.startsWith("/assessment/")) return null;
 
   return (
     <div
       role="status"
-      className="fixed bottom-4 right-4 z-[90] w-[calc(100vw-2rem)] max-w-sm rounded-2xl border border-surface-border bg-white p-4 shadow-lg"
+      className="fixed top-[calc(64px+env(safe-area-inset-top))] md:top-24 right-4 z-[90] w-[calc(100vw-2rem)] max-w-sm rounded-2xl border border-surface-border bg-white p-4 shadow-lg"
     >
       <div className="flex items-start gap-3">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-blue-soft text-brand-blue">
@@ -83,7 +99,7 @@ export default function PushForeground() {
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-extrabold text-ink-900">{toast.title}</p>
-          <p className="mt-0.5 text-sm leading-relaxed text-ink-600">{toast.body}</p>
+          <p className="mt-0.5 text-sm leading-relaxed text-ink-600 break-words line-clamp-2">{toast.body}</p>
           <button
             type="button"
             onClick={() => {

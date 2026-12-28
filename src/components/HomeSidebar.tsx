@@ -82,7 +82,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                   className="flex min-h-[40px] cursor-not-allowed select-none items-center gap-3 rounded-xl px-3 text-[13px] font-bold leading-none text-brand-navy/40"
                 >
                   {itemGlyph(item, false)}
-                  <span className="min-w-0">{item.label}</span>
+                  <span className={item.pack === "pulse" ? "pulse-name" : "min-w-0"}>{item.label}</span>
                   <span className="ml-auto rounded-full bg-surface-soft px-1.5 py-0.5 text-[12px] font-black uppercase tracking-wider text-ink-500">
                     Soon
                   </span>
@@ -91,7 +91,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                 <Link href={item.href!} onClick={onNavigate} className={itemClass(item)}>
                   {isActive(item) && activeBar}
                   {itemGlyph(item, isActive(item))}
-                  <span className="min-w-0">{item.label}</span>
+                  <span className={item.pack === "pulse" ? "pulse-name" : "min-w-0"}>{item.label}</span>
                 </Link>
               )}
             </li>

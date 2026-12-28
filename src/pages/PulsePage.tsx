@@ -128,7 +128,7 @@ export default function PulsePage() {
           <svg viewBox="0 0 56 38" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="M2 22H14L21 5L29 34L36 13L42 22H54"/>
           </svg>
-          <h1>Pulse</h1><span>Campus news</span>
+          <h1 className="pulse-name">Pulse</h1><span>Campus news</span>
         </div>
         <a href={NEWS_DESK_MAILTO}><Icon name="mail"/> Send a tip</a>
       </header>

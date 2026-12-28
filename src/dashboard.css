@@ -1728,20 +1728,6 @@
   }
 }
 
-/* ---------- Phone top bar: quick Dashboard shortcut on the home page ---------- */
-.phone-topbar__dash {
-  color: #ffffff !important;
-  border-radius: 12px;
-  text-decoration: none;
-}
-.phone-topbar__dash:hover {
-  background: rgba(255, 255, 255, 0.1) !important;
-}
-.phone-topbar__dash.is-active {
-  background: #ff7a30 !important;
-  color: #071a33 !important;
-}
-
 /* ---------- Phone density: tighter cards and type on small screens ---------- */
 @media (max-width: 719px) {
   .dash-deck {

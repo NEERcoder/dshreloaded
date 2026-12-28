@@ -450,7 +450,7 @@ function AdminDashboard({ email, onSignOut }: { email: string; onSignOut: () => 
           <button className="ops-menu" aria-expanded={menu} aria-controls="admin-nav" aria-label="Manage sections" onClick={()=>showMenu(!menu)}>
             <Icon name={menu?"close":"menu"}/> Sections
           </button>
-          <div><small>JAVLIN / Admin</small><h1>{current.label}</h1></div>
+          <div><small>JAVLIN / Admin</small><h1 className={current.key==="pulse" ? "pulse-name" : undefined}>{current.label}</h1></div>
           <div className="ops-right">
             <Link href="/admin/assessments"><Icon name="monitor"/>Assessments</Link>
             <button disabled={loading} onClick={()=>void refresh()} aria-label="Refresh overview"><Icon className={loading?"animate-spin":""} name="refresh"/></button>
@@ -464,7 +464,7 @@ function AdminDashboard({ email, onSignOut }: { email: string; onSignOut: () => 
             {groups.map(group=><nav key={group.title} aria-label={group.title}>
               {group.items.some(t=>matches(t.label)) && <small>{group.title}</small>}
               {group.items.filter(t=>matches(t.label)).map(item=><button key={item.key} aria-current={tab===item.key?"page":undefined} onClick={()=>pick(item.key)}>
-                <Icon name={item.icon}/>{item.label}{item.count!==undefined && <b>{loading?"…":item.count}</b>}
+                <Icon name={item.icon}/>{item.key==="pulse" ? <span className="pulse-name">{item.label}</span> : item.label}{item.count!==undefined && <b>{loading?"…":item.count}</b>}
               </button>)}
             </nav>)}
             {matches("Assessments quizzes interviews") && <Link href="/admin/assessments"><Icon name="monitor"/>Assessments ↗</Link>}

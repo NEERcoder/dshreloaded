@@ -36,7 +36,7 @@ export default function Footer() {
           </div>
           {groups.map(([title,links])=><nav key={title} aria-label={title+" links"}>
             <h2>{title}</h2>
-            {links.map(([label,href])=><Link key={href} href={href}>{label}</Link>)}
+            {links.map(([label,href])=><Link key={href} href={href}><span className={href === "/pulse" ? "pulse-name" : undefined}>{label}</span></Link>)}
           </nav>)}
           <div className="launch-event">
             <svg viewBox="0 0 180 100" fill="none" aria-hidden="true">

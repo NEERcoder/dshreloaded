@@ -4,6 +4,7 @@ import { CursorProvider } from "./context/CursorContext";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { markRedirectPath } from "./lib/markRedirect";
 import PageTransition from "./components/PageTransition";
+import { NotificationProvider } from "./components/NotificationBell";
 import PushForeground from "./components/PushForeground";
 import { SectionShellContext } from "./components/PageShell";
 import {
@@ -237,9 +238,11 @@ export default function App() {
     <RouterProvider>
       <AuthProvider>
         <CursorProvider>
-          <PushForeground />
-          <AppRouter />
-          <MobileSectionBar />
+          <NotificationProvider>
+            <PushForeground />
+            <AppRouter />
+            <MobileSectionBar />
+          </NotificationProvider>
         </CursorProvider>
       </AuthProvider>
     </RouterProvider>

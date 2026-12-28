@@ -1,10 +1,36 @@
 import type { StudentProfileRecord } from "./dataAccess";
 
-// Pure notification projection. Nothing here touches Supabase, so the mapping
-// rules (row -> readable record, which actor profile belongs to which row,
-// unread counting, wording) are testable without a database or a session.
+// A single catalogue drives the inbox, foreground notices, filters and links.
+export const activity = {
+  connection_request: ["Circle", "Connection request", "Review request"],
+  connection_accepted: ["Circle", "Connection accepted", "View connection"],
+  registered: ["Competitions", "Registration complete", "View competition"],
+  incomplete: ["Competitions", "Registration incomplete", "Check team size"],
+  withdrawn: ["Competitions", "Registration withdrawn", "View competition"],
+  round_live: ["Competitions", "Round is live", "Open round"],
+  round_submitted: ["Competitions", "Round submitted", "View submission status"],
+  round_qualified: ["Competitions", "Qualified for the next round", "View competition"],
+  round_completed: ["Competitions", "Round complete", "View competition"],
+  round_not_selected: ["Competitions", "Not selected for the next round", "View competition"],
+  applied: ["Internships", "Application submitted", "View applications"],
+  application_under_review: ["Internships", "Application under review", "View applications"],
+  application_shortlisted: ["Internships", "You’ve been shortlisted", "View applications"],
+  application_selected: ["Internships", "You’ve been selected", "View applications"],
+  application_rejected: ["Internships", "Application not selected", "View applications"],
+  application_withdrawn: ["Internships", "Application withdrawn", "View applications"],
+  team_request: ["Teams", "New request to join your team", "Review request"],
+  team_invite: ["Teams", "Team invitation", "View invitation"],
+  team_approved: ["Teams", "Team request approved", "Open team"],
+  team_rejected: ["Teams", "Team request declined", "Find another team"],
+  team_captain: ["Teams", "You’re the new team captain", "Manage team"],
+  assessment_scheduled: ["Assessments", "New assessment scheduled", "View details"],
+  assessment_submitted: ["Assessments", "Assessment submitted", "View submission"],
+  assessment_results: ["Assessments", "Results released", "View results"],
+  appeal_resolved: ["Assessments", "Review request resolved", "View decision"],
+} as const;
 
-export type NotificationType = "connection_request" | "connection_accepted";
+export type NotificationType = keyof typeof activity;
+export type ActivityGroup = (typeof activity)[NotificationType][0];
 
 export type NotificationRow = {
   id: string;
@@ -12,73 +38,57 @@ export type NotificationRow = {
   type: NotificationType;
   actorUserId: string | null;
   connectionId: string | null;
+  subject: string;
+  destination: string | null;
   readAt: string | null;
   createdAt: string;
 };
 
-export type NotificationRecord = {
-  id: string;
-  type: NotificationType;
-  /** Null once the connection behind the event is gone (removed or rejected). */
-  connectionId: string | null;
-  read: boolean;
-  createdAt: string;
-  /** Null when the acting student has no CIRCLE profile row to show. */
-  actor: StudentProfileRecord | null;
-  message: string;
-};
-
-const MESSAGES: Record<NotificationType, string> = {
-  connection_request: "sent you a connection request.",
-  connection_accepted: "accepted your connection request.",
-};
-
-const SUPPORTED_TYPES = Object.keys(MESSAGES) as NotificationType[];
-
-function text(value: unknown): string {
-  return value === null || value === undefined ? "" : String(value);
-}
-
 export function mapNotificationRow(row: Record<string, unknown>): NotificationRow | null {
-  const type = text(row.type) as NotificationType;
-  // A type the UI has no copy for can't be rendered honestly — drop the row.
-  if (!SUPPORTED_TYPES.includes(type)) return null;
+  const type = String(row.type) as NotificationType;
+  if (!Object.prototype.hasOwnProperty.call(activity, type)) return null;
   return {
-    id: text(row.id),
-    userId: text(row.user_id),
+    id: String(row.id),
+    userId: String(row.user_id),
     type,
-    actorUserId: row.actor_user_id === null || row.actor_user_id === undefined ? null : String(row.actor_user_id),
-    connectionId: row.connection_id === null || row.connection_id === undefined ? null : String(row.connection_id),
-    readAt: row.read_at === null || row.read_at === undefined ? null : String(row.read_at),
-    createdAt: text(row.created_at),
+    actorUserId: row.actor_user_id ? String(row.actor_user_id) : null,
+    connectionId: row.connection_id ? String(row.connection_id) : null,
+    subject: String(row.subject ?? "").trim(),
+    destination: row.destination ? String(row.destination) : null,
+    readAt: row.read_at ? String(row.read_at) : null,
+    createdAt: String(row.created_at),
   };
 }
 
-/** Newest first, so a refreshed inbox never reorders itself under the reader. */
-export function sortNotifications<T extends { createdAt: string }>(items: T[]): T[] {
-  return [...items].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+export function describeNotification(row: NotificationRow, actor?: StudentProfileRecord) {
+  const [group, title, action] = activity[row.type];
+  const id = row.destination && /^[a-f0-9-]{36}$/i.test(row.destination) ? row.destination : null;
+  const href = group === "Circle" ? "/circle/connections"
+    : group === "Teams" ? id && row.type !== "team_rejected" ? "/teams/" + id : "/crew"
+    : group === "Competitions" ? id ? "/opportunities/" + id : "/opportunities/competitions"
+    : group === "Assessments" ? id ? "/assessment/" + id : "/assessments"
+    : "/applications";
+  const who = actor?.fullName || (row.actorUserId && group === "Circle" ? "A student" : "");
+  const detail = [who, row.subject].filter(Boolean).join(" · ");
+  return {
+    id: row.id, type: row.type, createdAt: row.createdAt, read: !!row.readAt, actor: actor ?? null,
+    group, title, action, href, detail,
+  };
 }
 
-export function assembleNotifications(
-  rows: NotificationRow[],
-  profiles: StudentProfileRecord[]
-): NotificationRecord[] {
-  const byUserId = new Map(profiles.map((profile) => [profile.userId, profile]));
-  return sortNotifications(rows).map((row) => ({
-    id: row.id,
-    type: row.type,
-    connectionId: row.connectionId,
-    read: row.readAt !== null,
-    createdAt: row.createdAt,
-    actor: row.actorUserId ? byUserId.get(row.actorUserId) ?? null : null,
-    message: MESSAGES[row.type],
-  }));
+export type NotificationRecord = ReturnType<typeof describeNotification>;
+
+export function assembleNotifications(rows: NotificationRow[], profiles: StudentProfileRecord[]) {
+  const actors = new Map(profiles.map(profile => [profile.userId, profile]));
+  return rows.map(row => describeNotification(row, actors.get(row.actorUserId ?? "")));
 }
 
-export function unreadCountOf(records: Array<{ read: boolean }>): number {
-  return records.filter((record) => !record.read).length;
-}
-
-export function actorLabel(record: NotificationRecord): string {
-  return record.actor?.fullName ?? "A student";
+export function filterActivity(rows: NotificationRecord[], filter: string, term: string) {
+  const tokens = (text: string) => text.toLowerCase().split(/[^\p{L}\p{N}\p{M}]+/u).filter(Boolean);
+  const words = tokens(term);
+  return rows.filter(row => {
+    if (filter === "Unread" ? row.read : filter !== "All" && filter !== row.group) return false;
+    const summary = tokens([row.group, row.title, row.detail, row.action].join(" "));
+    return words.every(word => summary.some(token => token.startsWith(word)));
+  });
 }

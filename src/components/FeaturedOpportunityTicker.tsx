@@ -46,12 +46,13 @@ function ListingCard({ item, saved, toggle, compact = false, onBroken }: {
   );
 }
 
-function PosterStrip({ items, loading, expanded, overflow, onOverflow, onBroken, saves }: {
+function PosterStrip({ items, loading, expanded, overflow, onOverflow, onBroken, saves, paused }: {
   saves: ReturnType<typeof useSavedListings>;
   items: Listing[];
   loading: boolean;
   expanded: boolean;
   overflow: boolean;
+  paused: boolean;
   onOverflow: (value: boolean) => void;
   onBroken: (href: string) => void;
 }) {
@@ -75,6 +76,42 @@ function PosterStrip({ items, loading, expanded, overflow, onOverflow, onBroken,
     resize.observe(row);
     return () => resize.disconnect();
   }, [items.length, expanded, loading, onOverflow]);
+
+  // Reset the full reading interval after any interaction, even a partial swipe.
+  useEffect(() => {
+    const row = track.current;
+    if (!row || paused || !overflow || expanded || loading) return;
+    let timer: number | undefined;
+    let visible = false;
+    let touching = false;
+    let hovering = false;
+    const schedule = () => {
+      window.clearTimeout(timer);
+      if (!visible || touching || hovering || document.hidden || row.matches(":focus-within")) return;
+      timer = window.setTimeout(() => {
+        if (!document.querySelector('dialog[open], [aria-modal="true"], .mobile-section-bar [aria-expanded="true"]')) step(1);
+        schedule();
+      }, 4800);
+    };
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting && entry.intersectionRatio >= .35;
+      schedule();
+    }, {threshold: [0, .35]});
+    observer.observe(row);
+    const events = new AbortController();
+    const opts = { signal: events.signal, passive: true };
+    row.addEventListener("pointerenter", e => { hovering = e.pointerType === "mouse"; schedule(); }, opts);
+    row.addEventListener("pointerleave", () => { hovering = false; schedule(); }, opts);
+    row.addEventListener("pointerdown", () => { touching = true; schedule(); }, opts);
+    const end = () => { if (touching) { touching = false; schedule(); } };
+    window.addEventListener("pointerup", end, opts);
+    window.addEventListener("pointercancel", end, opts);
+    row.addEventListener("scroll", schedule, opts);
+    row.addEventListener("focusin", schedule, opts);
+    row.addEventListener("focusout", () => queueMicrotask(schedule), opts);
+    document.addEventListener("visibilitychange", schedule, opts);
+    return () => { window.clearTimeout(timer); observer.disconnect(); events.abort(); };
+  }, [loading, overflow, expanded, paused, items.length]);
 
   return (
     <div className="trend" data-swipe-ignore>
@@ -103,6 +140,13 @@ export default function FeaturedOpportunityTicker({ searchTerm = "" }: { searchT
   const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  const [paused, setPaused] = useState(() => matchMedia("(prefers-reduced-motion: reduce)").matches);
+  useEffect(() => {
+    const media = matchMedia("(prefers-reduced-motion: reduce)");
+    const change = () => setPaused(media.matches);
+    media.addEventListener("change", change);
+    return () => media.removeEventListener("change", change);
+  }, []);
   const [expanded, setExpanded] = useState(false);
   const [overflow, setOverflow] = useState(false);
   const [broken, setBroken] = useState<string[]>([]);
@@ -149,7 +193,7 @@ export default function FeaturedOpportunityTicker({ searchTerm = "" }: { searchT
   }, [searching]);
 
   const items = listings.filter((item) => searching
-    ? [item.title, item.organization, item.keywords].some((value) => value.toLowerCase().includes(query))
+    ? query.split(/\s+/).every(term => [item.title, item.organization, item.keywords, item.benefit].join(" ").toLowerCase().includes(term))
     : item.image?.trim() && !broken.includes(item.href));
 
   if (!loading && !items.length && !searching && !failed) return null;
@@ -160,20 +204,27 @@ export default function FeaturedOpportunityTicker({ searchTerm = "" }: { searchT
           {searching ? "Search results" : "Trending now"}
         </h2>
         {!searching && !loading && (overflow || expanded) && (
+          <div className="trend-controls">
+          {!expanded && <button type="button" className="trend-play" onClick={() => setPaused(p => !p)}
+            aria-label={paused ? "Play Trending slideshow" : "Pause Trending slideshow"}
+            title={paused ? "Play slideshow" : "Pause slideshow"}>
+            <Icon name={paused ? "play" : "pause"} />
+          </button>}
           <button type="button" className="link-pill" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
             {expanded ? "Show less" : "View all"} <Icon name={expanded ? "close" : "grid"} className="h-3.5 w-3.5" />
           </button>
+          </div>
         )}
       </div>
       {failed && <p role="alert" className="py-2 text-sm">Some opportunities couldn't load. Please try again later.</p>}
       {searching ? (
         <div className="grid gap-2 sm:grid-cols-2" aria-live="polite">
-          {loading ? "Searching…" : !items.length && !failed ? "No matches. Try a different search." : items.map((item) => (
+          {loading ? "Searching…" : !items.length && !failed ? "No matching listings. Try a different search." : items.map((item) => (
             <ListingCard key={item.href} compact item={item} saved={saves.isSaved(item.id)} toggle={saves.toggle} />
           ))}
         </div>
       ) : (
-        <PosterStrip saves={saves} items={items} loading={loading} expanded={expanded} overflow={overflow} onOverflow={setOverflow}
+        <PosterStrip paused={paused} saves={saves} items={items} loading={loading} expanded={expanded} overflow={overflow} onOverflow={setOverflow}
           onBroken={(href) => setBroken((old) => [...old, href])} />
       )}
     </section>

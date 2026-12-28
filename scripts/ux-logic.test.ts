@@ -315,12 +315,11 @@ test("dashboard next-up steps and strength ring share one count", () => {
   assert.equal(fresh.find((s) => s.key === "fields")?.hint, "Add Course");
 });
 
-test("mobile dashboard shortcut sits in the phone top bar, not only the drawer", () => {
+test("mobile header keeps the logo, notifications and account without a second dashboard", () => {
   const navbar = readFileSync(new URL("../src/components/Navbar.tsx", import.meta.url), "utf8");
-  assert.match(navbar, /className=\{`phone-topbar__btn phone-topbar__dash/);
-  assert.match(navbar, /href="\/dashboard"/);
-  const css = readFileSync(new URL("../src/dashboard.css", import.meta.url), "utf8");
-  assert.match(css, /\.phone-topbar__dash\.is-active\s*\{/);
+  const phone = navbar.slice(navbar.indexOf('<header className="phone-topbar'));
+  assert.match(phone,/phone-topbar__logo[\s\S]*NotificationBell[\s\S]*AccountMenu/);
+  assert.ok(!phone.includes('href="/dashboard"'));
   const page = readFileSync(new URL("../src/pages/DashboardPage.tsx", import.meta.url), "utf8");
   assert.ok(page.includes("dash-v2"));
   assert.ok(page.includes("BadgesPanel"));
@@ -341,17 +340,50 @@ test("phone swipe helper reads horizontal flings and stops at the ends", () => {
   assert.equal(adjacentSectionHref("/login", "next"), null);
 });
 
-test("phone dock has three destinations and exposes every section via Explore", () => {
-  const css = readFileSync(new URL("../src/index.css", import.meta.url), "utf8");
-  const phoneBlock = css.slice(css.lastIndexOf("@media (max-width: 767px)"));
-  assert.match(phoneBlock, /\.section-tabs-nav\s*\{[^}]*display: none;/);
-  assert.match(phoneBlock, /\.mobile-section-bar\s*\{[^}]*position: fixed;[^}]*bottom: calc\(10px \+ env\(safe-area-inset-bottom/);
-  assert.match(phoneBlock, /padding-bottom: calc\(76px \+ env\(safe-area-inset-bottom/);
+import { campusLinks, matchingSections, sections } from "../src/lib/discoveryLinks.ts";
+import { activity, describeNotification, filterActivity, mapNotificationRow } from "../src/lib/notifications.ts";
+
+test("four phone destinations keep only campus shortcuts above the dock", () => {
   const dock = readFileSync(new URL("../src/components/MobileSectionBar.tsx", import.meta.url), "utf8");
-  assert.match(dock, /href="\/"[\s\S]*Home[\s\S]*Explore[\s\S]*href="\/dashboard"/);
-  assert.ok(dock.includes('SECTION_TABS.filter') && dock.includes('showModal()'));
-  const app = readFileSync(new URL("../src/App.tsx", import.meta.url), "utf8");
-  assert.ok(app.includes("MobileSectionBar"));
+  assert.match(dock, /href="\/"[\s\S]*Home[\s\S]*Explore[\s\S]*href="\/circle"[\s\S]*href="\/dashboard"/);
+  assert.ok(dock.includes("campusLinks.map") && !dock.includes("showModal"));
+  assert.deepEqual(campusLinks.map(item=>item.href), ["/colleges","/college-videos","/college-reviews","/mentors"]);
+  const navbar = readFileSync(new URL("../src/components/Navbar.tsx",import.meta.url),"utf8");
+  assert.ok(!navbar.includes("phone-topbar__dash"));
+  const css = readFileSync(new URL("../src/index.css", import.meta.url), "utf8");
+  assert.match(css,/\.phone-dock\s*\{[^}]*position:\s*fixed;[^}]*safe-area-inset-bottom/);
+  assert.match(css,/body:has\(\.phone-dock\)[^{]*\{[^}]*padding-bottom:[^}]*safe-area-inset-bottom/);
+});
+
+test("Home keeps every original Explore destination, including related search terms", () => {
+  const routes = sections.map(s=>s.href);
+  assert.equal(new Set(routes).size,routes.length);
+  for (const path of ["/crew","/pulse","/circle","/applications","/explore","/hackathons","/events",
+    "/opportunities/internships","/opportunities/certifications","/opportunities/research","/opportunities/competitions"]) {
+    assert.ok(routes.includes(path),path);
+  }
+  assert.equal(matchingSections("  campus TOUR ")[0].href,"/college-videos");
+  assert.equal(matchingSections("teammate")[0].href,"/crew");
+  assert.equal(matchingSections("quiz")[0].href,"/assessments");
+});
+
+test("All inbox events have searchable details, clear actions and internal destinations", () => {
+  const sql=readFileSync(new URL("../supabase/migrations/20261228000514_student_activity_inbox.sql",import.meta.url),"utf8");
+  const check=sql.split("check (type in (")[1].split("))")[0];
+  assert.deepEqual([...check.matchAll(/'([a-z_]+)'/g)].map(x=>x[1]).sort(),Object.keys(activity).sort());
+  const destination = "12345678-1234-1234-1234-123456789012";
+  const rows = Object.keys(activity).map(type => {
+    const raw=mapNotificationRow({id:type,type,destination,subject:"Campus Cup",read_at:type==="registered"?"today":null});
+    assert.ok(raw);
+    const item=describeNotification(raw);
+    assert.ok(item.title && item.action && /^\/[a-z]/.test(item.href));
+    return item;
+  });
+  assert.equal(filterActivity(rows,"Competitions","live cup")[0].href,"/opportunities/"+destination);
+  assert.equal(filterActivity(rows,"Unread","registration complete").length,0);
+  assert.equal(filterActivity(rows,"Teams","invitation")[0].href,"/teams/"+destination);
+  assert.equal(filterActivity(rows,"Assessments","results")[0].href,"/assessment/"+destination);
+  assert.equal(mapNotificationRow({type:"constructor"}),null);
 });
 
 test("badge criteria evaluate against live activity counts", () => {

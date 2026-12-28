@@ -1,48 +1,95 @@
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import PackIcon from "./ui/Icon";
 import { Link, useLocation } from "../lib/router";
 import { useAuth } from "../context/AuthContext";
 import { getUnreadNotificationCount } from "../lib/dataAccess";
+import { describeNotification, mapNotificationRow, type NotificationRecord } from "../lib/notifications";
+import { supabase } from "../lib/supabase";
 
 export const NOTIFICATIONS_CHANGED = "javlin:notifications-changed";
+export const NOTICE_RECEIVED = "javlin:notice-received";
 
-/** Lets any surface (bell, list, dashboard card) refresh without a context. */
 export function announceNotificationsChanged() {
   window.dispatchEvent(new Event(NOTIFICATIONS_CHANGED));
 }
 
-/**
- * Unread count for the signed-in student. Re-reads on navigation and after any
- * notification mutation; an unavailable backend simply reads as zero, so the
- * bell never becomes a broken dependency for the rest of the app.
- */
-export function useUnreadNotificationCount(): number {
-  const { user } = useAuth();
+let channelSequence = 0;
+const Unread = createContext(0);
+export const useUnreadNotificationCount = () => useContext(Unread);
+
+// One subscription for the whole app, including both responsive bell buttons.
+export function NotificationProvider({children}: {children: ReactNode}) {
+  const id = useAuth().user?.id;
+  const [value, setValue] = useState({id, count:0});
   const { path } = useLocation();
-  const [count, setCount] = useState(0);
-  const [tick, setTick] = useState(0);
-
+  const inTest = path.startsWith("/assessment/");
   useEffect(() => {
-    const bump = () => setTick((value) => value + 1);
-    window.addEventListener(NOTIFICATIONS_CHANGED, bump);
-    return () => window.removeEventListener(NOTIFICATIONS_CHANGED, bump);
-  }, []);
+    const db = supabase;
+    if (!id || !db || inTest) return;
+    let active = true;
+    let pending = 0;
+    let subscribed = false;
+    let fallback: number | undefined;
+    let refreshTimer: number | undefined;
+    let channel: ReturnType<typeof db.channel> | null = null;
 
-  useEffect(() => {
-    if (!user) {
-      setCount(0);
-      return;
+    async function refresh() {
+      const request = ++pending;
+      const result = await getUnreadNotificationCount();
+      if (!result.error && active && request === pending) setValue({id, count:result.data});
     }
-    let cancelled = false;
-    getUnreadNotificationCount().then((result) => {
-      if (!cancelled) setCount(result.error ? 0 : result.data);
-    });
+    function schedule() {
+      window.clearTimeout(refreshTimer);
+      refreshTimer = window.setTimeout(refresh, 150);
+    }
+    function disconnect() {
+      window.clearInterval(fallback);
+      if (channel) void db!.removeChannel(channel);
+      channel = null;
+      subscribed = false;
+    }
+    function connect() {
+      if (document.hidden) { disconnect(); return; }
+      if (channel) return;
+      schedule();
+      // A fast tab switch can reconnect before the last channel finishes leaving.
+      const stream = db!.channel("activity:" + ++channelSequence);
+      channel = stream;
+      const filter = {schema:"public", table:"student_notifications", filter:"user_id=eq." + id};
+      stream.on("postgres_changes", {...filter, event:"INSERT"}, event => {
+        if (!active || channel !== stream || document.hidden) return;
+        const row = mapNotificationRow(event.new);
+        if (!row || row.userId !== id) return;
+        announceNotificationsChanged();
+        if (!row.readAt) window.dispatchEvent(new CustomEvent<NotificationRecord>(NOTICE_RECEIVED, {
+          detail: describeNotification(row),
+        }));
+      }).on("postgres_changes", {...filter, event:"UPDATE"}, () => {
+        if (active && channel === stream) announceNotificationsChanged();
+      }).subscribe(status => {
+        if (channel !== stream || !active) return;
+        subscribed = status === "SUBSCRIBED";
+        if (subscribed) announceNotificationsChanged();
+      });
+      // If WebSockets are blocked, refresh only in a visible authenticated tab.
+      fallback = window.setInterval(() => { if (!subscribed && !document.hidden) announceNotificationsChanged(); }, 60000);
+    }
+    connect();
+    window.addEventListener(NOTIFICATIONS_CHANGED, schedule);
+    document.addEventListener("visibilitychange", connect);
+    window.addEventListener("focus", schedule);
     return () => {
-      cancelled = true;
+      active = false;
+      window.clearTimeout(refreshTimer);
+      window.removeEventListener(NOTIFICATIONS_CHANGED, schedule);
+      document.removeEventListener("visibilitychange", connect);
+      window.removeEventListener("focus", schedule);
+      disconnect();
     };
-  }, [user, path, tick]);
+  }, [id, inTest]);
 
-  return count;
+  useEffect(() => { if (id && !inTest) announceNotificationsChanged(); }, [id, path, inTest]);
+  return <Unread.Provider value={id && value.id === id ? value.count : 0}>{children}</Unread.Provider>;
 }
 
 function badgeLabel(count: number): string {

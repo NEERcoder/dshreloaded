@@ -50,3 +50,27 @@ export function installFeedback() {
     cue("tap");
   }, true);
 }
+
+// A short double bell for a new foreground event. Drop blocked sounds instead
+// of queuing them to play at the next tap. Never send audio into a recorded test.
+let lastNotice = 0;
+export function notificationChime() {
+  if (!enabled || document.hidden || location.pathname.startsWith("/assessment/") ||
+      Date.now() - lastNotice < 1600 || !ctx || ctx.state !== "running") return;
+  const ac = ctx;
+  lastNotice = Date.now();
+  try {
+    for (const [delay, hz, level] of [[0, 825, .105], [.115, 1235, .085]]) {
+      const t = ac.currentTime + delay;
+      const wave = ac.createOscillator();
+      const gain = ac.createGain();
+      wave.frequency.setValueAtTime(hz, t);
+      gain.gain.setValueAtTime(.0001, t);
+      gain.gain.exponentialRampToValueAtTime(level, t + .007);
+      gain.gain.exponentialRampToValueAtTime(.0001, t + .37);
+      wave.connect(gain).connect(ac.destination);
+      wave.start(t);
+      wave.stop(t + .39);
+    }
+  } catch { /* Browser audio can be restricted by the device. */ }
+}

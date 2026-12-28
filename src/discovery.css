@@ -21,7 +21,7 @@
 }
 @container (min-width: 510px) { .trend__row { --per-row: 3; } }
 @container (min-width: 800px) { .trend__row { --per-row: 4; --gap: 14px; } }
-@container (min-width: 1100px) { .trend__row { --per-row: 5; } }
+@container (min-width: 1100px) { .trend__row:has(> :nth-child(6)), .trend__row.is-expanded { --per-row: 5; } }
 .trend__poster {
   display: block;
   aspect-ratio: 4 / 5;
@@ -71,7 +71,6 @@
 .trend .is-next { right: -13px; }
 .home-overview { padding-block: 1rem; }
 .home-overview .on-navy { padding-block: 1rem 0; }
-.home-overview__search input { height: 42px; border-radius: 14px; }
 .home-overview__section { margin-top: 14px; }
 .home-overview__lower { margin-top: 14px; gap: 14px; }
 @media (max-width: 767px) {
@@ -300,27 +299,19 @@
 @media (max-width: 767px) {
   .jv-page { padding-block: 10px 14px; }
   .jv-browser { gap: 9px; }
-  .home-overview__quick-actions { display: grid; grid-template-columns: 1fr 1fr 1.25fr; gap: 5px; margin-top: 8px; }
-  .home-overview__quick-actions a { min-width: 0; padding: 0 4px; gap: 4px; }
-  .home-overview__browse-arrow { display: none; }
-  .home-overview__browse-title { font-size: 12px; }
   .page-hero { padding-block: 13px; }
   .page-hero .page-lede { font-size: 14px; line-height: 1.4; }
 }
-@media (max-width: 359px) {
-  .home-overview__quick-actions svg, .home-overview__browse-description { display: none; }
 
-  .home-overview__browse-title { font-size: 11px; }
-}
 
 /* The bookmark is a sibling of the link so saving never follows the card. */
 .trend-card { position:relative; display:flex; min-width:0; scroll-snap-align:start; border-radius:15px; overflow:hidden; color:#10223c; background:#fff; }
-.trend-card__link { display:flex; flex-direction:column; width:100%; }
+.trend-card__link { display:flex; flex-direction:column; width:100%; min-width:0; }
 .trend-card .trend__poster { width:100%; border-radius:0; scroll-snap-align:none; }
 .trend-card__copy { padding:11px 12px 12px; flex:1; display:flex; flex-direction:column; }
 .trend-card__copy small { text-transform:uppercase; color:#1356c2; letter-spacing:.07em; font-size: 12px; font-weight:800; }
 .trend-card__copy h3 { margin:3px 0; font-size:15px; font-weight:780; letter-spacing:-.025em; line-height:1.27; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; overflow-wrap:anywhere; }
-.trend-card__copy p { font-size:12px; font-weight:550; color:#536683; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+#root .trend-card__copy p { font-size:13px; line-height:1.4; font-weight:550; color:#536683; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .trend-card__bottom { margin-top:auto; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:5px; }
 .trend-card__bottom:not(:empty) { padding-top:9px; }
 .trend-card__bottom span { font-size:11px; font-weight:650; color:#415a78; display:flex; align-items:center; gap:4px; }
@@ -347,7 +338,7 @@
   .save-feedback { bottom:calc(84px + env(safe-area-inset-bottom,0px)); }
   .trend-card__copy { padding:8px 9px 10px; }
   .trend-card__copy h3 { font-size:13px; }
-  .trend-card__copy p,.trend-card__bottom span { font-size:11px; }
+  .trend-card__bottom span { font-size:11px; }
   .trend-card__copy small { font-size: 12px; }
   .trend-value { font-size:12px; }
   .trend-card__bottom:not(:empty) { padding-top:6px; }
@@ -420,3 +411,12 @@
   .folio-mini .circle-person__avatar { width:42px; height:42px; }
   .circle-tools .jv-circle-chips .jv-chipbtn { padding-inline:4px; gap:4px; }
 }
+
+.trend-controls { display:flex; align-items:center; gap:6px; }
+.trend-play {
+  display:grid; place-items:center; border-radius:50%; width:38px; height:38px;
+  color:white; background:#193658;
+}
+.trend-play:hover {background:#1057cd}
+.trend-play svg {width:19px;height:19px}
+.trend-controls .link-pill {min-height:38px}

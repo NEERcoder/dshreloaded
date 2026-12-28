@@ -3,6 +3,10 @@ import type { SVGProps } from "react";
 type IconProps = SVGProps<SVGSVGElement> & { name: string };
 
 const paths: Record<string, JSX.Element> = {
+  mentor: <><path d="m3 6 7-3 7 3-7 3zM6 8v2a4 4 0 0 0 8 0V8M3 21v-1a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v1M19 9h3m-1.5-1.5v3"/></>,
+  review: <><path d="M8 19H5a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3h14a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3h-6l-5 3z"/><path d="m12 6 1.5 3 3.4.5-2.5 2.4.6 3.4-3-1.6-3 1.6.6-3.4-2.5-2.4 3.4-.5z" fill="currentColor" stroke="none"/></>,
+  checklist: <><rect width="16" height="18" x="4" y="3" rx="3"/><path d="m8 9 1.5 1.5L12 7.8M15 9h2M8 15h8"/></>,
+  pause: <path d="M8 5v14m8-14v14" strokeWidth="3.5"/>,
   "compass": <><circle cx="12" cy="12" r="9.5"/><path fill="currentColor" fillOpacity=".16" d="m16.5 7.5-2.9 6.1-6.1 2.9 2.9-6.1z"/></>,
   "building": <><path d="m2 8 10-5.5L22 8v1H2zM5 12v6m4.7-6v6m4.6-6v6m4.7-6v6M3 21h18"/><circle cx="12" cy="6" r=".8" stroke="none" fill="currentColor"/></>,
   play: (

@@ -24,3 +24,6 @@ Thumbs.db
 
 # Extracted by scripts/campus-assets.mjs
 /public/campuses/*.webp
+
+# Local Supabase CLI state
+supabase/.temp/

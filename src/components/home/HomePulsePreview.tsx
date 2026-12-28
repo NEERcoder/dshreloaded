@@ -36,7 +36,7 @@ export default function HomePulsePreview() {
   return (
     <section className="home-overview__section home-overview__pulse" aria-labelledby="home-pulse">
       <div className="home-overview__section-heading">
-        <h2 id="home-pulse">Pulse</h2>
+        <h2 id="home-pulse" className="pulse-name">Pulse</h2>
         <Link href="/pulse">Campus news <Icon name="arrow" className="h-3.5 w-3.5" /></Link>
       </div>
 
@@ -51,7 +51,7 @@ export default function HomePulsePreview() {
       ) : posts.length === 0 ? (
         <div className="home-overview__empty">
           <p>No campus updates have been published yet.</p>
-          <Link href="/pulse">Visit Pulse</Link>
+          <Link href="/pulse" className="pulse-name">Visit Pulse</Link>
         </div>
       ) : (
         <div className="home-overview__pulse-layout">

@@ -1,148 +1,175 @@
-import {lazy as loadAssessment,Suspense as AssessmentBoundary} from "react";
-const AssessmentUpdates=loadAssessment(()=>import("../assessments/Links"));
-import { useCallback, useEffect, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import PageShell from "../components/PageShell";
 import Icon from "../components/Icon";
-import FeatureIcon from "../components/FeatureIcon";
-import { announceNotificationsChanged } from "../components/NotificationBell";
+import SoundSwitch from "../components/SoundSwitch";
+import { announceNotificationsChanged, NOTIFICATIONS_CHANGED, useUnreadNotificationCount } from "../components/NotificationBell";
 import { initialsOf } from "../components/circle/StudentCard";
-import { actorLabel, unreadCountOf } from "../lib/notifications";
+import { filterActivity, type ActivityGroup } from "../lib/notifications";
 import { Link } from "../lib/router";
 import { useAuth } from "../context/AuthContext";
 import {
-  getMyNotifications,
-  markAllNotificationsRead,
-  markNotificationRead,
-  type NotificationRecord,
+  getMyNotifications, markAllNotificationsRead, markNotificationRead, type NotificationRecord,
 } from "../lib/dataAccess";
-
 import "./notifications.css";
 
-function timeLabel(createdAt: string): string {
-  const date = new Date(createdAt);
-  if (Number.isNaN(date.getTime())) return "";
-  return date.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
+const AssessmentUpdates = lazy(() => import("../assessments/Links"));
+const icons: Record<ActivityGroup, string> = {
+  Circle: "users", Teams: "handshake", Competitions: "trophy", Internships: "briefcase", Assessments: "checklist",
+};
+const groups = ["All", "Unread", ...Object.keys(icons)];
+const dayFormat = new Intl.DateTimeFormat("en-IN", {day:"numeric", month:"long", year:"numeric"});
+const clock = new Intl.DateTimeFormat("en-IN", {hour:"numeric", minute:"2-digit"});
+function dayOf(stamp: string) {
+  const date = new Date(stamp);
+  const today = new Date();
+  if (date.toDateString() === today.toDateString()) return "Today";
+  today.setDate(today.getDate()-1);
+  return date.toDateString() === today.toDateString() ? "Yesterday" : dayFormat.format(date);
+}
+
+function BellArt() {
+  return <svg aria-hidden="true" className="inbox-art" viewBox="0 0 96 76" fill="none" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M9 44h9m-3-16 8 4m54 5 9-3m-7 15h8" stroke="#84a9ee"/>
+    <g transform="rotate(-12 48 38)" stroke="#1057cd">
+      <path d="M43 62c1 9 12 9 13 0M46 13v-2c0-6 7-6 7 0v2"/>
+      <path d="M26 57c-3 0-4-3-2-6 6-6 6-12 6-19a19 19 0 0 1 38 0c0 7 0 13 6 19 2 3 1 6-2 6Z" fill="#e0ecff"/>
+      <path d="M39 31q0-7 8-10" stroke="white" strokeWidth="5"/>
+    </g>
+    <circle cx="65" cy="17" r="10" fill="#ff812e" stroke="white"/>
+  </svg>;
+}
+
+function Inbox() {
+  const unread = useUnreadNotificationCount();
+  const [items, setItems] = useState<NotificationRecord[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [busy, setBusy] = useState("");
+  const [filter, setFilter] = useState("All");
+  const [query, setQuery] = useState("");
+  const [limit, setLimit] = useState(50);
+  const [reload, setReload] = useState(0);
+  const refresh = useCallback(() => setReload(n => n+1), []);
+  useEffect(() => {
+    let timer: number;
+    const sync = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(refresh, 220);
+    };
+    window.addEventListener(NOTIFICATIONS_CHANGED, sync);
+    return () => { window.clearTimeout(timer); window.removeEventListener(NOTIFICATIONS_CHANGED, sync); };
+  }, [refresh]);
+
+  useEffect(() => {
+    let current = true;
+    setLoading(true);
+    getMyNotifications(limit + 1).then(result => {
+      if (!current) return;
+      if (!result.error) setItems(result.data);
+      setError(result.error ? "Couldn’t refresh notifications." : "");
+      setLoading(false);
+    });
+    return () => { current = false; };
+  }, [limit, reload]);
+
+  async function mark(id?: string) {
+    if (busy) return;
+    setBusy(id || "all");
+    setActionError("");
+    const result = await (id ? markNotificationRead(id) : markAllNotificationsRead());
+    setBusy("");
+    if (result.error) setActionError(result.error);
+    else setItems(rows => rows.map(row => !id || row.id === id ? {...row, read:true} : row));
+    announceNotificationsChanged();
+  }
+
+  const visible = filterActivity(items.slice(0,limit), filter, query);
+  const filtered = filter !== "All" || !!query;
+  const hasMore = items.length > limit;
+  return <>
+    <div className="inbox-top">
+      <h1>Notifications</h1>
+      <SoundSwitch />
+    </div>
+    <div className="inbox-actions">
+      <label>
+        <Icon name="search"/>
+        <input type="search" value={query} placeholder="Search updates" aria-label="Search notifications"
+          onChange={e => setQuery(e.target.value)} />
+      </label>
+      <button className="inbox-mark" disabled={!!busy || !unread} onClick={() => mark()}>
+        <Icon name="check"/> {busy === "all" ? "Marking…" : "Mark all read"}
+      </button>
+    </div>
+    <nav className="inbox-filters" aria-label="Filter notifications" data-swipe-ignore>
+      {groups.map(group => <button key={group} type="button" aria-pressed={filter===group}
+        onClick={e => {setFilter(group); e.currentTarget.scrollIntoView({block:"nearest", inline:"nearest"});}}>
+        {group}{group==="Unread" && <b aria-live="polite">{unread}</b>}
+      </button>)}
+    </nav>
+    {error && <p role="alert">{error} <button onClick={refresh}>Try again</button></p>}
+    {actionError && <p role="alert">{actionError}</p>}
+    {loading && !items.length ? <p className="inbox-empty" role="status">Loading notifications…</p>
+    : !visible.length && !error ? (
+      <div className="inbox-empty" role="status">
+        <BellArt />
+        <h2>{hasMore ? "No matches in recent updates" : query ? "No matches" : filter==="Unread" ? "You’re all caught up" : filter==="All" ? "No notifications yet" : "No updates in this section"}</h2>
+        {filtered ? <button onClick={() => {setQuery("");setFilter("All");}}>Show all updates</button>
+          : <p>Requests, application updates and round results will appear here.</p>}
+      </div>
+    ) : (
+      <div className="inbox-feed" aria-busy={loading}>
+        {visible.map((item, i) => {
+          const day = dayOf(item.createdAt);
+          return <div key={item.id}>
+            {(!i || day !== dayOf(visible[i-1].createdAt)) && <h2>{day}</h2>}
+            <article className={item.read ? "" : "is-new"}>
+              <span className="inbox-symbol" data-group={item.group} aria-hidden="true">
+                {item.actor ? initialsOf(item.actor.fullName) : <Icon name={icons[item.group]}/>}
+              </span>
+              <div className="inbox-copy">
+                <div className="inbox-meta">
+                  <span>{item.group}</span>
+                  <time dateTime={item.createdAt}>{clock.format(new Date(item.createdAt))}</time>
+                  {!item.read && <b>New</b>}
+                </div>
+                <h3>{item.title}</h3>
+                {item.detail && <p>{item.actor ? <>
+                  <Link href={"/circle/"+item.actor.userId}>{item.actor.fullName}</Link>
+                  {item.detail.slice(item.actor.fullName.length)}
+                </> : item.detail}</p>}
+                <Link className="inbox-destination" href={item.href}
+                  onClick={() => {if (!item.read) void mark(item.id);}}>
+                  {item.action} <Icon name="arrow"/>
+                </Link>
+              </div>
+              {!item.read && <button className="inbox-check" disabled={!!busy}
+                aria-label={"Mark as read, "+item.title} title="Mark as read" onClick={() => mark(item.id)}>
+                <Icon name={busy===item.id ? "loader" : "check"}/>
+              </button>}
+            </article>
+          </div>;
+        })}
+      </div>
+    )}
+    {hasMore && <button className="inbox-more" disabled={loading}
+      onClick={() => setLimit(n => n+50)}>{loading ? "Loading…" : "Load older updates"}</button>}
+    {!filtered && <Suspense fallback={null}><AssessmentUpdates /></Suspense>}
+  </>;
 }
 
 export default function NotificationsPage() {
-  const { user, loading: authLoading } = useAuth();
-
-  const [notifications, setNotifications] = useState<NotificationRecord[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [busyId, setBusyId] = useState<string | null>(null);
-  const [unreadOnly, setUnreadOnly] = useState(false);
-  const [markingAll, setMarkingAll] = useState(false);
-
-  const load = useCallback(() => {
-    if (!user) {
-      setNotifications([]);
-      setLoading(false);
-      return;
-    }
-    let cancelled = false;
-    setError(null);
-    setLoading(true);
-    getMyNotifications().then((result) => {
-      if (cancelled) return;
-      if (result.error) setError(result.error);
-      setNotifications(result.data);
-      setLoading(false);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [user]);
-
-  useEffect(() => load(), [load]);
-
-  const unreadOnPage = unreadCountOf(notifications);
-
-  async function markRead(notificationId: string) {
-    setBusyId(notificationId);
-    setActionError(null);
-    const result = await markNotificationRead(notificationId);
-    setBusyId(null);
-    if (result.error) return setActionError(result.error);
-    setNotifications(items => items.map(item => item.id === notificationId ? {...item, read: true} : item));
-    announceNotificationsChanged();
-  }
-
-  async function markAll() {
-    setMarkingAll(true);
-    setActionError(null);
-    const result = await markAllNotificationsRead();
-    setMarkingAll(false);
-    if (result.error) return setActionError(result.error);
-    setNotifications(items => items.map(item => ({...item, read: true})));
-    announceNotificationsChanged();
-  }
-
-  const visible = notifications.filter(item => !unreadOnly || !item.read);
-  const busy = markingAll || busyId !== null;
-  return (
-    <PageShell title="Notifications | JAVLIN" description="Connection requests and acceptances, newest first.">
-      <section className="inbox" aria-label="Notifications">
-        <header>
-          <span><FeatureIcon name="notification" className="h-5 w-5" /></span>
+  const {user,loading} = useAuth();
+  return <PageShell title="Notifications | JAVLIN" description="Your connections, teams, applications, competition rounds and assessments.">
+    <section className="inbox" aria-label="Notifications">
+      {loading ? <p className="inbox-empty" role="status">Loading notifications…</p>
+        : user ? <Inbox key={user.id}/> : <div className="inbox-empty">
+          <BellArt />
           <h1>Notifications</h1>
-          {user && unreadOnPage > 0 && <button type="button" onClick={markAll} disabled={busy}>
-            {markingAll ? "Marking…" : "Mark all as read"}
-          </button>}
-        </header>
-              {user && <AssessmentBoundary fallback={null}><AssessmentUpdates/></AssessmentBoundary>}
-        {authLoading || loading ? <p className="inbox-empty" role="status">Loading notifications…</p> : !user ? (
-          <div className="inbox-empty">
-            <p>Sign in to see your connection requests and updates.</p>
-            <Link href="/login?next=%2Fnotifications" className="btn-primary">Sign in</Link>
-          </div>
-        ) : error ? (
-          <p role="alert">Couldn’t load your notifications. {error}</p>
-        ) : (
-          <>
-            <div className="inbox-filters" role="group" aria-label="Show notifications">
-              <button aria-pressed={!unreadOnly} onClick={()=>setUnreadOnly(false)}>All</button>
-              <button aria-pressed={unreadOnly} onClick={()=>setUnreadOnly(true)}>
-                Unread <b aria-live="polite">{unreadOnPage}</b>
-              </button>
-            </div>
-            {actionError && <p role="alert">{actionError}</p>}
-            {!visible.length ? (
-              <div className="inbox-empty" role="status">
-                <p>{unreadOnly ? "No unread notifications." : "You’re all caught up."}</p>
-                <Link href="/circle">Find people on Circle <Icon name="arrow" /></Link>
-              </div>
-            ) : (
-              <ul>
-                {visible.map(item => (
-                  <li key={item.id} className={item.read ? "" : "is-new"}>
-                    <span className="inbox-avatar">{item.actor ? initialsOf(item.actor.fullName) : <Icon name="users" />}</span>
-                    <div>
-                      <p>{item.actor ? (
-                        <Link href={"/circle/" + item.actor.userId}>{item.actor.fullName}</Link>
-                      ) : <strong>{actorLabel(item)}</strong>} {item.message}</p>
-                      <div className="inbox-meta">
-                        {!item.read && <b>New</b>}
-                        <time dateTime={item.createdAt}>{timeLabel(item.createdAt)}</time>
-                        {item.type === "connection_request" && item.connectionId && (
-                          <Link href="/circle/connections">Review request <Icon name="arrow" /></Link>
-                        )}
-                      </div>
-                    </div>
-                    {!item.read && (
-                      <button type="button" onClick={()=>markRead(item.id)} disabled={busy}
-                        aria-label={"Mark as read – " + actorLabel(item)} title="Mark as read">
-                        {busyId === item.id ? "…" : <Icon name="check" />}
-                      </button>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </>
-        )}
-      </section>
-    </PageShell>
-  );
+          <p>Sign in to see team invites, application updates, live rounds and results.</p>
+          <Link href="/login?next=%2Fnotifications" className="btn-primary">Sign in <Icon name="arrow"/></Link>
+        </div>}
+    </section>
+  </PageShell>;
 }

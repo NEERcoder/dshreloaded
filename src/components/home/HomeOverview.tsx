@@ -1,77 +1,43 @@
-import { FormEvent, useState } from "react";
+import { matchingSections } from "../../lib/discoveryLinks";
 import { Link } from "../../lib/router";
 import Icon from "../Icon";
-import PackIcon from "../ui/Icon";
 import FeaturedOpportunityTicker from "../FeaturedOpportunityTicker";
 import HomePeoplePreview from "./HomePeoplePreview";
 import HomePulsePreview from "./HomePulsePreview";
 import { useSectionSearch } from "../../context/SectionSearchContext";
 
-const BROWSE_CATEGORIES = [
-  { label: "Internships", description: "Compare openings", href: "/opportunities/internships", pack: "internships" },
-  { label: "Competitions", description: "Solo or team entries", href: "/opportunities/competitions", pack: "competitions" },
-  { label: "Certifications", href: "/opportunities/certifications", pack: "certifications" },
-  { label: "Research", href: "/opportunities/research", pack: "research" },
-  { label: "Events", href: "/events", pack: "events" },
-  { label: "Circle", href: "/circle", pack: "circle" },
-] as const;
-
 export default function HomeOverview() {
-  // The shared section bar owns this query on phones; the desktop form below
-  // keeps its type-then-submit behaviour against the same state.
-  const [searchTerm, setSearchTerm] = useSectionSearch("Search internships, certifications...");
-  const [searchInput, setSearchInput] = useState("");
-
-  function submitSearch(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setSearchTerm(searchInput.trim());
-  }
-
-  function clearSearch() {
-    setSearchInput("");
-    setSearchTerm("");
-  }
+  const [searchTerm, setSearchTerm] = useSectionSearch("Search opportunities or sections");
+  const searching = !!searchTerm.trim();
+  const matches = matchingSections(searchTerm);
+  const browse = (
+    <section className={"home-overview__section home-overview__browse" + (!matches.length ? " no-sections" : "")} aria-labelledby="browse-by-type">
+      <div className="home-overview__section-heading">
+        <h2 id="browse-by-type">{!searching ? "Explore opportunities" : matches.length ? "Matching sections" : "Search sections"}</h2>
+        <label className="topic-search">
+          <Icon name="search" />
+          <input aria-label="Search opportunities or sections" type="search" value={searchTerm}
+            onChange={e => setSearchTerm(e.target.value)} placeholder="Search sections and listings" />
+        </label>
+      </div>
+      {matches.length > 0 && <nav className="topic-links" aria-labelledby="browse-by-type">
+        {matches.map(({href,label,icon}) => (
+          <Link key={href} href={href}>
+            <Icon name={icon} />
+            <span className={href === "/pulse" ? "pulse-name" : undefined}>{label}</span>
+          </Link>
+        ))}
+      </nav>}
+    </section>
+  );
 
   return (
     <div className="home-overview">
       <div className="home-overview__inner">
-        <form className="home-overview__search jv-hide-mobile" role="search" onSubmit={submitSearch}>
-          <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2" />
-          <input
-            type="search"
-            value={searchInput}
-            onChange={(event) => setSearchInput(event.target.value)}
-            placeholder="Search internships, certifications..."
-            aria-label="Search opportunities"
-          />
-          {searchInput && (
-            <button type="button" onClick={clearSearch} aria-label="Clear opportunity search">
-              <Icon name="close" className="h-4 w-4" />
-            </button>
-          )}
-        </form>
-
-        <FeaturedOpportunityTicker searchTerm={searchTerm} />
-
-        <section className="home-overview__section home-overview__browse" aria-labelledby="browse-by-type">
-          <div className="home-overview__section-heading">
-            <h2 id="browse-by-type">Explore opportunities</h2>
-          </div>
-          <nav className="topic-links" aria-labelledby="browse-by-type">
-            {BROWSE_CATEGORIES.map((category, index) => (
-              <Link key={category.href} href={category.href} className={index < 2 ? "topic-primary" : undefined}>
-                <PackIcon name={category.pack} size={22} />
-                <span>{category.label}{"description" in category && <small>{category.description}</small>}</span>
-              </Link>
-            ))}
-          </nav>
-
-          <nav className="home-overview__quick-actions" aria-label="Quick actions">
-            <Link href="/explore"><Icon name="building" className="h-4 w-4" />Colleges</Link>
-            <Link href="/college-reviews"><Icon name="star" className="h-4 w-4" />Reviews</Link>
-            <Link href="/applications"><Icon name="book" className="h-4 w-4" />Applications</Link>
-          </nav>
-        </section>
+        <div className={searching ? "home-finder is-searching" : "home-finder"}>
+          <FeaturedOpportunityTicker searchTerm={searchTerm} />
+          {browse}
+        </div>
 
         <div className="home-overview__lower">
           <div className="home-overview__people-column">

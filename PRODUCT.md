@@ -20,13 +20,13 @@ Students can check the facts and act in the same place. Show the prize or stipen
 Mobile first, with keyboard and desktop support. Students move between short browsing sessions and longer forms or timed tests. Put the next action within reach. Give long answers and full campus images room.
 
 ## Capabilities and Constraints
-Keep the existing routes, data, consent flow, roles, timers, save behavior and submission rules. Keep the three main phone destinations easy to reach. Use real campus photos, facts and ratings only when available.
+Keep the existing routes, data, consent flow, roles, timers, save behavior and submission rules. Keep the four main phone destinations easy to reach. Use real campus photos, facts and ratings only when available.
 
 ## Brand Commitments
 JAVLIN should feel direct, optimistic and precise. Use blue for primary actions, orange for emphasis, dark navy for text and white or cool grays for surfaces. Make state changes clear with words as well as color. Use short, specific English.
 
 ## Evidence on Hand
-The product owner's guidance prioritizes compact phone layouts, clear registration status and easy movement between search, detail, team and quiz screens. The current product has campus galleries and a three-destination phone dock.
+The product owner's guidance prioritizes compact phone layouts, clear registration status and easy movement between search, detail, team and quiz screens. The current product has campus galleries and a four-destination phone dock with campus shortcuts above Explore.
 
 ## Product Principles
 - Put the decision and its most important facts together.

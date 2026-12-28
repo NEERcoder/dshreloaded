@@ -16,16 +16,11 @@
   :is(.dir-subhead a,.launch-event a,.review-listing,.entry-team,.campus__link) svg:last-child {transition:transform .18s}
   :is(.dir-subhead a,.launch-event a,.review-listing,.entry-team,.campus__link):hover>svg:last-child {transform:translateX(2px)}
 }
-@media (hover:hover) {
-  .home-overview__quick-actions a:hover {box-shadow:0 4px 14px #0b27531a;border-color:#adcaf8}
-
-}
 @media(max-width:767px){
   .phone-topbar .phone-topbar__btn,.phone-topbar .phone-topbar__bell {min-height:40px;min-width:36px}
   .phone-topbar .phone-topbar__logo img {height:30px}
   .mobile-section-bar a,.mobile-section-bar button {font-weight:680}
 
-  .home-overview__quick-actions a {min-height:36px}
 
   :where(.card,.campus,.directory,.jv-admin) :is(input[type=text],input[type=search],textarea) {font-size:max(16px,1rem)}
 }
@@ -154,7 +149,7 @@ body {
 #root :is(.mobile-section-bar,.phone-topbar,.mobile-search,.section-navy,.on-navy,.navy-canvas) input:where(.bg-transparent)::placeholder {
   color: inherit;
 }
-#root :is(.dir-search,.auth-body,.field-group,.home-overview__search,.review-controls) input::placeholder {
+#root :is(.dir-search,.auth-body,.field-group,.topic-search,.review-controls) input::placeholder {
   color:#42536a;
 }
 #root .section-search input::placeholder { color: #d2deef; }
@@ -167,9 +162,6 @@ body {
 #root .home-overview__crew { align-items:center; flex-wrap:wrap; gap:12px; padding:16px; }
 #root .home-overview__crew > div { flex:1 1 13rem; }
 #root .home-overview__crew p { color:var(--jv-secondary); margin-top:6px; }
-#root .home-overview__quick-actions { gap: 8px; padding-top: 10px; border-top: 1px solid var(--jv-divider); }
-#root .home-overview__quick-actions a { font-size: 13px; padding: 4px 0; min-height: 40px; border: 0; color:#104cae; background: none; }
-#root .home-overview__quick-actions a:hover { text-decoration:underline; box-shadow:none; }
 .homepage-carousel-window, .mentor-carousel { overflow-x:auto; scroll-snap-type:x proximity; }
 .homepage-carousel-track > *, .mentor-track > * {scroll-snap-align:start}
 .next-preview {
@@ -219,7 +211,6 @@ body {
   #root .trend-heading {font-size:1.3rem}
 }
 @media (max-width: 360px) {
-  #root .home-overview__quick-actions a svg {display:none}
 }
 @media (prefers-reduced-motion:reduce) {
   #root *, #root *::before, #root *::after {
