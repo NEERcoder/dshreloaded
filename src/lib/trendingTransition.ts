@@ -12,6 +12,7 @@ export function rememberTrendingCard(event:MouseEvent<HTMLAnchorElement>) {
 }
 
 export function expandTrendingDetail(node:HTMLElement|null) {
+  if("startViewTransition" in document)return;
   if(!node || !origin) return;
   const {rect,href,at}=origin;
   origin=undefined;

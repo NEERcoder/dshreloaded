@@ -25,8 +25,10 @@
     "@supabase/supabase-js": "^2.109.0",
     "fflate": "^0.8.2",
     "firebase": "13.4.0",
+    "jsqr": "^1.4.0",
     "papaparse": "^5.5.3",
     "pdfjs-dist": "^5.4.624",
+    "qrcode.react": "^4.2.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },

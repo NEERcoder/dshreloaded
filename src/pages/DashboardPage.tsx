@@ -796,6 +796,7 @@ export default function DashboardPage() {
               </section>
 
               <nav className="student-shortcuts" aria-label="Student tools">
+                <Link href="/tickets"><Icon name="calendar"/> My tickets</Link>
                 <Link href="/resumes"><Icon name="book"/> My resumes</Link>
                 <Link href="/certificates"><Icon name="award"/> My certificates</Link>
                 <Link href="/messages"><Icon name="message"/> Messages</Link>

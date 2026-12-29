@@ -9,7 +9,7 @@ import { useAuth } from "../context/AuthContext";
 import { acceptConnectionRequest, rejectConnectionRequest, getMyNotifications, type NotificationRecord } from "../lib/dataAccess";
 
 const icons: Record<ActivityGroup, string> = {
-  Messages:"message", Circle: "users", Teams: "handshake", Competitions: "trophy", Internships: "briefcase", Assessments: "checklist",
+  Events:"calendar", Messages:"message", Circle: "users", Teams: "handshake", Competitions: "trophy", Internships: "briefcase", Assessments: "checklist",
 };
 const dayFormat = new Intl.DateTimeFormat("en-IN", {day:"numeric", month:"long", year:"numeric"});
 const clock = new Intl.DateTimeFormat("en-IN", {hour:"numeric", minute:"2-digit"});

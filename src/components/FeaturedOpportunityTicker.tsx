@@ -38,7 +38,7 @@ function ListingCard({ item, saved, toggle, compact = false, onBroken }: {
           <h3>{item.title}</h3>
           <p>{item.organization}</p>
           <div className="trend-card__bottom">
-            {item.benefit && <b className={`trend-value is-${item.tone}`}>{item.tone==="cash" && <Icon name="banknote"/>}{item.benefit}</b>}
+            {item.benefit && <b className={`trend-value is-${item.tone}`}>{(item.tone==="cash"||item.tone==="pay") && <Icon name="banknote"/>}{item.benefit}</b>}
             {remaining && <span><Icon name="clock" />{remaining.label}</span>}
           </div>
         </div>
@@ -170,7 +170,7 @@ export default function FeaturedOpportunityTicker({ searchTerm = "" }: { searchT
             if (!searching && !event.featured) continue;
             if (eventRegistrationClosed(event)) continue;
             const start = deadlineInstant(event.startsAt, null);
-            items.push({ id: "event:" + event.id, kind: "Event", benefit: event.ticketPrice || (start ? formatDeadlineInIst(start) : undefined),
+            items.push({ id: "event:" + event.id, kind: "Event", benefit: event.reward || event.ticketPrice || (start ? formatDeadlineInIst(start) : undefined),
               tone: "event", deadline: deadlineInstant(null, event.registrationDeadline), title: event.title, organization: event.organizer, image: event.imageUrl,
               href: `/events?event=${encodeURIComponent(event.id)}`, keywords: searchKey(["event", event.city, event.category, event.mode, event.venue, event.description, event.eligibility].join(" ")) });
           }

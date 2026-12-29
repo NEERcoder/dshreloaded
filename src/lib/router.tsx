@@ -1,3 +1,4 @@
+import {carry} from "./carry";
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode, type MouseEvent } from "react";
 import { smoothScrollToElement } from "./motion";
 import { canonicalizePath } from "./javlinRoute";
@@ -38,12 +39,11 @@ export function RouterProvider({ children }: { children: ReactNode }) {
       if (canonical !== window.location.pathname) {
         window.history.replaceState(null, "", canonical + window.location.search);
       }
-      setPath(canonical);
-      setSearch(window.location.search);
+      carry(path+search,canonical+window.location.search,()=>{setPath(canonical);setSearch(window.location.search)},true);
     };
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
-  }, []);
+  }, [path,search]);
 
   const navigate = useCallback((to: string, opts?: { replace?: boolean }) => {
     if (to === "/notifications" && path!=="/notifications" && !opts?.replace) {
@@ -60,8 +60,7 @@ export function RouterProvider({ children }: { children: ReactNode }) {
     } else {
       window.history.pushState(null, "", url);
     }
-    setPath(nextPath);
-    setSearch(nextQuery);
+    carry(current,url,()=>{setPath(nextPath);setSearch(nextQuery)});
     // Scroll-to-top is handled by PageTransition after exit animation
   }, [path, search]);
 

@@ -113,3 +113,49 @@ a.chat-person:hover strong{text-decoration:underline}
 @media(prefers-reduced-motion:reduce){.rail-pause{display:none}}
 @media(max-width:360px){.preview-category .discover-end h3 a{font-size:15px}.preview-category .discover-end h3 svg{display:none}.preview-category .discover-end div{gap:3px}.preview-category .discover-end button{width:31px;flex-basis:31px}}
 .preview-category .discover-strip>p{font-size:14px;padding:0 0 4px}.preview-category .discover-end>div>a{padding-inline:4px}
+.pass-form,.pass{margin:14px auto;background:white;color:#102747;display:grid;gap:12px;border:1px solid #ceddef;border-radius:17px;padding:18px;max-width:680px;min-width:0;overflow-wrap:anywhere}
+.pass-form input:not([type=checkbox]),.pass-form select{display:block;border:1px solid #aabaCF;background:#f7faff;color:#132843;font:inherit;font-size:16px;min-width:0;width:100%;padding:10px;border-radius:9px}
+.pass-form button:not(.btn-primary){font-weight:650;color:#1057cd;padding:6px}
+.pass-form summary{cursor:pointer;padding:7px}
+.pass-form video{width:100%;max-height:42dvh;background:#07192f}
+.pass-form h3,.pass h2{font-size:18px;font-weight:750}
+.q-row{display:grid;gap:6px;border-bottom:1px solid #dfebfb;padding-bottom:8px}
+.pass-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:10px}
+.pass{width:min(100%,370px);text-align:center;justify-items:center;box-shadow:0 9px 30px #0a285615;overflow:hidden;align-content:start}
+.pass header{background:#092242;color:#fff;display:flex;text-align:left;align-items:center;gap:12px;padding:18px;width:calc(100% + 36px);margin:-18px -18px 0;border-bottom:4px solid #ff7834}
+.pass header img{width:52px;height:52px;border-radius:10px;background:white;object-fit:contain}
+.pass>b{font-size:21px}
+.pass svg{max-width:100%;height:auto;border-top:2px dashed #bed1ea}
+@keyframes issue-pass{from{clip-path:inset(0 0 100%);translate:0 -22px}to{clip-path:inset(0);translate:0 0}}
+@media(prefers-reduced-motion:no-preference){.pass{animation:issue-pass .56s cubic-bezier(.24,.7,.22,1)}}
+.desk-mail{display:inline-flex;align-items:center;justify-content:center;font-size:24px;min-width:40px;height:40px;border-radius:50%;background:#edf4ff;color:#103e88}
+.preview-category .discover-end h3 a{background:#e5efff;padding:6px 12px;border-radius:10px;color:#133e80}
+.preview-category:nth-child(2n) .discover-end h3 a{background:#e1f5ef;color:#075443}
+.preview-category .discover-end div a svg{transform:rotate(-45deg)}
+.mini-pay{display:flex;align-items:center;gap:4px;color:#006743;margin-top:4px;line-height:1.2}
+.discover-info .mini-pay svg{width:19px;height:19px;flex:none}
+.home-overview .home-overview__pulse{background:#081f37;color:white;border-radius:15px;border-top:4px solid #ff742a;padding:14px}
+.home-overview__pulse :is(h2,.pulse-name,.home-overview__empty p){color:white}
+.home-overview__pulse .pulse-strip a{display:grid;grid-template-columns:74px 1fr;background:#fff;border-radius:7px;gap:5px 10px}
+.home-overview__pulse .pulse-strip img,.home-overview__pulse .pulse-strip svg{grid-row:span 2;width:74px;height:68px;color:#153054}
+.home-overview__pulse .pulse-strip span{font:700 17px/1.18 Georgia,serif}
+.home-overview__pulse .pulse-strip small{font:600 12px system-ui;text-transform:uppercase;color:#984123}
+@media(max-width:767px){
+ .desk-mail{display:none}
+ .phone-dock .dock-chat svg{width:23px;height:23px}
+ #explore-sheet:not([hidden]){animation:none;overflow:visible}
+ #explore-sheet::after{clip-path:none;width:15px;height:15px;border-radius:3px;bottom:-5px;transform:rotate(45deg);left:calc(30% - 7.5px);background:inherit}
+}
+::view-transition-group(*){animation-duration:510ms;animation-timing-function:cubic-bezier(.22,.74,.22,1);animation-timing-function:linear(0,.09 7%,.31 16%,.65 32%,.85 48%,.955 67%,.99 84%,1)}
+::view-transition-group(carry){z-index:10;overflow:clip;border-radius:16px}
+::view-transition-group(carry-photo),::view-transition-group(carry-title){z-index:11}
+::view-transition-old(carry),::view-transition-new(carry){height:100%;object-fit:cover}
+::view-transition-new(carry){animation-delay:110ms;animation-fill-mode:both}
+@media(prefers-reduced-motion:reduce){::view-transition-group(*){animation-duration:110ms}}
+@media(prefers-reduced-motion:no-preference){
+ #explore-sheet{transition:scale .48s cubic-bezier(.22,.82,.25,1),display .48s allow-discrete;transform-origin:30% calc(100% + 34px)}
+ #explore-sheet[hidden]{scale:.05;pointer-events:none}
+ @starting-style{#explore-sheet:not([hidden]){scale:.05}}
+}
+.pass-form video{aspect-ratio:4/3}
+.event-focus .pass-form{width:100%;margin-inline:0}

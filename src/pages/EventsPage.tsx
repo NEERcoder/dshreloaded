@@ -1,3 +1,4 @@
+import Passes from "./Passes";
 import {expandTrendingDetail} from "../lib/trendingTransition";
 import { EXTERNAL_LINK_PROPS, ORGANIZER_FORM_URL } from "../lib/organizerCta";
 import { useEffect, useMemo, useState } from "react";
@@ -71,21 +72,17 @@ function EventCard({ event, selected = false }: { event: EventRecord; selected?:
         </p>
         <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
           <span className="text-[12px] font-extrabold uppercase tracking-wider text-ink-700">
-            {event.ticketPrice ?? "Price not stated"}
+            {event.reward&&<Icon name="banknote" className="inline h-5 w-5"/>}{event.reward||"Free"}
           </span>
           {closed ? (
             <span className="chip chip-quiet">Registration closed</span>
-          ) : tickets ? (
-            <a href={tickets} target="_blank" rel="noreferrer" className="btn-primary min-h-[40px] text-[12px]">
-              Tickets <Icon name="external" className="h-3.5 w-3.5" />
-            </a>
-          ) : (
-            <span className="chip chip-quiet">No ticket link</span>
-          )}
+          ) : selected ? <b>Free admission</b> : <Link className="btn-primary" href={"/events?event="+event.id}>Details & free ticket</Link>}
         </div>
         {selected && (
           <div className="space-y-1 break-words text-sm text-ink-700">
             <p className="whitespace-pre-line">{event.description}</p>
+            {tickets&&<a href={tickets} target="_blank" rel="noreferrer">Organizer details ↗</a>}
+            {!closed&&<Passes event={event}/>}
             {event.eligibility && <p><strong>Eligibility</strong> · {event.eligibility}</p>}
           </div>
         )}
@@ -167,7 +164,7 @@ export default function EventsPage() {
       backgroundPreset="opportunities"
     >
       <section className="events-hub feed-band bg-surface-soft border-b border-surface-border pt-3 pb-5 sm:pt-4 sm:pb-6">
-        <div className="container-px max-w-7xl mx-auto">
+        <div className="container-px max-w-7xl mx-auto"><Link href="/tickets" className="btn-primary">My tickets</Link>
           <div className="jv-toolbar jv-hide-mobile">
             <div className="jv-search">
               <label className="sr-only" htmlFor="events-search">Search events</label>

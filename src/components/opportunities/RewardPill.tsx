@@ -36,9 +36,9 @@ const TONE_CLASS: Record<RewardTone, string> = {
 const TONE_ICON: Record<RewardTone, string> = {
   cash: "trophy",
   goods: "award",
-  pay: "wallet",
+  pay: "banknote",
   free: "check-circle",
-  neutral: "wallet",
+  neutral: "banknote",
 };
 
 export default function RewardPill({

@@ -33,7 +33,7 @@ type EventForm = {
   startsAt: string;
   endsAt: string;
   registrationDeadline: string;
-  ticketPrice: string;
+  questions:Question[];reward:string;ticketPrice:string;
   ticketUrl: string;
   eligibility: string;
   imageUrl: string;
@@ -52,7 +52,7 @@ const blankEvent: EventForm = {
   startsAt: "",
   endsAt: "",
   registrationDeadline: "",
-  ticketPrice: "",
+  questions:[],reward:"",ticketPrice:"Free",
   ticketUrl: "",
   eligibility: "",
   imageUrl: "",
@@ -73,7 +73,7 @@ function toForm(event: EventRecord): EventForm {
     startsAt: event.startsAt ? isoToIstWallClock(event.startsAt) : "",
     endsAt: event.endsAt ? isoToIstWallClock(event.endsAt) : "",
     registrationDeadline: event.registrationDeadline ?? "",
-    ticketPrice: event.ticketPrice ?? "",
+    questions:event.questions||[],reward:event.reward||"",ticketPrice: event.ticketPrice ?? "",
     ticketUrl: event.ticketUrl ?? "",
     eligibility: event.eligibility ?? "",
     imageUrl: event.imageUrl ?? "",
@@ -119,6 +119,20 @@ export function EventManager({ onSaved }: { onSaved: (message: string) => void }
   const [events, setEvents] = useState<EventRecord[]>([]);
   const [state, setState] = useState<"loading" | "ready" | "unavailable" | "error">("loading");
   const [failure, setFailure] = useState<string | null>(null);
+  const [source,paste]=useState("");
+  function importDetails(){
+    const lines=source.split(/\n|\|/).map(x=>x.trim()).filter(Boolean);
+    const field=(label:string)=>lines.find(x=>new RegExp("^("+label+") *:","i").test(x))?.split(":").slice(1).join(":").trim()||"";
+    const time=(label:string)=>{
+      const raw=field(label);
+      if(!raw)return "";
+      if(/^\d{4}-\d\d-\d\d[T ]\d\d:\d\d$/.test(raw))return raw.replace(" ","T");
+      return /(?:Z|[+-]\d\d:\d\d)$/.test(raw)&&Number.isFinite(Date.parse(raw))?isoToIstWallClock(raw):"";
+    };
+    setForm({...form,title:form.title||field("title|event")||lines[0]||"",description:form.description||source,
+      venue:form.venue||field("venue|location"),city:form.city||field("city"),category:form.category||field("genre|category"),
+      eligibility:form.eligibility||field("age limit|age|eligibility"),startsAt:form.startsAt||time("start|starts at"),endsAt:form.endsAt||time("end|ends at")});
+  }
   const [form, setForm] = useState<EventForm>(blankEvent);
   const [editingId, setEditingId] = useState<string | undefined>();
   const [uploadingLogo, setUploadingLogo] = useState(false);
@@ -237,6 +251,11 @@ export function EventManager({ onSaved }: { onSaved: (message: string) => void }
         <span className="text-sm text-ink-500">{events.length} total</span>
       </div>
 
+      <Gate events={events}/>
+      <details className="pass-form"><summary>Import listing text</summary>
+      <label>Paste your District or BookMyShow listing. Use one labelled field per line. Review dates in IST before publishing.
+      <textarea className="field-input" rows={5} placeholder={"Title: Spring fest\nVenue: Main hall\nCity: Delhi\nStart: 2030-03-12 18:00"} value={source} onChange={e=>paste(e.target.value)}/></label>
+      <button type="button" onClick={importDetails}>Fill empty fields</button></details>
       <form onSubmit={(event) => { event.preventDefault(); void submit(); }} className="card mt-6 p-5 sm:p-6">
         <h3 className="text-lg font-bold text-ink-900">{editingId ? "Edit event" : "Create event"}</h3>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -249,8 +268,18 @@ export function EventManager({ onSaved }: { onSaved: (message: string) => void }
           <Field label="Starts at" type="datetime-local" value={form.startsAt} onChange={(v) => setForm({ ...form, startsAt: v })} />
           <Field label="Ends at" type="datetime-local" value={form.endsAt} onChange={(v) => setForm({ ...form, endsAt: v })} />
           <Field label="Registration deadline" type="date" value={form.registrationDeadline} onChange={(v) => setForm({ ...form, registrationDeadline: v })} />
-          <Field label="Ticket price" value={form.ticketPrice} onChange={(v) => setForm({ ...form, ticketPrice: v })} placeholder="Free / ₹250" />
-          <Field label="Ticket URL" type="url" value={form.ticketUrl} onChange={(v) => setForm({ ...form, ticketUrl: v })} />
+          <Field label="Prize or benefit" value={form.reward} onChange={reward=>setForm({...form,reward})}/>
+          <div className="pass-form sm:col-span-2"><h3>Free ticket · Registration form</h3>
+          <p>Full name included. Use the description for schedule, language, age restrictions and entry rules.</p>
+          {form.questions.map((q,i)=>{
+           const update=(x:Partial<Question>)=>setForm({...form,questions:form.questions.map((v,j)=>i===j?{...v,...x}:v)});
+           return <div className="q-row" key={i}><input required aria-label="Question" placeholder="Question or document name" value={q.label} onChange={e=>update({label:e.target.value})}/>
+           <select aria-label="Answer type" value={q.type} onChange={e=>update({type:e.target.value})}>{["text","email","tel","date","file"].map(x=><option key={x}>{x}</option>)}</select>
+           <label><input type="checkbox" checked={q.required} onChange={e=>update({required:e.target.checked})}/> Required</label>
+           <button type="button" onClick={()=>setForm({...form,questions:form.questions.filter((_,j)=>i!==j)})}>Remove</button></div>
+          })}
+          <button type="button" disabled={form.questions.length>=16} onClick={()=>setForm({...form,questions:[...form.questions,{label:"",type:"text",required:true}]})}>+ Add question or upload</button></div>
+          <Field label="Organizer information URL" type="url" value={form.ticketUrl} onChange={(v) => setForm({ ...form, ticketUrl: v })} />
           <ListingImageField title="Event poster · 1080 × 1350 recommended" value={form.imageUrl}
             busy={uploadingPoster} setBusy={setUploadingPoster}
             onChange={(imageUrl) => setForm((prev) => ({ ...prev, imageUrl }))} />
@@ -419,3 +448,5 @@ export function CircleAdminSection() {
     </div>
   );
 }
+
+import {Gate,type Question} from "../../pages/Passes";

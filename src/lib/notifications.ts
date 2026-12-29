@@ -2,6 +2,7 @@ import type { StudentProfileRecord } from "./dataAccess";
 
 // A single catalogue drives the inbox, foreground notices, filters and links.
 export const activity = {
+  event_pass:["Events","Your ticket is ready","View ticket"],
   chat_message: ["Messages", "New message", "Open chat"],
   connection_request: ["Circle", "Connection request", "Review request"],
   connection_accepted: ["Circle", "Connection accepted", "View connection"],
@@ -70,7 +71,7 @@ export function mapNotificationRow(row: Record<string, unknown>): NotificationRo
 export function describeNotification(row: NotificationRow, actor?: StudentProfileRecord, privateName?: string) {
   const [group, title, action] = activity[row.type];
   const id = row.destination && /^[a-f0-9-]{36}$/i.test(row.destination) ? row.destination : null;
-  const href = group==="Messages" ? id ? "/messages?room="+id : "/messages"
+  const href = group==="Events"?"/tickets":group==="Messages" ? id ? "/messages?room="+id : "/messages"
     : group === "Circle" ? "/circle/connections"
     : group === "Teams" ? id && row.type !== "team_rejected" ? "/teams/" + id : "/crew"
     : group === "Competitions" ? id ? "/opportunities/" + id : "/opportunities/competitions"

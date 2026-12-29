@@ -1,8 +1,9 @@
+import {formatCompensation} from "../../lib/formatCompensation";
 import {useEffect,useRef,useState} from "react";
 import {getColleges,getOpportunities,type CollegeRecord,type OpportunityRecord} from "../../lib/dataAccess";
 import {getPublishedEvents} from "../../lib/eventsAccess";
 import {sections,campusLinks} from "../../lib/discoveryLinks";
-import {deadlineInstant,eventRegistrationClosed,formatDeadlineInIst} from "../../lib/deadline";
+import {deadlineInstant,eventRegistrationClosed} from "../../lib/deadline";
 import {modeOf} from "../../lib/applications/mode";
 import {sanitizeExternalUrl} from "../../lib/urlSafety";
 import {Link} from "../../lib/router";
@@ -14,9 +15,13 @@ import Icon from "../Icon";
 
 const tabs=[...sections.slice(0,5),campusLinks[0]];
 const kinds=["internship","competition","certification","research","event","college"] as const;
-type Item={id:string;title:string;name:string;logo?:string|null;info:string;href:string;action:string;target?:string;college?:CollegeRecord;opportunity?:OpportunityRecord};
-const due=(end:number|null)=>end?"By "+formatDeadlineInIst(end):"No deadline listed";
-
+type Item={id:string;title:string;name:string;logo?:string|null;info?:string;end?:number|null;reward?:string;href:string;action:string;target?:string;college?:CollegeRecord;opportunity?:OpportunityRecord};
+function Remaining({end}:{end?:number|null}){
+ const [now,set]=useState(Date.now);
+ useEffect(()=>{const t=setInterval(()=>set(Date.now()),30000);return()=>clearInterval(t)},[]);
+ const m=Math.ceil(((end||0)-now)/60000);
+ return <>{!end?"Open":m<=0?"Closed":(m>=1440?Math.floor(m/1440)+"d "+Math.floor(m%1440/60)+"h":m>=60?Math.floor(m/60)+"h "+m%60+"m":m+"m")+" left"}</>
+}
 async function previews(kind:typeof kinds[number]):Promise<Item[]>{
   if(kind==="college"){
     const r=await getColleges();
@@ -30,27 +35,26 @@ async function previews(kind:typeof kinds[number]):Promise<Item[]>{
     if(r.status!=="ok")throw Error();
     return r.events.filter(e=>!eventRegistrationClosed(e)).slice(0,12).map(e=>({
       id:e.id,title:e.title,name:e.organizer,logo:e.organizationLogoUrl,href:"/events?event="+encodeURIComponent(e.id),
-      info:due(deadlineInstant(null,e.registrationDeadline)),action:e.ticketUrl?"Register now":"View event",target:sanitizeExternalUrl(e.ticketUrl)||undefined
+      end:deadlineInstant(null,e.registrationDeadline)||deadlineInstant(e.endsAt,null),reward:e.reward,action:"Get ticket"
     }));
   }
   const r=await getOpportunities(kind);
   if(r.error)throw Error();
   return r.data.slice(0,12).map(item=>({
     id:item.id,title:item.title,name:item.organization,logo:item.organizationLogoUrl,href:"/opportunities/"+item.id,
-    opportunity:item,info:due(deadlineInstant(item.deadlineAt,item.deadline)),
+    opportunity:item,end:deadlineInstant(item.deadlineAt,item.deadline),reward:item.prizeAmount?"₹"+item.prizeAmount.toLocaleString("en-IN")+" prize":item.stipend?formatCompensation(item.stipend):item.rewards||undefined,
     target:kind==="internship" && modeOf(item.applicationMode)==="javlin" ? "/apply/"+item.id : sanitizeExternalUrl(item.applicationUrl)||undefined,
     action:kind==="competition"?"Register now":kind==="certification"?"View course":"Apply now"
   }));
 }
 
 export default function ExploreRail(){
-  const [pause,toggle]=useState(false);
+
   return <div className="jv-discover">
-    <button className="rail-pause" type="button" onClick={()=>toggle(!pause)}>{pause?"Resume previews":"Pause previews"}</button>
-    {tabs.map((item,i)=><Category key={item.href} tab={i} pause={pause}/>)}
+    {tabs.map((item,i)=><Category key={item.href} tab={i}/>)}
   </div>;
 }
-function Category({tab,pause}:{tab:number;pause:boolean}){
+function Category({tab}:{tab:number}){
   const [rows,save]=useState<Item[]|null>();
   const rail=useRef<HTMLDivElement>(null);
   const category=tabs[tab];
@@ -62,7 +66,7 @@ function Category({tab,pause}:{tab:number;pause:boolean}){
   },[tab,rows]);
   useEffect(()=>{
     const el=rail.current;
-    if(!el||pause||!rows||rows.length<2)return;
+    if(!el||!rows||rows.length<2)return;
     const motion=matchMedia("(prefers-reduced-motion:reduce)");
     let visible=false,until=0;
     const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;});
@@ -76,7 +80,7 @@ function Category({tab,pause}:{tab:number;pause:boolean}){
       else move(1);
     },4800+tab*260);
     return ()=>{clearInterval(timer);observer.disconnect();el.removeEventListener("pointerdown",hold);};
-  },[rows,pause,tab]);
+  },[rows,tab]);
   function move(direction:number){
     const el=rail.current;
     if(el)el.scrollBy({left:direction*((el.firstElementChild?.clientWidth||270)+10),behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"instant":"smooth"});
@@ -84,11 +88,7 @@ function Category({tab,pause}:{tab:number;pause:boolean}){
   return <section className="preview-category">
     <div className="discover-end">
       <h3><Link href={category.href}><Icon name={category.icon}/>{category.label}</Link></h3>
-      <div><Link href={category.href} aria-label={"View all "+category.label}>View all</Link>
-      {!!rows && rows.length>1 && <>
-        <button type="button" aria-label={"Previous "+category.label} onClick={()=>move(-1)}><Icon name="arrow-left"/></button>
-        <button type="button" aria-label={"Next "+category.label} onClick={()=>move(1)}><Icon name="arrow"/></button>
-      </>}
+      <div><Link href={category.href} aria-label={"View all "+category.label}>View all <Icon name="arrow" className="-rotate-45"/></Link>
       </div>
     </div>
     <div className="discover-strip" key={tab} ref={rail} data-swipe-ignore aria-label={category.label} role="region">
@@ -104,7 +104,7 @@ function Category({tab,pause}:{tab:number;pause:boolean}){
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg>
               </Link>
             </div>
-            <div className="discover-info"><span>{row.info}</span>
+            <div className="discover-info"><span>{row.info||<Remaining end={row.end}/>}{row.reward&&<b className="mini-pay">{/[0-9₹$]/.test(row.reward)?<Icon name="banknote"/>:<Icon name="award"/>}{row.reward}</b>}</span>
               {item?.category==="competition" && item.teamFormationEnabled ?
                 <EntryButton item={item} progress={progress[row.id]} label="Register now"/> :
                 row.target?.startsWith("http")?<a href={row.target} target="_blank" rel="noreferrer">{row.action}<Icon name="external"/></a>:

@@ -136,6 +136,7 @@ export default function Navbar({ sidebarOpen = true, onToggleSidebar }: NavbarPr
             <CollegeSearch
               className="max-sm:hidden"
             />
+            <Link className="desk-mail" aria-label="Messages" href="/messages"><Icon name="message"/></Link>
             <NotificationBell className="shrink-0 px-1 max-sm:order-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue" />
           </div>
 

@@ -17,6 +17,8 @@ export type EventRecord = {
   endsAt: string | null;
   registrationDeadline: string | null;
   /** Free text, exactly like `opportunities.stipend`: "Free", "₹250", "₹250 / team". */
+  questions?: import("../pages/Passes").Question[];
+  reward?:string;
   ticketPrice: string | null;
   ticketUrl: string | null;
   eligibility: string | null;
@@ -78,7 +80,7 @@ function writeProbe(present: boolean): void {
 }
 
 const EVENT_SELECT =
-  "id, title, organizer, organization_logo_url, description, category, venue, city, mode, starts_at, ends_at, registration_deadline, ticket_price, ticket_url, eligibility, image_url, status, featured, created_at";
+  "id, title, organizer, organization_logo_url, description, category, venue, city, mode, starts_at, ends_at, registration_deadline, questions,reward,ticket_price, ticket_url, eligibility, image_url, status, featured, created_at";
 
 function mapEvent(row: Record<string, unknown>): EventRecord {
   const text = (value: unknown): string | null =>
@@ -96,6 +98,7 @@ function mapEvent(row: Record<string, unknown>): EventRecord {
     startsAt: text(row.starts_at),
     endsAt: text(row.ends_at),
     registrationDeadline: text(row.registration_deadline),
+    questions:Array.isArray(row.questions)?row.questions:[],reward:String(row.reward||""),
     ticketPrice: text(row.ticket_price),
     ticketUrl: text(row.ticket_url),
     eligibility: text(row.eligibility),
@@ -185,7 +188,7 @@ function toEventRow(input: EventInput): Record<string, unknown> {
     starts_at: input.startsAt || null,
     ends_at: input.endsAt || null,
     registration_deadline: input.registrationDeadline || null,
-    ticket_price: input.ticketPrice,
+    questions:input.questions||[],reward:input.reward,ticket_price: "Free",
     ticket_url: sanitizeExternalUrl(input.ticketUrl) ?? null,
     eligibility: input.eligibility,
     image_url: input.imageUrl || null,

@@ -371,7 +371,7 @@ test("Home combines hackathons with competitions and keeps the other Explore lin
 });
 
 test("All inbox events have searchable details, clear actions and internal destinations", () => {
-  const sql=readFileSync(new URL("../supabase/migrations/20261229150000_chat_inbox.sql",import.meta.url),"utf8");
+  const sql=readFileSync(new URL("../supabase/migrations/20261229170000_event_passes.sql",import.meta.url),"utf8");
   const check=sql.split("check (type in (")[1].split("))")[0];
   assert.deepEqual([...check.matchAll(/'([a-z_]+)'/g)].map(x=>x[1]).sort(),Object.keys(activity).sort());
   const destination = "12345678-1234-1234-1234-123456789012";

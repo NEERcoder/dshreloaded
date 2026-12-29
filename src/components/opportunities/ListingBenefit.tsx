@@ -8,7 +8,7 @@ export default function ListingBenefit({ fact }: { fact?: ListingFact }) {
   const paid = fact.tone === "pay" && /[1-9]/.test(fact.value);
   return (
     <span className={`listing-benefit${cash ? " is-prize" : paid ? " is-paid" : ""}`}>
-      <Icon name={fact.icon} className="h-4 w-4 shrink-0" />
+      <Icon name={cash||paid?"banknote":fact.icon} className="h-4 w-4 shrink-0" />
       <span><small>{fact.label}</small><strong>{fact.value}</strong></span>
     </span>
   );
