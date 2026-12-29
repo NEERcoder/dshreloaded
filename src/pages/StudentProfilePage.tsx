@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import PageShell from "../components/PageShell";
+import SiteShell from "../components/PageShell";
 import Icon from "../components/Icon";
 import ConnectControl from "../components/circle/ConnectControl";
 import ProfileRecordManager from "../components/profile/ProfileRecordManager";
@@ -32,6 +32,7 @@ import {
 
 type StudentProfilePageProps = {
   userId: string;
+  teamPreview?: StudentProfileRecord;
 };
 
 /** Shared shell for the three honest outcomes: private, missing, failed. */
@@ -58,7 +59,9 @@ function ProfileNotice({
   );
 }
 
-export default function StudentProfilePage({ userId }: StudentProfilePageProps) {
+function PreviewShell({children}:React.ComponentProps<typeof SiteShell>){return <>{children}</>;}
+export default function StudentProfilePage({ userId,teamPreview }: StudentProfilePageProps) {
+  const PageShell=teamPreview ? PreviewShell : SiteShell;
   const { user, loading: authLoading } = useAuth();
   const [manage, setManage] = useState(false);
   const [student, setStudent] = useState<StudentProfileRecord | null>(null);
@@ -99,7 +102,7 @@ export default function StudentProfilePage({ userId }: StudentProfilePageProps) 
     }
 
     async function load() {
-      const profileResult = await getStudentProfile(profileId);
+      const profileResult = teamPreview ? {data:teamPreview,error:null,configured:true} : await getStudentProfile(profileId);
       if (cancelled) return;
       if (profileResult.error) {
         setError(profileResult.error);
@@ -158,7 +161,7 @@ export default function StudentProfilePage({ userId }: StudentProfilePageProps) 
     return () => {
       cancelled = true;
     };
-  }, [profileId, authLoading, user]);
+  }, [profileId, authLoading, user,teamPreview]);
 
   // The relationship is only ever read for someone else's profile, and always
   // re-read after an action so both students see the same state.
@@ -265,7 +268,7 @@ export default function StudentProfilePage({ userId }: StudentProfilePageProps) 
       backgroundPreset="directory"
     >
       <div className="folio">
-        <div className="folio-nav">
+        {!teamPreview && <div className="folio-nav">
           <Link href="/circle"><Icon name="arrow-left" /> Circle</Link>
           {isSelf && (
             <button type="button" aria-pressed={manage} onClick={() => {
@@ -278,7 +281,7 @@ export default function StudentProfilePage({ userId }: StudentProfilePageProps) 
               <Icon name={manage ? "user" : "briefcase"} /> {manage ? "View profile" : "Manage records"}
             </button>
           )}
-        </div>
+        </div>}
         <article className="student-sheet" aria-labelledby="student-name">
           <header className="student-heading">
             <StudentAvatar src={student.avatarUrl} name={student.fullName} className="student-photo" />
@@ -287,7 +290,7 @@ export default function StudentProfilePage({ userId }: StudentProfilePageProps) 
               {student.headline && <p>{student.headline}</p>}
             </div>
             <div className="student-actions">
-              {isSelf ? <Link href="/dashboard" className="student-cta"><Icon name="pen"/> Edit profile</Link> :
+              {isSelf && teamPreview ? null : isSelf ? <Link href="/dashboard" className="student-cta"><Icon name="pen"/> Edit profile</Link> :
                 user ? <ConnectControl key={profileId} peerUserId={profileId} connection={connection}
                   onChanged={reloadConnection} variant="profile" /> :
                 <Link href={"/login?next="+encodeURIComponent("/circle/"+profileId)} className="student-cta"

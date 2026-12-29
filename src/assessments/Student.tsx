@@ -24,6 +24,11 @@ import {
 import Icon from "../components/Icon";
 import DialogLayer from "../components/DialogLayer";
 
+function scrollTestToTop(){
+  const layer=document.querySelector(".entry-test")?.closest("dialog");
+  if(layer)layer.scrollTop=0;
+  else window.scrollTo(0,0);
+}
 export function List({ opportunity }: { opportunity?: string }) {
   const [rows, set] = useState<Listed[]>(),
     [error, tell] = useState("");
@@ -488,13 +493,13 @@ function Attempt({
           if (switchQ) {
             expand(false);
             ask(false);
-            window.scrollTo(0, 0);
+            scrollTestToTop();
           }
         } catch (e) {
           if (op === "submit") {
             ask(false);
             expand(false);
-            window.scrollTo(0, 0);
+            scrollTestToTop();
           }
           if (op === "save" || op === "move") save("Unsaved · retrying");
           tell(
@@ -823,7 +828,7 @@ function Attempt({
   );
 }
 
-export default function Student({ id }: { id: string }) {
+export default function Student({ id,onLock,onSubmitted }: { id:string; onLock?:(locked:boolean)=>void; onSubmitted?:()=>void }) {
   const [a, set] = useState<Live>(),
     [msg, tell] = useState(""),
     [checks, tick] = useState([false, false, false]),
@@ -838,6 +843,8 @@ export default function Student({ id }: { id: string }) {
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [uploads]);
+  useEffect(()=>{onLock?.(busy || (active && !!stream && !a?.submitted) || uploads.startsWith("Finishing"));},[busy,active,stream,a?.submitted,uploads,onLock]);
+  useEffect(()=>{if(a?.submitted)onSubmitted?.();},[a?.submitted,onSubmitted]);
   const [delta, advance] = useState(0);
   useEffect(() => {
     if (!a || active || a.submitted) return;
@@ -875,7 +882,7 @@ export default function Student({ id }: { id: string }) {
         done={(v, pending) => {
           stop();
           if (v.reason === "student") cue("complete");
-          window.scrollTo(0,0);
+          scrollTestToTop();
           if (pending && needsStorage(a)) {
             notify("Finishing private uploads. Keep this tab open.");
             void pending.then(ok=>notify(ok ? "" : "Your answers are saved. Some media could not be confirmed. Request a review if needed."));
@@ -1102,7 +1109,7 @@ export default function Student({ id }: { id: string }) {
                       set(v);
                       start(!v.submitted);
                       if (v.submitted) stop();
-                      window.scrollTo(0, 0);
+                      scrollTestToTop();
                     })
                   }
                 >

@@ -54,41 +54,13 @@ export default function HomePulsePreview() {
           <Link href="/pulse" className="pulse-name">Visit Pulse</Link>
         </div>
       ) : (
-        <div className="home-overview__pulse-layout">
-          <PulseStory post={posts[0]} featured />
-          <div className="home-overview__pulse-list">
-            {posts.slice(1).map((post) => <PulseStory key={post.id} post={post} />)}
-          </div>
+        <div className="pulse-strip">
+          {posts.map(post => <Link key={post.id} href={"/pulse?post="+encodeURIComponent(post.id)}>
+            {post.imageUrl ? <img src={post.imageUrl} alt="" loading="lazy"/> : <Icon name="newspaper"/>}
+            <span>{post.title}</span><small>{postedDate(post.publishedAt??post.createdAt)}</small>
+          </Link>)}
         </div>
       )}
     </section>
-  );
-}
-
-function PulseStory({ post, featured = false }: { post: PulsePostRecord; featured?: boolean }) {
-  const date = postedDate(post.publishedAt ?? post.createdAt);
-
-  return (
-    <Link
-      href={`/pulse?post=${encodeURIComponent(post.id)}`}
-      className={`home-overview__pulse-story ${featured ? "is-featured" : ""}`}
-    >
-      {featured && (
-        <span className="home-overview__pulse-image">
-          {post.imageUrl ? (
-            <img src={post.imageUrl} alt="" loading="lazy" decoding="async" />
-          ) : <Icon name="newspaper" className="h-8 w-8" />}
-        </span>
-      )}
-      {!featured && post.imageUrl && (
-        <img className="home-overview__pulse-thumb" src={post.imageUrl} alt="" loading="lazy" decoding="async" />
-      )}
-      <span className="home-overview__pulse-copy">
-        <span className="home-overview__pulse-category">{post.category.replace(/_/g, " ")}</span>
-        <span className="home-overview__pulse-title">{post.title}</span>
-        {featured && post.summary ? <span className="home-overview__pulse-summary">{post.summary}</span> : null}
-        {date ? <span className="home-overview__pulse-date">{date}</span> : null}
-      </span>
-    </Link>
   );
 }

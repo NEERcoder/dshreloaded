@@ -29,7 +29,7 @@ export default function MobileSectionBar() {
       const input = document.activeElement?.matches("input, textarea, select, [contenteditable=true]");
       const hidden = !!(input && viewport && viewport.height < window.innerHeight - 120);
       setKeyboardOpen(hidden);
-      if (hidden || media.matches) close();
+      if (media.matches) close();
     };
     update();
     viewport?.addEventListener("resize", update);
@@ -43,14 +43,18 @@ export default function MobileSectionBar() {
   }, []);
 
   useEffect(() => {
-    close();
+    if (!exploreLinks.some(link=>path===link.href)) close();
+    else setPreview("");
     return cancel;
   }, [path]);
 
   useEffect(() => {
     if (!open) return;
     const outside = (event: Event) => {
-      if (!dock.current?.contains(event.target as Node)) close();
+      if (!dock.current?.contains(event.target as Node)) {
+        setPreview("");
+        if (!exploreLinks.some(link=>link.href===window.location.pathname)) close();
+      }
     };
     const escape = (event: KeyboardEvent) => {
       if (event.key === "Escape") { close(); trigger.current?.focus({preventScroll:true}); }
@@ -58,12 +62,12 @@ export default function MobileSectionBar() {
     document.addEventListener("pointerdown", outside, true);
     document.addEventListener("focusin", outside);
     document.addEventListener("keydown", escape);
-    window.addEventListener("blur", close);
+
     return () => {
       document.removeEventListener("pointerdown", outside, true);
       document.removeEventListener("focusin", outside);
       document.removeEventListener("keydown", escape);
-      window.removeEventListener("blur", close);
+
     };
   }, [open]);
 
@@ -136,7 +140,7 @@ export default function MobileSectionBar() {
                 e.currentTarget.parentElement?.querySelectorAll("a")[(i+dir+exploreLinks.length)%exploreLinks.length].focus();
               }
             }}
-            onClick={close}>
+            onClick={() => setPreview("")}>
             <Icon name={icon} />
           </Link>
         )}

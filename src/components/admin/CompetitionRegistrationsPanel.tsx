@@ -253,7 +253,7 @@ export default function CompetitionRegistrationsPanel({ competitions, onSaved }:
                 {rounds.map((round,i)=><option key={round.id} value={round.id}>{i+1}. {round.title || "Round"}</option>)}
               </select>
             </label>
-            {selectedRound && <p className="mt-2 text-xs text-ink-600">Registration and quiz submissions update automatically. Invitation and result changes save immediately.</p>}
+            {selectedRound && <p className="mt-2 text-xs text-ink-600">Registration and quiz submissions update automatically. After submission, choose Shortlisted or Not qualified for the whole entry. Decisions save immediately.</p>}
             {roundError && <p role="alert" className="text-sm text-brand-red-ink">{roundError}</p>}
           </div>}
           {visible.length === 0 ? (
@@ -282,11 +282,12 @@ export default function CompetitionRegistrationsPanel({ competitions, onSaved }:
                       <td className="py-3 pr-3 font-semibold text-ink-900">
                         {record.contestantName || "Unnamed"}
                         {selectedRound && record.status === "registered" && (
-                          <select className="field-input mt-2 min-w-[180px] text-xs" disabled={busy || !entries}
+                          <select className="field-input mt-2 min-w-[180px] text-xs" disabled={busy || !["submitted","qualified","not_selected","completed"].includes(entries?.[entryKey(record.registrationId,roundId)] ?? "")}
                             aria-label={"Round entry for " + (record.teamName || record.contestantName || "contestant")}
                             value={entries?.[entryKey(record.registrationId,roundId)] ?? "registered"}
                             onChange={e => void updateEntry(record.registrationId, e.target.value as EntryStatus)}>
-                            {Object.entries(entryLabels).map(([value,label]) => <option disabled={value==="submitted"} key={value} value={value}>{label}</option>)}
+                            {Object.entries(entryLabels).filter(([value])=>value==="qualified" || value==="not_selected" || value===(entries?.[entryKey(record.registrationId,roundId)] ?? "registered")).map(([value,label])=>
+                              <option disabled={value!=="qualified" && value!=="not_selected"} key={value} value={value}>{label}</option>)}
                           </select>
                         )}
                       </td>

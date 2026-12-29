@@ -1,5 +1,5 @@
 import {expandTrendingDetail} from "../../lib/trendingTransition";
-import { progressLabel, type Progress } from "../../lib/competitionProgress";
+import { progressText, progressOf, rosterHint } from "../../lib/competitionProgress";
 import {lazy,Suspense} from "react";
 const AssessmentLinks=lazy(()=>import("../../assessments/Links"));
 import OrganizationMark from "../OrganizationMark";
@@ -10,7 +10,7 @@ import { useEffect, useState } from "react";
 import Icon from "../Icon";
 import { Link } from "../../lib/router";
 import {
-  getOpportunityById,
+  getOpportunityById, getMyCompetitionRegistration, type MyCompetitionRegistration,
   isListingOpen,
   type OpportunityRecord,
 } from "../../lib/dataAccess";
@@ -24,7 +24,7 @@ import RoundTracker from "./RoundTracker";
 import DeadlinePill from "./DeadlinePill";
 
 import ShareOpportunity from "./ShareOpportunity";
-import CompetitionRegistration from "./CompetitionRegistration";
+import EntryButton from "./EntryButton";
 
 import { teamSizeLabel } from "../../lib/prize";
 import { listingFacts } from "../../lib/opportunityFacts";
@@ -37,7 +37,28 @@ export default function OpportunityDetail({ opportunityId, onLoaded }: { opportu
   const saves = useSavedListings();
   const {user} = useAuth();
   const [application, setApplication] = useState("");
-  const [registered, setRegistered] = useState<Progress | null>(null);
+  const [entry,setEntry]=useState<MyCompetitionRegistration|null>(null);
+  const registered=entry ? progressOf(entry) : null;
+  const [statusError,failed]=useState(false);
+  const code=window.location.hash.startsWith("#join=") ? new URLSearchParams(window.location.hash.slice(1)).get("join") || "" : "";
+  useEffect(()=>{
+    let current=true,version=0;
+    setEntry(null);failed(false);
+    if(!user || !opp?.teamFormationEnabled) return;
+    const check=async()=>{
+      if(document.hidden)return;
+      const revision=++version;
+      const r=await getMyCompetitionRegistration(opportunityId);
+      if(!current || revision!==version)return;
+      failed(!!r.error);
+      if(!r.error)setEntry(r.data);
+    };
+    void check();
+    const timer=setInterval(check,15000);
+    window.addEventListener("entry-change",check);
+    document.addEventListener("visibilitychange",check);
+    return ()=>{current=false;clearInterval(timer);window.removeEventListener("entry-change",check);document.removeEventListener("visibilitychange",check);};
+  },[user?.id,opp?.teamFormationEnabled,opportunityId]);
   const [roundJump, setRoundJump] = useState(0);
   const [imageFailed, setImageFailed] = useState(false);
   const nativeApplication = opp?.category === "internship" && modeOf(opp.applicationMode) === "javlin";
@@ -143,7 +164,8 @@ export default function OpportunityDetail({ opportunityId, onLoaded }: { opportu
   const action = application ? (
     <Link className="opp-action" href="/applications">{application} · My applications <Icon name="arrow"/></Link>
   ) : registrationAction ? (
-    <Link href="#registration" data-progress={registered || undefined} className="opp-action">{registered ? progressLabel[registered] : "Register"} <Icon name="arrow"/></Link>
+    <EntryButton item={opp} progress={registered} className="opp-action" label={statusError?"Check entry":"Register"}
+      autoOpen={!!code || window.location.hash==="#registration"} start={{code}}/>
   ) : !open ? (
     <button className="opp-action" disabled>{competition ? "Registration closed" : "Applications closed"}</button>
   ) : nativeApplication ? (
@@ -200,11 +222,21 @@ export default function OpportunityDetail({ opportunityId, onLoaded }: { opportu
           {opp.rewards && <div><span><Icon name="award"/> Rewards</span><strong>{opp.rewards}</strong></div>}
         </div>}
       </div>
-      {user && (competition || nativeApplication) && <Suspense fallback={null}><AssessmentLinks key={opp.id + (registered || "")} id={opp.id}/></Suspense>}
+      {user && ((competition && !internalEntry) || nativeApplication) && <Suspense fallback={null}><AssessmentLinks key={opp.id + (registered || "")} id={opp.id}/></Suspense>}
       <div className={"opp-body" + (internalEntry || (competition && rounds.length) ? " has-track" : "")}>
         {competition && (internalEntry || !!rounds.length) && <div className="opp-entry">
-          {internalEntry ? <CompetitionRegistration key={opp.id + (user?.id || "guest")} opportunity={opp} onRegistered={setRegistered} roundJump={roundJump} /> :
-            <RoundTracker roundJump={roundJump} rounds={rounds} entryMessage="Check with the organiser"/>}
+          {internalEntry && <section id="registration" className="entry-detail">
+            <div><h2>{entry?.teamName || "Registration"}</h2>
+              {registered && <strong className="jv-status" data-progress={registered}>{progressText(registered)}</strong>}</div>
+            {statusError && <p role="alert">Couldn’t refresh your entry. Open it to try again.</p>}
+            {entry?.teamId && <p>{entry.memberCount} joined · {opp.minTeamSize||1} required</p>}
+            {registered==="incomplete" && <p>{rosterHint(entry?.memberCount||0,opp.minTeamSize||1,opp.maxTeamSize)}</p>}
+            {entry?.action?.round && !entry.action.paper && <p>Your captain plays for the team.</p>}
+            {open || entry ? <EntryButton item={opp} label={entry?.teamId?"View team":entry?"View entry":"Review & register"}/> : <p>Registration closed</p>}
+          </section>}
+          <RoundTracker roundJump={roundJump} rounds={rounds}
+            registrationId={entry?.status==="registered"?entry.registrationId:undefined}
+            entryMessage={!internalEntry?"Check with the organiser":registered?progressText(registered):"Not registered"}/>
           {internalEntry && safeUrl && open && <a href={safeUrl} target="_blank" rel="noreferrer" className="opp-out">
             Organiser’s registration page <Icon name="external"/>
           </a>}

@@ -1,4 +1,5 @@
-import { progressLabel, type Progress } from "../../lib/competitionProgress";
+import EntryButton from "./EntryButton";
+import { type Progress } from "../../lib/competitionProgress";
 import type { ReactNode } from "react";
 import Icon from "../Icon";
 import DeadlinePill from "./DeadlinePill";
@@ -296,10 +297,8 @@ export function CompetitionListingCard({
           )}
         </ul>
         <div className="mt-auto flex flex-wrap items-center gap-2 pt-3">
-          {progress ? <Link className="jv-status" data-progress={progress} href={href+"#registration"}>{progressLabel[progress]}</Link> : entry.solo || entry.createTeam ? (
-            <Link href={href} className="btn-primary justify-center text-[13px] font-bold uppercase tracking-wider">
-              Register
-            </Link>
+          {progress || entry.solo || entry.createTeam ? (
+            <EntryButton item={item} progress={progress}/>
           ) : (
             <ApplyAction item={item} />
           )}
@@ -439,10 +438,8 @@ export function HackathonListingCard({
           {rounds > 0 && <FactToken icon="flag">{`${rounds} round${rounds === 1 ? "" : "s"}`}</FactToken>}
         </ul>
         <div className="mt-auto flex flex-wrap items-center gap-2 pt-3">
-          {progress ? <Link className="jv-status" data-progress={progress} href={href+"#registration"}>{progressLabel[progress]}</Link> : entry.solo || entry.createTeam ? (
-            <Link href={href} className="hackathon-card__cta">
-              Register
-            </Link>
+          {progress || entry.solo || entry.createTeam ? (
+            <EntryButton item={item} progress={progress}/>
           ) : sanitizeExternalUrl(item.applicationUrl) ? (
             <a href={sanitizeExternalUrl(item.applicationUrl) ?? href} target="_blank" rel="noreferrer" className="hackathon-card__cta">
               Apply now <Icon name="external" className="h-4 w-4" />

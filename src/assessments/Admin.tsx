@@ -307,12 +307,12 @@ function Editor({
               onChange={(e) => policy({ invite: e.target.checked })}
             />
             {target?.category === "competition"
-              ? "Require registered or qualified status for this round"
+              ? "Require a shortlist for later rounds"
               : "Shortlisted applicants only"}
           </label>
           <small>
             {target?.category === "competition"
-              ? "Solo registrants and team captains only."
+              ? "Registered solo students and captains play round one. Later rounds require a previous submission."
               : "Requires a JAVLIN internship application."}
           </small>
         </section>
@@ -922,8 +922,8 @@ function Results({ p, back }: { p: Paper; back: () => void }) {
                   onChange={(e) => view({ ...r, decision: e.target.value })}
                 >
                   <option value="reviewed">Reviewed · use release rules</option>
-                  <option value="qualified">Qualified</option>
-                  <option value="not_selected">Not selected</option>
+                  <option value="qualified">Shortlisted</option>
+                  <option value="not_selected">Not qualified</option>
                 </select>
               </label>
               <button

@@ -1,5 +1,8 @@
+import EntryButton from "../components/opportunities/EntryButton";
 import { cue } from "../lib/feedback";
-import { progressLabel, progressOf, rosterHint } from "../lib/competitionProgress";
+import {Person} from "../components/opportunities/TeamPlayers";
+import {roomCall,type Room,type Player} from "../lib/entryRoom";
+import { progressOf, rosterHint } from "../lib/competitionProgress";
 import { useEffect, useState } from "react";
 import PageShell from "../components/PageShell";
 import { Link, useLocation } from "../lib/router";
@@ -13,7 +16,6 @@ import {
   removeCompetitionTeamMember,
   transferCompetitionTeamCaptain,
   closeCompetitionTeam,
-  requestToJoinCompetitionTeam,
   getMyJoinRequestStatus,
   getPendingTeamJoinRequests,
   approveCompetitionTeamJoinRequest,
@@ -33,11 +35,13 @@ export default function TeamPage({ teamId }: { teamId: string }) {
   // enforces that; this is what stops the page offering a button that would
   // simply come back as an error.
   const [listing, setListing] = useState<OpportunityRecord | null>(null);
+  const [room,setRoom]=useState<Room>();
   const [entry, setEntry] = useState<MyCompetitionRegistration | null>(null);
-  const rosterLocked = !listing || !isListingOpen(listing) || team?.status !== "active";
+
   const minSize = listing?.minTeamSize ?? 1;
   const maxSize = listing?.maxTeamSize;
   const full = !!maxSize && (team?.memberCount ?? 0) >= maxSize;
+  const rosterLocked = full || entry?.action?.locked || !listing || !isListingOpen(listing) || team?.status !== "active";
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -50,7 +54,6 @@ export default function TeamPage({ teamId }: { teamId: string }) {
 
   // Non-member join request status
   const [myRequestStatus, setMyRequestStatus] = useState<"none" | "pending" | "approved" | "rejected" | "member">("none");
-  const [requestingJoin, setRequestingJoin] = useState(false);
 
   // Code copy/share
   const [copied, setCopied] = useState(false);
@@ -118,6 +121,7 @@ export default function TeamPage({ teamId }: { teamId: string }) {
   useEffect(() => {
     setTeam(null);
     setEntry(null);
+    setRoom(undefined);
     setListing(null);
     setRequests([]);
     setRequestsError(null);
@@ -133,9 +137,10 @@ export default function TeamPage({ teamId }: { teamId: string }) {
     if (!team) return;
     const id = team.competitionId;
     let cancelled = false;
-    void Promise.all([getOpportunityById(id), getMyCompetitionRegistration(id)]).then(([opp,reg])=>{
+    void Promise.all([getOpportunityById(id), getMyCompetitionRegistration(id),roomCall<Room>(id,"read").catch(()=>undefined)]).then(([opp,reg,players])=>{
       if (cancelled) return;
       setListing(opp.data);
+      setRoom(reg.data?.teamId===team.id?players:undefined);
       setEntry(reg.data?.teamId===team.id ? reg.data : null);
     });
     return () => { cancelled=true; };
@@ -176,25 +181,6 @@ export default function TeamPage({ teamId }: { teamId: string }) {
     try { await navigator.clipboard.writeText(text); cue("copy"); } catch { setActionError("Select the code to share it manually."); return; }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
-  }
-
-  async function handleRequestJoin() {
-    setRequestingJoin(true);
-    setActionError(null);
-    const result = await requestToJoinCompetitionTeam(teamId);
-    setRequestingJoin(false);
-    if (result.error) {
-      setActionError(result.error);
-    } else if (result.data?.status === "sent") {
-      setMyRequestStatus("pending");
-      setActionSuccess("Request sent! Waiting for captain approval.");
-    } else if (result.data?.status === "already_pending") {
-      setMyRequestStatus("pending");
-      setActionSuccess("You already have a pending request.");
-    } else if (result.data?.status === "already_member") {
-      setMyRequestStatus("member");
-      await load();
-    }
   }
 
   async function handleApprove(requestId: string) {
@@ -302,10 +288,8 @@ export default function TeamPage({ teamId }: { teamId: string }) {
           <div>
             <small>{team.competitionTitle}</small>
             <h1>{team.name}</h1>
-            {isMember && entry && <Link className="jv-status" data-progress={progressOf(entry)}
-              href={`/opportunities/${team.competitionId}#${entry.status==="registered" && listing?.rounds?.length ? "rounds" : "registration"}`}>
-              {progressLabel[progressOf(entry)]} <Icon name="arrow"/>
-            </Link>}
+            {isMember && entry && listing && <EntryButton item={listing} progress={progressOf(entry)} onClose={()=>void load()}/>}
+
           </div>
           <div className="team-meter">
             <b>{team.memberCount} joined</b><span>{minSize} required{maxSize ? " · "+maxSize+" max" : ""}</span>
@@ -356,6 +340,7 @@ export default function TeamPage({ teamId }: { teamId: string }) {
                     <MemberRow
                       key={member.userId}
                       member={member}
+                      player={room?.members.find(p=>p.userId===member.userId)}
                       isCaptain={isCaptain}
                       isMe={member.userId === user?.id}
                       teamCaptainId={team.captainUserId}
@@ -396,7 +381,7 @@ export default function TeamPage({ teamId }: { teamId: string }) {
                     {rosterLocked && (
                       <p className="flex items-start gap-2 rounded-xl bg-surface-soft px-3 py-2 text-xs font-semibold text-ink-600">
                         <Icon name="lock" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                        The competition deadline has passed, so this roster is locked and no request
+                        This roster is locked, so no request
                         can be accepted.
                       </p>
                     )}
@@ -404,6 +389,7 @@ export default function TeamPage({ teamId }: { teamId: string }) {
                       <JoinRequestRow
                         key={req.id}
                         request={req}
+                        player={room?.requests.find(p=>p.requestId===req.id)}
                         locked={rosterLocked}
                         full={full}
                         onApprove={() => handleApprove(req.id)}
@@ -419,36 +405,8 @@ export default function TeamPage({ teamId }: { teamId: string }) {
             {!isMember && !full && team.status === "active" && !rosterLocked && (
               <div className="card p-6">
                 <h2 className="text-base font-extrabold text-ink-900">Join this team</h2>
-                {myRequestStatus === "pending" ? (
-                  <div className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-brand-blue-soft px-3 py-2 text-sm font-semibold text-brand-blue">
-                    <Icon name="clock" className="h-4 w-4 shrink-0" />
-                    Request sent. Waiting for captain approval.
-                  </div>
-                ) : myRequestStatus === "rejected" ? (
-                  <div className="mt-3 space-y-3">
-                    <p className="text-sm text-ink-500">Your previous request was declined. You can send a new one.</p>
-                    <button
-                      onClick={handleRequestJoin}
-                      disabled={requestingJoin}
-                      className="btn-secondary w-full justify-center disabled:opacity-60"
-                    >
-                      {requestingJoin ? "Sending…" : "Request to Join"}
-                    </button>
-                  </div>
-                ) : myRequestStatus === "none" ? (
-                  <div className="mt-3 space-y-2">
-                    <p className="text-sm text-ink-500">
-                      Send a request to the captain, or use a private team code to join instantly.
-                    </p>
-                    <button
-                      onClick={handleRequestJoin}
-                      disabled={requestingJoin}
-                      className="btn-secondary w-full justify-center disabled:opacity-60"
-                    >
-                      {requestingJoin ? "Sending…" : "Request to Join Team"}
-                    </button>
-                  </div>
-                ) : null}
+                {myRequestStatus==="pending" && <p>Request sent. Waiting for captain approval.</p>}
+                {listing && <EntryButton item={listing} start={{teamId}} label="Review & join" onClose={()=>void load()}/>}
               </div>
             )}
           </div>
@@ -478,6 +436,7 @@ export default function TeamPage({ teamId }: { teamId: string }) {
             )}
 
             {/* Actions */}
+            {isMember && listing && <EntryButton item={listing} label="View team & invitations" onClose={()=>void load()}/>}
             {isMember && !rosterLocked && (
               <div className="team-danger">
                 {!isCaptain && (
@@ -520,9 +479,10 @@ export default function TeamPage({ teamId }: { teamId: string }) {
 }
 
 function MemberRow({
-  member, isCaptain, isMe, teamCaptainId, onRemove, onTransfer, canManage = true,
+  member, player, isCaptain, isMe, teamCaptainId, onRemove, onTransfer, canManage = true,
 }: {
   member: CompetitionTeamMemberRecord;
+  player?:Player;
   isCaptain: boolean;
   isMe: boolean;
   teamCaptainId: string;
@@ -533,7 +493,7 @@ function MemberRow({
   const isThisCaptain = member.userId === teamCaptainId;
   return (
     <div className="team-member flex items-center justify-between gap-3 py-2 border-b border-surface-border last:border-0">
-      <div className="flex items-center gap-3 min-w-0">
+      {player ? <Person player={player}/> : <div className="flex items-center gap-3 min-w-0">
         <div className="h-9 w-9 rounded-full bg-brand-blue-soft flex items-center justify-center text-brand-blue font-bold text-sm shrink-0">
           {member.fullName.charAt(0).toUpperCase()}
         </div>
@@ -558,7 +518,7 @@ function MemberRow({
             </div>
           )}
         </div>
-      </div>
+      </div>}
       {isCaptain && canManage && !isThisCaptain && (
         <div className="flex gap-1.5 shrink-0">
           <button onClick={onTransfer} className="px-2 py-1 rounded-lg text-[11px] font-bold text-brand-blue bg-brand-blue-soft hover:bg-brand-blue hover:text-white transition-colors">
@@ -574,9 +534,10 @@ function MemberRow({
 }
 
 function JoinRequestRow({
-  request, onApprove, onReject, locked = false, full = false,
+  request, player, onApprove, onReject, locked = false, full = false,
 }: {
   request: CompetitionTeamJoinRequestRecord;
+  player?:Player;
   onApprove: () => void;
   onReject: () => void;
   locked?: boolean;
@@ -584,7 +545,7 @@ function JoinRequestRow({
 }) {
   return (
     <div className="team-member flex items-center justify-between gap-3 rounded-xl border border-surface-border p-3">
-      <div className="flex items-center gap-3 min-w-0">
+      {player ? <Person player={player}/> : <div className="flex items-center gap-3 min-w-0">
         <div className="h-8 w-8 rounded-full bg-surface-soft flex items-center justify-center text-ink-500 font-bold text-sm shrink-0">
           {request.fullName.charAt(0).toUpperCase()}
         </div>
@@ -592,7 +553,7 @@ function JoinRequestRow({
           <p className="text-sm font-semibold text-ink-900 truncate">{request.fullName}</p>
           {request.course && <p className="text-xs text-ink-500 truncate">{request.course}</p>}
         </div>
-      </div>
+      </div>}
       <div className="flex gap-2 shrink-0">
         {locked ? (
           <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-ink-500">

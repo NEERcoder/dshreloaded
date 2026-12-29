@@ -1,3 +1,4 @@
+import ExploreRail from "./ExploreRail";
 import { lazy, Suspense, useEffect } from "react";
 import { usePageMeta } from "../../hooks/usePageMeta";
 import { matchingSections } from "../../lib/discoveryLinks";
@@ -20,14 +21,14 @@ export default function HomeOverview() {
   const browse = (
     <section className={"home-overview__section home-overview__browse" + (!matches.length ? " no-sections" : "")} aria-labelledby="browse-by-type">
       <div className="home-overview__section-heading">
-        <h2 id="browse-by-type">{!searching ? "Explore opportunities" : matches.length ? "Matching sections" : "Search sections"}</h2>
+        <h2 id="browse-by-type">{!searching ? "Explore" : matches.length ? "Matching sections" : "Search sections"}</h2>
         <label className="topic-search">
           <Icon name="search" />
           <input aria-label="Search all of JAVLIN" type="search" value={searchTerm}
             onChange={e => setSearchTerm(e.target.value)} placeholder="Search all of JAVLIN" />
         </label>
       </div>
-      {matches.length > 0 && <nav className="topic-links" aria-labelledby="browse-by-type">
+      {!searching ? <ExploreRail/> : matches.length > 0 && <nav className="topic-links" aria-labelledby="browse-by-type">
         {matches.map(({href,label,icon}) => (
           <Link key={href} href={href}>
             <Icon name={icon} />
