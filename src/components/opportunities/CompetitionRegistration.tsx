@@ -44,7 +44,18 @@ export default function CompetitionRegistration({opportunity:o,start,close}:{
   const [mode,select]=useState<Mode>("review");
   const [agreed,agree]=useState(false);
   const [name,setName]=useState(start?.teamName||"");
-  const [code,setCode]=useState(start?.code||"");
+  const [code,setCode]=useState(()=>{
+    if(start?.code)return start.code;
+    if(window.location.hash==="#registration"){
+      try{return sessionStorage.getItem("team-invite:"+o.id)||"";}catch{return "";}
+    }
+    return "";
+  });
+  useEffect(()=>{
+    if(user && code){
+      try{sessionStorage.removeItem("team-invite:"+o.id);}catch{/* Storage is optional. */}
+    }
+  },[user?.id,code,o.id]);
   const [showCode,toggleCode]=useState(!!code);
   const [help,toggleHelp]=useState(false);
   const [adding,expand]=useState(false);
@@ -107,7 +118,10 @@ export default function CompetitionRegistration({opportunity:o,start,close}:{
     close();
   }
   function login(){
-    const next="/opportunities/"+id+(code?"#join="+encodeURIComponent(code):"#registration");
+    if(code){
+      try{sessionStorage.setItem("team-invite:"+id,code);}catch{/* The original invite still works after sign-in. */}
+    }
+    const next="/opportunities/"+id+"#registration";
     close();navigate("/login?next="+encodeURIComponent(next));
   }
   function confirmAction(label:string,act:Action){

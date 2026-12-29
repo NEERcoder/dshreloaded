@@ -313,8 +313,10 @@ export default function CompetitionRegistrationsPanel({ competitions, onSaved }:
                         )}
                       </td>
                       <td className="py-3 pr-3">
-                        {record.status === "registered" && entries?.[entryKey(record.registrationId, roundId)] === "submitted" ? (
-                          <span className="jv-status" data-progress="submitted">Submitted</span>
+                        {record.status === "registered" && entries?.[entryKey(record.registrationId, roundId)] ? (
+                          <span className="jv-status" data-progress={entries[entryKey(record.registrationId,roundId)]}>
+                            {entryLabels[entries[entryKey(record.registrationId,roundId)]]}
+                          </span>
                         ) : (
                           <span className="jv-status" data-progress={record.status}>{progressLabel[record.status]}</span>
                         )}

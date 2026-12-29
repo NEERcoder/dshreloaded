@@ -416,12 +416,10 @@ export default function CrewPage() {
                       View My Team
                     </Link>
                   );
-                } else if (progress[team.competitionId]) {
-                  action = <Link href={"/opportunities/"+team.competitionId+"#registration"} className="jv-status" data-progress={progress[team.competitionId]}>{progressText(progress[team.competitionId])}</Link>;
                 } else if (isFull) {
                   action = null;
                 } else if(item){
-                  action=<EntryButton item={item} start={{teamId:team.teamId}} label="Review & join" onClose={()=>void refreshMyTeams()}/>;
+                  action=<EntryButton item={item} progress={progress[team.competitionId]} start={{teamId:team.teamId}} label="Review & join" onClose={()=>void refreshMyTeams()}/>;
                 }
 
                 const note=alreadyIn ? "You're already part of a team for this competition." : undefined;
