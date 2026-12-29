@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import {ChatCount} from "./NotificationBell";
+import { useContext, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "../lib/router";
 import Icon from "./Icon";
 import PackIcon from "./ui/Icon";
@@ -6,6 +7,7 @@ import { showMobileSectionBar } from "../lib/listCta";
 import { exploreLinks } from "../lib/discoveryLinks";
 
 export default function MobileSectionBar() {
+  const unread=useContext(ChatCount);
   const { path } = useLocation();
   const [keyboardOpen, setKeyboardOpen] = useState(false);
   const [open, setOpen] = useState(false);
@@ -119,6 +121,11 @@ export default function MobileSectionBar() {
           }}>
           <Icon name="compass" /> Explore
         </button>
+        <Link className="dock-chat" href="/messages" onClick={close} aria-current={path==="/messages"?"page":undefined}
+          aria-label={unread?"Messages, "+unread+" unread":"Messages"}>
+          <Icon name="message"/> Messages
+          {unread>0&&<span aria-hidden="true">{unread>99?"99+":unread}</span>}
+        </Link>
         <Link href="/circle" aria-current={circle ? "page" : undefined} onClick={close}>
           <PackIcon name="circle" size={21} /> Circle
         </Link>

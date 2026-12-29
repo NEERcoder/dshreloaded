@@ -21,13 +21,14 @@ export function announceNotificationsChanged() {
 }
 
 let channelSequence = 0;
+export const ChatCount=createContext(0);
 const Unread = createContext(0);
 export const useUnreadNotificationCount = () => useContext(Unread);
 
 // One subscription for the whole app, including both responsive bell buttons.
 export function NotificationProvider({children}: {children: ReactNode}) {
   const id = useAuth().user?.id;
-  const [value, setValue] = useState({id, count:0});
+  const [value, setValue] = useState({id, count:0, chats:0});
   const { path,search,navigate } = useLocation();
   const [opened,setOpened]=useState(false);
   useEffect(()=>{
@@ -59,8 +60,8 @@ export function NotificationProvider({children}: {children: ReactNode}) {
 
     async function refresh() {
       const request = ++pending;
-      const result = await getUnreadNotificationCount();
-      if (!result.error && active && request === pending) setValue({id, count:result.data});
+      const [result,badge] = await Promise.all([getUnreadNotificationCount(),db!.rpc("student_chat",{action:"unread"})]);
+      if (!result.error && active && request === pending) setValue(prev=>({id,count:result.data,chats:typeof badge.data==="number"?badge.data:prev.id===id?prev.chats:0}));
     }
     function schedule() {
       window.clearTimeout(refreshTimer);
@@ -114,7 +115,7 @@ export function NotificationProvider({children}: {children: ReactNode}) {
 
   useEffect(() => { if (id && !inTest) announceNotificationsChanged(); }, [id, path, inTest]);
   return <Unread.Provider value={id && value.id === id ? value.count : 0}>
-    <InboxOpen.Provider value={opened}>{children}</InboxOpen.Provider>
+    <InboxOpen.Provider value={opened}><ChatCount.Provider value={id&&value.id===id?value.chats:0}>{children}</ChatCount.Provider></InboxOpen.Provider>
     {opened && <InboxLayer close={()=>setOpened(false)}/>}
   </Unread.Provider>;
 }

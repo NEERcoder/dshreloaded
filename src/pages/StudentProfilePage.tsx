@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import {supabase} from "../lib/supabase";
 import SiteShell from "../components/PageShell";
 import Icon from "../components/Icon";
 import ConnectControl from "../components/circle/ConnectControl";
@@ -72,11 +73,20 @@ export default function StudentProfilePage({ userId,teamPreview }: StudentProfil
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [recordsError, setRecordsError] = useState<string | null>(null);
+  const profileId = userId.trim().replace(/\/$/, "");
+  const [shared,setShared]=useState<{peer:string;room:string}>();
+  useEffect(()=>{
+    let current=true;
+    setShared(undefined);
+    if(user && user.id!==profileId)void supabase?.rpc("student_chat",{action:"shared",room:profileId}).then(({data})=>{
+      if(current&&typeof data==="string")setShared({peer:profileId,room:data});
+    });
+    return ()=>{current=false;};
+  },[profileId,user?.id]);
   const [connection, setConnection] = useState<ConnectionRef | null>(null);
   /** Name of an accepted peer whose profile is private (approved rule 2). */
   const [peerName, setPeerName] = useState<string | null>(null);
 
-  const profileId = userId.trim().replace(/\/$/, "");
   const isSelf = Boolean(user && user.id === profileId);
 
   // Reads run for signed-out visitors too. RLS decides what they get: a null
@@ -290,6 +300,10 @@ export default function StudentProfilePage({ userId,teamPreview }: StudentProfil
               {student.headline && <p>{student.headline}</p>}
             </div>
             <div className="student-actions">
+              {user&&!isSelf&&(connection?.state==="accepted"||shared?.peer===profileId)&&
+                <Link className="student-cta" href={"/messages?room="+(connection?.state==="accepted"?connection.connectionId:shared?.room)}>
+                  <Icon name="message"/>{connection?.state==="accepted"?"Message":"Team chat"}
+                </Link>}
               {isSelf && teamPreview ? null : isSelf ? <Link href="/dashboard" className="student-cta"><Icon name="pen"/> Edit profile</Link> :
                 user ? <ConnectControl key={profileId} peerUserId={profileId} connection={connection}
                   onChanged={reloadConnection} variant="profile" /> :

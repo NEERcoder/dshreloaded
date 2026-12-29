@@ -68,3 +68,48 @@
 
 @media(prefers-reduced-motion:no-preference){.entry-note{animation:unseal .28s ease-out}}
 .chat-thread form button{flex:none;white-space:nowrap}.chat-thread form input{flex:1 1 0;width:0}
+@media(max-width:767px){
+ .phone-dock .mobile-section-bar{grid-template-columns:repeat(5,minmax(0,1fr));padding-inline:6px;gap:1px}
+ .phone-dock .mobile-section-bar>*{font-size:clamp(10px,2.88vw,12px);letter-spacing:-.025em}
+}
+.dock-chat{position:relative}
+.dock-chat span,.chat-dot{font-size:11px;line-height:17px;min-width:17px;display:inline-block;border-radius:15px;text-align:center;font-weight:750;font-style:normal;background:#c71647;color:white;padding:0 4px}
+.dock-chat span{position:absolute;top:0;left:53%;box-shadow:0 0 0 1.5px white}
+.student-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.student-actions .student-cta{display:inline-flex;align-items:center;gap:5px}
+.chat-summary{font-size:13px;color:#114d9c;letter-spacing:normal;vertical-align:middle}
+.chat-box aside button>span:first-child,.team-monogram{flex:none}
+.team-monogram{display:inline-grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#0d345e;color:#fff;font-weight:750;font-size:15px;letter-spacing:.015em;border:2px solid #c2daf8}
+.chat-box aside button{padding:12px 8px;margin-bottom:3px;gap:10px}
+.chat-box aside b{font-weight:550}
+.chat-box aside button[data-unread=true]{background:#edf5ff}
+.chat-box aside button[data-unread=true] b{font-weight:800;color:#081f40}
+.chat-box aside button[data-unread=true] small{font-weight:650;color:#114999}
+.chat-box aside button[aria-pressed=true]{background:#dceaff}
+.chat-dot{background:#1057cd;flex:none}
+.chat-head h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-head button.see-members{padding:7px;flex:none}
+.chat-person{display:flex;align-items:center;gap:7px;font-size:14px;min-height:32px}
+a.chat-person:hover strong{text-decoration:underline}
+.chat-person .chat-face{width:26px;height:26px;font-size:11px}
+.chat-log .mine strong{color:white}
+.chat-roster{padding:10px 16px;max-height:35%;overflow:auto;border-top:1px solid #d5e0ef;flex:none}
+.chat-roster>b{font-size:13px;color:#526881}
+.chat-roster .chat-person{padding-block:4px}
+.chat-log p.chat-event{text-align:center;font-size:13px;margin-block:12px;color:#4d6178}
+.chat-return{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;text-align:center;padding:20px}
+@media(max-width:480px){
+ .chat-head .team-monogram{width:32px;height:32px;font-size:12px}
+ .chat-head button:first-child{padding:6px}
+ .chat-head h2{font-size:15px}
+ .chat-head p{font-size:12px}
+ .chat-head button:last-child{padding:5px;max-width:48px}
+}
+.preview-category+.preview-category{margin-top:12px;padding-top:10px;border-top:1px solid #dbe4ef}
+.preview-category .discover-end h3 a{font-size:17px;color:#0a2343;font-weight:700}
+.preview-category .discover-end h3 svg{width:18px;height:18px;color:#1057cd}
+.preview-category .discover-end div{gap:5px}
+.rail-pause{display:block;margin-left:auto;font-size:13px;color:#1e5198;min-height:32px;font-weight:600}
+@media(prefers-reduced-motion:reduce){.rail-pause{display:none}}
+@media(max-width:360px){.preview-category .discover-end h3 a{font-size:15px}.preview-category .discover-end h3 svg{display:none}.preview-category .discover-end div{gap:3px}.preview-category .discover-end button{width:31px;flex-basis:31px}}
+.preview-category .discover-strip>p{font-size:14px;padding:0 0 4px}.preview-category .discover-end>div>a{padding-inline:4px}

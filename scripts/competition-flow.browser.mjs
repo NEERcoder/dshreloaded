@@ -88,8 +88,8 @@ try{
    assert.equal(new URL(p.url()).pathname,"/opportunities/"+id);
    console.log("PASS competition flow",width);
    await p.goto(origin,{waitUntil:"domcontentloaded"});
-   await p.locator(".discover-nav").waitFor();assert.equal(await p.locator(".discover-nav button").count(),6);
-   await click(".discover-nav button:nth-child(2)");await p.locator(".discover-strip article").first().waitFor();
+   await p.locator(".preview-category").first().waitFor();assert.equal(await p.locator(".preview-category").count(),6);
+   await p.locator(".preview-category").nth(1).locator(".discover-strip article").first().waitFor();
    await fits();
    if(width<768){
      await click(".mobile-section-bar button");

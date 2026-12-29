@@ -62,7 +62,7 @@ export function notificationChime(category="") {
   const ac = ctx;
   lastNotice = Date.now();
   try {
-    const [low,high]=/circle|connection/i.test(category)?[630,945]:/team/i.test(category)?[980,740]:
+    const [low,high]=/message/i.test(category)?[880,1175]:/circle|connection/i.test(category)?[630,945]:/team/i.test(category)?[980,740]:
       /competition|round/i.test(category)?[740,1480]:/application|intern/i.test(category)?[540,850]:
       /assessment/i.test(category)?[1060,1060]:[825,1235];
     for (const [delay, hz, level] of [[0, low, .105], [.115, high, .085]]) {

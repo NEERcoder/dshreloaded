@@ -371,7 +371,7 @@ test("Home combines hackathons with competitions and keeps the other Explore lin
 });
 
 test("All inbox events have searchable details, clear actions and internal destinations", () => {
-  const sql=readFileSync(new URL("../supabase/migrations/20261228001919_student_activity_inbox.sql",import.meta.url),"utf8");
+  const sql=readFileSync(new URL("../supabase/migrations/20261229150000_chat_inbox.sql",import.meta.url),"utf8");
   const check=sql.split("check (type in (")[1].split("))")[0];
   assert.deepEqual([...check.matchAll(/'([a-z_]+)'/g)].map(x=>x[1]).sort(),Object.keys(activity).sort());
   const destination = "12345678-1234-1234-1234-123456789012";
@@ -385,6 +385,7 @@ test("All inbox events have searchable details, clear actions and internal desti
   assert.equal(filterActivity(rows,"Competitions","live cup")[0].href,"/opportunities/"+destination);
   assert.equal(filterActivity(rows,"Unread","registration complete").length,0);
   assert.equal(filterActivity(rows,"Teams","invitation")[0].href,"/teams/"+destination);
+  assert.equal(filterActivity(rows,"Messages","message")[0].href,"/messages?room="+destination);
   assert.equal(filterActivity(rows,"Assessments","results")[0].href,"/assessment/"+destination);
   assert.equal(mapNotificationRow({type:"constructor"}),null);
 });

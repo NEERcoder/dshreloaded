@@ -39,14 +39,14 @@
  .discover-strip article,.pulse-strip a{flex-basis:min(92%,340px)}
  .discover-strip article{padding:10px;gap:8px}
  .discover-info a,.discover-info button{font-size:13px}
- #explore-sheet::after{content:"";position:absolute;bottom:-7px;left:calc(37.5% - 7px);width:18px;height:10px;background:#102e54;clip-path:polygon(0 0,100% 0,50% 100%)}
+ #explore-sheet::after{content:"";position:absolute;bottom:-7px;left:calc(30% - 7px);width:18px;height:10px;background:#102e54;clip-path:polygon(0 0,100% 0,50% 100%)}
  #explore-sheet a[aria-current]{background:#204370;color:#ffc188}
  body:has(#explore-sheet:not([hidden])),.feed-locked:has(#explore-sheet:not([hidden])) .feed-scroll{padding-bottom:calc(156px + env(safe-area-inset-bottom,0px))}
  html:has(#explore-sheet:not([hidden])){scroll-padding-bottom:calc(156px + env(safe-area-inset-bottom,0px))}
 }
 @media(max-width:355px){.discover-nav button{flex-direction:column;min-height:50px;font-size:12px}.discover-strip article{flex-basis:97%}}
 @media(max-width:767px) and (prefers-reduced-motion:no-preference){
- #explore-sheet:not([hidden]){transform-origin:37.5% calc(100% + 32px);animation:unfold-dock .28s cubic-bezier(.2,.78,.24,1)}
+ #explore-sheet:not([hidden]){transform-origin:30% calc(100% + 32px);animation:unfold-dock .28s cubic-bezier(.2,.78,.24,1)}
  #explore-sheet a{animation-duration:.23s}
  @keyframes unfold-dock{0%{opacity:0;transform:scale(.14,.23) translateY(12px)}55%{opacity:1}100%{transform:scale(1)}}
  .discover-strip article{animation:show-entry .18s ease-out}

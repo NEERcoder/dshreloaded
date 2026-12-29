@@ -44,31 +44,56 @@ async function previews(kind:typeof kinds[number]):Promise<Item[]>{
 }
 
 export default function ExploreRail(){
-  const [tab,select]=useState(0);
-  const [lists,save]=useState<Record<number,Item[]|null>>({});
+  const [pause,toggle]=useState(false);
+  return <div className="jv-discover">
+    <button className="rail-pause" type="button" onClick={()=>toggle(!pause)}>{pause?"Resume previews":"Pause previews"}</button>
+    {tabs.map((item,i)=><Category key={item.href} tab={i} pause={pause}/>)}
+  </div>;
+}
+function Category({tab,pause}:{tab:number;pause:boolean}){
+  const [rows,save]=useState<Item[]|null>();
   const rail=useRef<HTMLDivElement>(null);
-  const rows=lists[tab], category=tabs[tab];
+  const category=tabs[tab];
   const progress=useCompetitionProgress(kinds[tab]);
   useEffect(()=>{
     let current=true;
-    if(rows===undefined)void previews(kinds[tab]).catch(()=>null).then(list=>{
-      if(current)save(data=>({...data,[tab]:list}));
-    });
+    if(rows===undefined)void previews(kinds[tab]).catch(()=>null).then(list=>{if(current)save(list);});
     return ()=>{current=false;};
   },[tab,rows]);
+  useEffect(()=>{
+    const el=rail.current;
+    if(!el||pause||!rows||rows.length<2)return;
+    const motion=matchMedia("(prefers-reduced-motion:reduce)");
+    let visible=false,until=0;
+    const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;});
+    observer.observe(el);
+    const hold=()=>{until=Date.now()+9000;};
+    el.addEventListener("pointerdown",hold);
+    const timer=setInterval(()=>{
+      if(document.hidden||motion.matches||!visible||Date.now()<until||el.scrollWidth<=el.clientWidth||
+        el.parentElement?.matches(":focus-within")||matchMedia("(hover:hover)").matches&&el.matches(":hover")||document.querySelector('[aria-modal="true"]'))return;
+      if(el.scrollLeft+el.clientWidth>=el.scrollWidth-2)el.scrollTo({left:0,behavior:"smooth"});
+      else move(1);
+    },4800+tab*260);
+    return ()=>{clearInterval(timer);observer.disconnect();el.removeEventListener("pointerdown",hold);};
+  },[rows,pause,tab]);
   function move(direction:number){
     const el=rail.current;
     if(el)el.scrollBy({left:direction*((el.firstElementChild?.clientWidth||270)+10),behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"instant":"smooth"});
   }
-  return <div className="jv-discover">
-    <div className="discover-nav" role="group" aria-label="Explore categories">
-      {tabs.map((item,i)=><button type="button" key={item.href} aria-pressed={tab===i} onClick={()=>select(i)}>
-        <Icon name={item.icon}/>{item.label}
-      </button>)}
+  return <section className="preview-category">
+    <div className="discover-end">
+      <h3><Link href={category.href}><Icon name={category.icon}/>{category.label}</Link></h3>
+      <div><Link href={category.href} aria-label={"View all "+category.label}>View all</Link>
+      {!!rows && rows.length>1 && <>
+        <button type="button" aria-label={"Previous "+category.label} onClick={()=>move(-1)}><Icon name="arrow-left"/></button>
+        <button type="button" aria-label={"Next "+category.label} onClick={()=>move(1)}><Icon name="arrow"/></button>
+      </>}
+      </div>
     </div>
     <div className="discover-strip" key={tab} ref={rail} data-swipe-ignore aria-label={category.label} role="region">
       {rows===undefined?<p role="status">Loading {category.label.toLowerCase()}…</p>:
-        rows===null?<p role="alert">Couldn’t load previews. <button onClick={()=>save(({[tab]:_,...rest})=>rest)}>Try again</button></p>:
+        rows===null?<p role="alert">Couldn’t load previews. <button onClick={()=>save(undefined)}>Try again</button></p>:
         !rows.length?<p>No open {category.label.toLowerCase()} right now.</p>:
         rows.map(row=>{
           const item=row.opportunity;
@@ -88,12 +113,5 @@ export default function ExploreRail(){
           </article>;
         })}
     </div>
-    <div className="discover-end">
-      <Link href={category.href}>View all {category.label.toLowerCase()} <Icon name="arrow"/></Link>
-      {!!rows && rows.length>1 && <div>
-        <button type="button" aria-label="Previous preview" onClick={()=>move(-1)}><Icon name="arrow-left"/></button>
-        <button type="button" aria-label="Next preview" onClick={()=>move(1)}><Icon name="arrow"/></button>
-      </div>}
-    </div>
-  </div>;
+  </section>;
 }
