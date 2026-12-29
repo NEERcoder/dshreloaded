@@ -1,6 +1,8 @@
 import { useCompetitionProgress } from "../hooks/useCompetitionProgress";
-import { progressLabel } from "../lib/competitionProgress";
-import {cue} from "../lib/feedback";
+import { progressText } from "../lib/competitionProgress";
+import EntryButton, {EntrySheet,type EntryStart} from "../components/opportunities/EntryButton";
+import {competitionFromCode} from "../lib/entryRoom";
+import {teamCodeForLookup} from "../lib/teamCode";
 import { useEffect, useMemo, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
 import PageShell from "../components/PageShell";
@@ -18,9 +20,6 @@ import {
   isListingOpen,
   type CompetitionTeamRecord,
   getMyCompetitionTeams,
-  createCompetitionTeam,
-  joinCompetitionTeamByCode,
-  requestToJoinCompetitionTeam,
   type OpportunityRecord,
 } from "../lib/dataAccess";
 
@@ -28,7 +27,7 @@ type CrewTeam = TeamSeekItem & { competitionId: string };
 
 type SortKey = "smallest" | "openings" | "deadline";
 
-type RequestState = "idle" | "sending" | "sent" | "error";
+
 
 export default function CrewPage() {
   const { user } = useAuth();
@@ -50,12 +49,9 @@ export default function CrewPage() {
   const [openOnly, setOpenOnly] = useState(false);
   const [sort, setSort] = useState<SortKey>("openings");
 
-  const [requests, setRequests] = useState<Record<string, RequestState>>({});
-  const [requestErrors, setRequestErrors] = useState<Record<string, string>>({});
-
+  const [registration,showEntry]=useState<{item:OpportunityRecord;start:EntryStart}>();
   const [createComp, setCreateComp] = useState("");
   const [createName, setCreateName] = useState("");
-  const [creating, setCreating] = useState(false);
   const [createError, setCreateError] = useState<string | null>(null);
 
   const [code, setCode] = useState("");
@@ -150,29 +146,6 @@ export default function CrewPage() {
     setOpenOnly(false);
   }
 
-  async function handleRequestJoin(team: CrewTeam) {
-    if (!user) {
-      navigate("/login");
-      return;
-    }
-    setRequests((prev) => ({ ...prev, [team.teamId]: "sending" }));
-    setRequestErrors((prev) => ({ ...prev, [team.teamId]: "" }));
-    const result = await requestToJoinCompetitionTeam(team.teamId);
-    if (result.error) {
-      setRequests((prev) => ({ ...prev, [team.teamId]: "error" }));
-      setRequestErrors((prev) => ({ ...prev, [team.teamId]: result.error as string }));
-      if (/already in a team/i.test(result.error)) refreshMyTeams();
-      return;
-    }
-    const status = result.data?.status;
-    if (status === "already_member") {
-      navigate(`/teams/${team.teamId}`);
-      return;
-    }
-    cue("team");
-    setRequests((prev) => ({ ...prev, [team.teamId]: "sent" }));
-  }
-
   async function handleCreateTeam(event: FormEvent) {
     event.preventDefault();
     setCreateError(null);
@@ -184,15 +157,8 @@ export default function CrewPage() {
       setCreateError("Pick a competition and name your team.");
       return;
     }
-    setCreating(true);
-    const result = await createCompetitionTeam(createComp, createName.trim());
-    setCreating(false);
-    if (result.error || !result.data) {
-      setCreateError(result.error ?? "Could not create the team. Try again.");
-      return;
-    }
-    cue("team");
-    navigate(`/teams/${result.data.id}`);
+    const item=competitions.find(c=>c.id===createComp);
+    if(item) showEntry({item,start:{teamName:createName}});
   }
 
   async function handleJoinByCode(event: FormEvent) {
@@ -207,14 +173,13 @@ export default function CrewPage() {
       return;
     }
     setJoining(true);
-    const result = await joinCompetitionTeamByCode(code);
-    setJoining(false);
-    if (result.error || !result.data) {
-      setJoinError(result.error ?? "Could not join that team. Check the code and try again.");
-      return;
-    }
-    cue("team");
-    navigate(`/teams/${result.data.id}`);
+    try{
+      const id=await competitionFromCode(teamCodeForLookup(code));
+      const item=competitions.find(c=>c.id===id);
+      if(item)showEntry({item,start:{code}});
+      else setJoinError("Check your code and make sure registration is still open.");
+    }catch{setJoinError("Couldn’t check the code. Try again.");}
+    finally{setJoining(false);}
   }
 
   return (
@@ -254,7 +219,7 @@ export default function CrewPage() {
                     <small className="block text-xs text-ink-500">My team · {team.memberCount} joined</small>
                     <strong className="block truncate text-sm">{team.name}</strong>
                   </span>
-                  {state && <span className="jv-status max-w-[46%]" data-progress={state}>{progressLabel[state]}</span>}
+                  {state && <span className="jv-status max-w-[46%]" data-progress={state}>{progressText(state)}</span>}
                   <Icon name="arrow" className="h-4 w-4 shrink-0"/>
                 </Link>
               );
@@ -435,7 +400,7 @@ export default function CrewPage() {
                 const isMine = Boolean(myTeamId) && myTeamId === team.teamId;
                 const isFull = (openSpotsFor(team) ?? 1) <= 0;
                 const alreadyIn = Boolean(myTeamId) && !isMine;
-                const requestState = requests[team.teamId] ?? "idle";
+                const item=competitions.find(c=>c.id===team.competitionId);
 
                 let action: ReactNode = null;
                 if (isMine) {
@@ -452,34 +417,14 @@ export default function CrewPage() {
                     </Link>
                   );
                 } else if (progress[team.competitionId]) {
-                  action = <Link href={"/opportunities/"+team.competitionId+"#registration"} className="jv-status" data-progress={progress[team.competitionId]}>{progressLabel[progress[team.competitionId]]}</Link>;
+                  action = <Link href={"/opportunities/"+team.competitionId+"#registration"} className="jv-status" data-progress={progress[team.competitionId]}>{progressText(progress[team.competitionId])}</Link>;
                 } else if (isFull) {
                   action = null;
-                } else if (requestState === "sent") {
-                  action = (
-                    <span className="inline-flex items-center gap-1.5 rounded-xl bg-brand-blue-soft px-3 py-2 text-xs font-bold text-brand-blue">
-                      <Icon name="flag" className="h-3.5 w-3.5" />
-                      Request sent
-                    </span>
-                  );
-                } else {
-                  action = (
-                    <button
-                      onClick={() => handleRequestJoin(team)}
-                      disabled={requestState === "sending"}
-                      className="btn-primary min-h-[44px] px-3 py-2 text-xs disabled:opacity-60"
-                    >
-                      {user ? (requestState === "sending" ? "Sending…" : "Request to Join") : "Join Team"}
-                    </button>
-                  );
+                } else if(item){
+                  action=<EntryButton item={item} start={{teamId:team.teamId}} label="Review & join" onClose={()=>void refreshMyTeams()}/>;
                 }
 
-                const note = alreadyIn
-                  ? "You're already part of a team for this competition."
-                  : requestState === "error"
-                    ? requestErrors[team.teamId]
-                    : undefined;
-
+                const note=alreadyIn ? "You're already part of a team for this competition." : undefined;
                 return <TeamSeekCard key={team.teamId} team={team} action={action} note={note} />;
               })}
             </div>
@@ -524,18 +469,10 @@ export default function CrewPage() {
               )}
               <button
                 type="submit"
-                disabled={creating || !available.some(comp => comp.id === createComp)}
+                disabled={!available.some(comp => comp.id === createComp)}
                 className="btn-primary w-full justify-center disabled:opacity-60"
               >
-                {creating ? (
-                  <>
-                    <Icon name="loader" className="h-4 w-4 animate-spin" /> Creating…
-                  </>
-                ) : user ? (
-                  <>
-                    <Icon name="plus" className="h-4 w-4" /> Create Team
-                  </>
-                ) : (
+                {user ? "Review & create" :
                   "Sign in to create a team"
                 )}
               </button>
@@ -575,6 +512,7 @@ export default function CrewPage() {
           </div>
         </div>
       </section>
+      {registration && <EntrySheet {...registration} close={()=>{showEntry(undefined);void refreshMyTeams();}}/>}
     </PageShell>
   );
 }

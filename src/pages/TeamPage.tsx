@@ -1,5 +1,6 @@
+import EntryButton from "../components/opportunities/EntryButton";
 import { cue } from "../lib/feedback";
-import { progressLabel, progressOf, rosterHint } from "../lib/competitionProgress";
+import { progressText, progressOf, rosterHint } from "../lib/competitionProgress";
 import { useEffect, useState } from "react";
 import PageShell from "../components/PageShell";
 import { Link, useLocation } from "../lib/router";
@@ -13,7 +14,6 @@ import {
   removeCompetitionTeamMember,
   transferCompetitionTeamCaptain,
   closeCompetitionTeam,
-  requestToJoinCompetitionTeam,
   getMyJoinRequestStatus,
   getPendingTeamJoinRequests,
   approveCompetitionTeamJoinRequest,
@@ -34,10 +34,11 @@ export default function TeamPage({ teamId }: { teamId: string }) {
   // simply come back as an error.
   const [listing, setListing] = useState<OpportunityRecord | null>(null);
   const [entry, setEntry] = useState<MyCompetitionRegistration | null>(null);
-  const rosterLocked = !listing || !isListingOpen(listing) || team?.status !== "active";
+
   const minSize = listing?.minTeamSize ?? 1;
   const maxSize = listing?.maxTeamSize;
   const full = !!maxSize && (team?.memberCount ?? 0) >= maxSize;
+  const rosterLocked = full || entry?.action?.locked || !listing || !isListingOpen(listing) || team?.status !== "active";
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -50,7 +51,6 @@ export default function TeamPage({ teamId }: { teamId: string }) {
 
   // Non-member join request status
   const [myRequestStatus, setMyRequestStatus] = useState<"none" | "pending" | "approved" | "rejected" | "member">("none");
-  const [requestingJoin, setRequestingJoin] = useState(false);
 
   // Code copy/share
   const [copied, setCopied] = useState(false);
@@ -178,25 +178,6 @@ export default function TeamPage({ teamId }: { teamId: string }) {
     setTimeout(() => setCopied(false), 2000);
   }
 
-  async function handleRequestJoin() {
-    setRequestingJoin(true);
-    setActionError(null);
-    const result = await requestToJoinCompetitionTeam(teamId);
-    setRequestingJoin(false);
-    if (result.error) {
-      setActionError(result.error);
-    } else if (result.data?.status === "sent") {
-      setMyRequestStatus("pending");
-      setActionSuccess("Request sent! Waiting for captain approval.");
-    } else if (result.data?.status === "already_pending") {
-      setMyRequestStatus("pending");
-      setActionSuccess("You already have a pending request.");
-    } else if (result.data?.status === "already_member") {
-      setMyRequestStatus("member");
-      await load();
-    }
-  }
-
   async function handleApprove(requestId: string) {
     setActionError(null);
     const result = await approveCompetitionTeamJoinRequest(requestId);
@@ -304,7 +285,7 @@ export default function TeamPage({ teamId }: { teamId: string }) {
             <h1>{team.name}</h1>
             {isMember && entry && <Link className="jv-status" data-progress={progressOf(entry)}
               href={`/opportunities/${team.competitionId}#${entry.status==="registered" && listing?.rounds?.length ? "rounds" : "registration"}`}>
-              {progressLabel[progressOf(entry)]} <Icon name="arrow"/>
+              {progressText(progressOf(entry))} <Icon name="arrow"/>
             </Link>}
           </div>
           <div className="team-meter">
@@ -396,7 +377,7 @@ export default function TeamPage({ teamId }: { teamId: string }) {
                     {rosterLocked && (
                       <p className="flex items-start gap-2 rounded-xl bg-surface-soft px-3 py-2 text-xs font-semibold text-ink-600">
                         <Icon name="lock" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                        The competition deadline has passed, so this roster is locked and no request
+                        This roster is locked, so no request
                         can be accepted.
                       </p>
                     )}
@@ -419,36 +400,8 @@ export default function TeamPage({ teamId }: { teamId: string }) {
             {!isMember && !full && team.status === "active" && !rosterLocked && (
               <div className="card p-6">
                 <h2 className="text-base font-extrabold text-ink-900">Join this team</h2>
-                {myRequestStatus === "pending" ? (
-                  <div className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-brand-blue-soft px-3 py-2 text-sm font-semibold text-brand-blue">
-                    <Icon name="clock" className="h-4 w-4 shrink-0" />
-                    Request sent. Waiting for captain approval.
-                  </div>
-                ) : myRequestStatus === "rejected" ? (
-                  <div className="mt-3 space-y-3">
-                    <p className="text-sm text-ink-500">Your previous request was declined. You can send a new one.</p>
-                    <button
-                      onClick={handleRequestJoin}
-                      disabled={requestingJoin}
-                      className="btn-secondary w-full justify-center disabled:opacity-60"
-                    >
-                      {requestingJoin ? "Sending…" : "Request to Join"}
-                    </button>
-                  </div>
-                ) : myRequestStatus === "none" ? (
-                  <div className="mt-3 space-y-2">
-                    <p className="text-sm text-ink-500">
-                      Send a request to the captain, or use a private team code to join instantly.
-                    </p>
-                    <button
-                      onClick={handleRequestJoin}
-                      disabled={requestingJoin}
-                      className="btn-secondary w-full justify-center disabled:opacity-60"
-                    >
-                      {requestingJoin ? "Sending…" : "Request to Join Team"}
-                    </button>
-                  </div>
-                ) : null}
+                {myRequestStatus==="pending" && <p>Request sent. Waiting for captain approval.</p>}
+                {listing && <EntryButton item={listing} start={{teamId}} label="Review & join" onClose={()=>void load()}/>}
               </div>
             )}
           </div>
@@ -478,6 +431,7 @@ export default function TeamPage({ teamId }: { teamId: string }) {
             )}
 
             {/* Actions */}
+            {isMember && listing && <EntryButton item={listing} label="View team & invitations" onClose={()=>void load()}/>}
             {isMember && !rosterLocked && (
               <div className="team-danger">
                 {!isCaptain && (

@@ -1,4 +1,5 @@
-import { progressLabel, type Progress } from "../../lib/competitionProgress";
+import EntryButton from "./EntryButton";
+import { type Progress } from "../../lib/competitionProgress";
 import TiltCard from "../TiltCard";
 import Icon from "../Icon";
 import OrganizationMark from "../OrganizationMark";
@@ -120,12 +121,7 @@ export default function OpportunityCard({ item, progress }: { item: OpportunityR
           <div className="mt-4 pt-4 border-t border-surface-border sm:mt-6">
             <DeadlineProgress deadline={item.deadline} deadlineAt={item.deadlineAt} createdAt={item.createdAt} />
             <div className="mt-3 flex gap-2 sm:mt-4">
-              <Link
-                href={href}
-                data-progress={progress} className={progress ? "jv-status flex-1" : "btn-ghost flex-1 justify-center text-[13px] font-bold"}
-              >
-                {progress ? progressLabel[progress] : isTeamCompetition ? "Register & view details" : "Details"}
-              </Link>
+              {isTeamCompetition ? <EntryButton item={item} progress={progress}/> : <Link href={href} className="btn-ghost flex-1 justify-center text-[13px] font-bold">Details</Link>}
               {isJavlinApplication && (
                 <Link
                   href={`/apply/${item.id}`}

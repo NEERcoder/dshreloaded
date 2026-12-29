@@ -29,10 +29,12 @@ export default function RoundTracker({ rounds, registrationId, entryMessage, rou
     update();
     const timer = window.setInterval(update, 20000);
     document.addEventListener("visibilitychange", update);
+    window.addEventListener("entry-change", update);
     return () => {
       cancelled = true;
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", update);
+      window.removeEventListener("entry-change", update);
     };
   }, [registrationId]);
 

@@ -18,8 +18,10 @@ export function useCompetitionProgress(categoriesKey: string) {
       ));
     };
     void refresh();
+    const timer=window.setInterval(refresh,25000);
+    window.addEventListener("entry-change",refresh);
     document.addEventListener("visibilitychange", refresh);
-    return () => {current=false;document.removeEventListener("visibilitychange",refresh);};
+    return () => {current=false;clearInterval(timer);window.removeEventListener("entry-change",refresh);document.removeEventListener("visibilitychange",refresh);};
   },[categoriesKey,user?.id]);
   return progress;
 }

@@ -1,4 +1,4 @@
-import {progressLabel} from "../lib/competitionProgress";
+import {progressText} from "../lib/competitionProgress";
 import {lazy as loadAssessment,Suspense as AssessmentBoundary} from "react";
 const AssessmentUpdates=loadAssessment(()=>import("../assessments/Links"));
 import { getPublishedEvents } from "../lib/eventsAccess";
@@ -1046,7 +1046,7 @@ export default function DashboardPage() {
                               </div>
                               <Link className="jv-status" data-progress={reg.progress}
                                 href={reg.progress==="incomplete" && reg.teamId ? "/teams/"+reg.teamId : `/opportunities/${reg.competitionId}${reg.roundCount ? "#rounds" : "#registration"}`}>
-                                {progressLabel[reg.progress]}
+                                {progressText(reg.progress)}
                               </Link>
                             </li>
                           );

@@ -1,3 +1,4 @@
+import {progressOf,type Progress,type RoundAction} from "./competitionProgress";
 import { cue } from "./feedback";
 import { displayTeamCode, teamCodeForLookup } from "./teamCode";
 import { validateCompanyUrl } from "./applications/mode";
@@ -3427,6 +3428,7 @@ export async function deleteHomepageAnimation(id: string): Promise<DataResult<bo
 export type CompetitionRegistrationStatus = "registered" | "incomplete" | "withdrawn";
 
 export type MyCompetitionRegistration = {
+  action?:RoundAction;
   submitted: boolean;
   teamName: string;
   memberCount: number;
@@ -3642,9 +3644,10 @@ export async function getMyCompetitionRegistration(
 ): Promise<DataResult<MyCompetitionRegistration | null>> {
   if (!supabase || !isSupabaseConfigured) return localSuccess(null);
   try {
-    const { data, error } = await supabase.rpc("my_competition_registration", {
-      p_competition_id: competitionId,
-    });
+    const [{data,error},actions]=await Promise.all([
+      supabase.rpc("my_competition_registration",{p_competition_id:competitionId}),supabase.rpc("competition_actions")
+    ]);
+    if(actions.error)return failure(null,actions.error);
     if (error) return failure(null, error);
     if (!data || typeof data !== "object") return remoteSuccess(null);
     const row = data as Record<string, unknown>;
@@ -3654,6 +3657,7 @@ export async function getMyCompetitionRegistration(
       registrationType: row.registrationType === "team" ? "team" : "solo",
       status: row.status === "withdrawn" ? "withdrawn" : row.status === "incomplete" ? "incomplete" : "registered",
       submitted: row.submitted === true,
+      action:actions.data?.[competitionId],
       teamName: String(row.teamName ?? ""),
       memberCount: Number(row.memberCount ?? 0),
       captain: row.captain === true,
@@ -3666,7 +3670,8 @@ export async function getMyCompetitionRegistration(
 }
 
 export type MyCompetitionRegistrationSummary = {
-  progress: "incomplete" | "registered" | "submitted";
+  progress: Progress;
+  action?:RoundAction;
   liveRound?: string;
   roundCount?: number;
   registrationId: string;
@@ -3696,13 +3701,14 @@ export async function getMyCompetitionRegistrations(): Promise<
 > {
   if (!supabase || !isSupabaseConfigured) return remoteSuccess([]);
   try {
-    const { data, error } = await supabase
+    const [{data,error},actions]=await Promise.all([supabase
       .from("competition_registrations")
       .select(
         "id, competition_id, status, registration_type, team_id, registered_at, competition_round_entries(submitted_at), opportunities(id, title, organization, deadline, deadline_at, rounds)"
       )
       .in("status", ["registered","incomplete"])
-      .order("registered_at", { ascending: false });
+      .order("registered_at", { ascending: false }),supabase.rpc("competition_actions")]);
+    if(actions.error)return failure([],actions.error);
     if (error) return failure([], error);
 
     // Show the newest entry once, including for legacy competitions with multiple records.
@@ -3715,8 +3721,9 @@ export async function getMyCompetitionRegistrations(): Promise<
       const stages = Array.isArray(opp?.rounds) ? opp.rounds : [];
       const live = stages.findIndex(round => round?.phase === "live");
       byCompetition.set(competitionId, {
-        progress: row.status === "incomplete" ? "incomplete" :
-          Array.isArray(row.competition_round_entries) && row.competition_round_entries.some(e => e.submitted_at) ? "submitted" : "registered",
+        action:actions.data?.[competitionId],
+        progress:progressOf({status:row.status==="incomplete"?"incomplete":"registered",action:actions.data?.[competitionId],
+          submitted:Array.isArray(row.competition_round_entries) && row.competition_round_entries.some(e=>e.submitted_at)}),
         roundCount: stages.length,
         liveRound: live < 0 ? undefined : String(stages[live]?.title || "Round " + (live+1)),
         registrationId: String(row.id ?? ""),

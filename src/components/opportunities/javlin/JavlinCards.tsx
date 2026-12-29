@@ -1,4 +1,5 @@
-import { progressLabel, type Progress } from "../../../lib/competitionProgress";
+import EntryButton from "../EntryButton";
+import { type Progress } from "../../../lib/competitionProgress";
 import JavlinSaveButton from "../SaveButton";
 import OrganizationMark from "../../OrganizationMark";
 import ListingBenefit from "../ListingBenefit";
@@ -120,7 +121,7 @@ function ApplyAction({
 function RegisterAction({ item, closed }: { item: OpportunityRecord; closed: boolean }) {
   const entry = competitionRegistrationOptions(item);
   if (entry.solo || entry.createTeam) {
-    return <PrimaryLink href={opportunityHref(item.id)} label="Register" disabled={closed} />;
+    return <EntryButton item={item} disabled={closed}/>;
   }
   const safeUrl = sanitizeExternalUrl(item.applicationUrl);
   if (safeUrl) return <PrimaryLink href={safeUrl} external label="Register" disabled={closed} />;
@@ -382,7 +383,7 @@ export function JavlinCompetitionCard({ item, saved, onToggleSave, progress }: S
         <div className="jv-card__actions">
           <JavlinDeadlinePill item={item} />
           <JavlinSaveButton item={item} saved={saved} onToggleSave={onToggleSave} />
-          {progress ? <Link href={href+"#registration"} className="jv-status" data-progress={progress}>{progressLabel[progress]}</Link> :
+          {progress ? <EntryButton item={item} progress={progress}/> :
             <RegisterAction item={item} closed={closed} />}
         </div>
       </div>

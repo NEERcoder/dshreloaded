@@ -1,12 +1,12 @@
 import { supabase } from "./supabase";
 
 export const entryLabels = {
-  pending: "Awaiting invitation",
+  pending: "Awaiting previous round",
   submitted: "Submitted",
   registered: "Registered",
   completed: "Completed",
-  qualified: "Qualified",
-  not_selected: "Not selected",
+  qualified: "Shortlisted",
+  not_selected: "Not qualified",
 } as const;
 export type EntryStatus = keyof typeof entryLabels;
 export type RoundEntries = Record<string, EntryStatus>;
@@ -27,7 +27,6 @@ export async function loadEntries(ids: string[]): Promise<RoundEntries> {
 
 export async function setRoundEntry(registrationId: string, roundId: string, status: EntryStatus) {
   if (!supabase) throw new Error("Status unavailable");
-  const {error} = await supabase.from("competition_round_entries")
-    .upsert({registration_id:registrationId, round_id:roundId, status}, {onConflict:"registration_id,round_id"});
+  const {error}=await supabase.rpc("decide_competition_round",{reg:registrationId,stage:roundId,decision:status});
   if (error) throw error;
 }
