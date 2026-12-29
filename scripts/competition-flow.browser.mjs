@@ -33,6 +33,7 @@ try{
   }
   let json=[];
   if(path.endsWith("/opportunities"))json=[comp];
+  if(path.endsWith("/competition_registrations") && reg.registrationId)json=[{id:reg.registrationId,competition_id:id,status:reg.status,registration_type:"team",team_id:team,competition_round_entries:[],opportunities:comp}];
   if(path.endsWith("/rpc/competition_actions"))json={[id]:action};
   if(path.endsWith("/rpc/my_competition_registration"))json=reg;
   if(path.endsWith("/rpc/competition_room")){
@@ -100,6 +101,16 @@ try{
      assert(await p.locator("#explore-sheet").isHidden());
    }
    console.log("PASS explore",width);
+   reg={};action={};sent=false;consent=false;
+   await p.goto(origin+"/opportunities/competitions",{waitUntil:"domcontentloaded"});
+   await click(".entry-trigger");
+   await click(".entry-review input");await btn("Continue");await btn("Create a team");
+   await p.getByPlaceholder("Enter team name").fill("New captains");
+   await btn("Create team & add members");
+   await p.locator(".entry-trigger[data-progress=incomplete]").first().waitFor();
+   await p.locator(".entry-columns").waitFor();await fits();
+   await btn("Close registration");
+   console.log("PASS listing registration",width);
   }
   assert.deepEqual(errors,[]);
  }catch(e){

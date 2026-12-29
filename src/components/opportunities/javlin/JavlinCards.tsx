@@ -118,10 +118,10 @@ function ApplyAction({
   return <PrimaryLink href={safeUrl} external label={externalLabel} disabled={closed} />;
 }
 
-function RegisterAction({ item, closed }: { item: OpportunityRecord; closed: boolean }) {
+function RegisterAction({ item, closed, progress }: { item: OpportunityRecord; closed: boolean; progress?:Progress }) {
   const entry = competitionRegistrationOptions(item);
-  if (entry.solo || entry.createTeam) {
-    return <EntryButton item={item} disabled={closed}/>;
+  if (progress || entry.solo || entry.createTeam) {
+    return <EntryButton item={item} progress={progress} disabled={closed && !progress}/>;
   }
   const safeUrl = sanitizeExternalUrl(item.applicationUrl);
   if (safeUrl) return <PrimaryLink href={safeUrl} external label="Register" disabled={closed} />;
@@ -383,8 +383,7 @@ export function JavlinCompetitionCard({ item, saved, onToggleSave, progress }: S
         <div className="jv-card__actions">
           <JavlinDeadlinePill item={item} />
           <JavlinSaveButton item={item} saved={saved} onToggleSave={onToggleSave} />
-          {progress ? <EntryButton item={item} progress={progress}/> :
-            <RegisterAction item={item} closed={closed} />}
+          <RegisterAction item={item} closed={closed} progress={progress}/>
         </div>
       </div>
       <div className="jv-card__strip">
