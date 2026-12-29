@@ -472,9 +472,7 @@ export default function CrewPage() {
                 disabled={!available.some(comp => comp.id === createComp)}
                 className="btn-primary w-full justify-center disabled:opacity-60"
               >
-                {user ? "Review & create" :
-                  "Sign in to create a team"
-                )}
+                {user ? "Review & create" : "Sign in to create a team"}
               </button>
               {available.length === 0 && !loading && (
                 <p className="text-base text-ink-600">
