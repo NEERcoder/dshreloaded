@@ -1776,6 +1776,7 @@ export async function requestToJoinCompetitionTeam(
       .select("team_id, competition_teams!inner(competition_id,status)")
       .eq("user_id", userId)
       .eq("competition_teams.competition_id", team.competition_id)
+      .eq("competition_teams.status","active")
       .maybeSingle();
     if (competitionMembership) return failure(null, new Error("You are already in a team for this competition."));
 

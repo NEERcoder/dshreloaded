@@ -1,7 +1,7 @@
 import {lazy,Suspense,useState} from "react";
 import {createPortal} from "react-dom";
 import {progressText,type Progress} from "../../lib/competitionProgress";
-import type {OpportunityRecord} from "../../lib/dataAccess";
+import {getOpportunityById,type OpportunityRecord} from "../../lib/dataAccess";
 import {useAuth} from "../../context/AuthContext";
 import DialogLayer from "../DialogLayer";
 
@@ -22,5 +22,22 @@ export default function EntryButton({item,progress,label="Register",className=""
     <button type="button" className={"entry-trigger "+className} disabled={disabled} data-progress={progress||undefined}
       aria-haspopup="dialog" onClick={()=>set(true)}>{progress ? progressText(progress) : label}</button>
     {opened && <EntrySheet item={item} start={{play,...start}} close={()=>{set(false);onClose?.();}}/>}
+  </>;
+}
+export function EntryById({id,progress,refresh}:{id:string;progress:Progress;refresh:()=>void}){
+  const [item,setItem]=useState<OpportunityRecord|null>(null);
+  const [pending,wait]=useState(false);
+  const [error,fail]=useState(false);
+  return <>
+    <button type="button" className="entry-trigger" data-progress={progress} disabled={pending} aria-haspopup="dialog"
+      onClick={async()=>{
+        wait(true);fail(false);
+        try{
+          const listing=await getOpportunityById(id);
+          if(!listing.data)fail(true);
+          else setItem(listing.data);
+        }catch{fail(true);}finally{wait(false);}
+      }}>{pending?"Checking…":error?"Retry":progressText(progress)}</button>
+    {item && <EntrySheet item={item} start={{play:/^(Play|Resume) /.test(progress)}} close={()=>{setItem(null);refresh();}}/>}
   </>;
 }

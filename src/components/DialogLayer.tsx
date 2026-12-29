@@ -18,8 +18,13 @@ export default function DialogLayer({ children, label, labelledBy, initial, dism
   },[initial]);
   return <dialog ref={ref} className="jv-modal-layer" aria-label={label} aria-labelledby={labelledBy}
     aria-modal="true" data-swipe-ignore
-    onCancel={event=>{event.preventDefault();dismiss();}}
+    onCancel={event=>{
+      event.preventDefault();
+      event.stopPropagation();
+      if(event.target===event.currentTarget)dismiss();
+    }}
     onKeyDown={event=>{
+      if(event.key==="Escape" || event.key==="Tab")event.stopPropagation();
       if(event.key!=="Tab" || event.defaultPrevented) return;
       const controls=Array.from(event.currentTarget.querySelectorAll<HTMLElement>(
         'a[href],button,input,select,textarea,summary,[tabindex],[contenteditable=true]'

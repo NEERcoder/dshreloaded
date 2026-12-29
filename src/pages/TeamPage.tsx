@@ -1,6 +1,8 @@
 import EntryButton from "../components/opportunities/EntryButton";
 import { cue } from "../lib/feedback";
-import { progressText, progressOf, rosterHint } from "../lib/competitionProgress";
+import {Person} from "../components/opportunities/TeamPlayers";
+import {roomCall,type Room,type Player} from "../lib/entryRoom";
+import { progressOf, rosterHint } from "../lib/competitionProgress";
 import { useEffect, useState } from "react";
 import PageShell from "../components/PageShell";
 import { Link, useLocation } from "../lib/router";
@@ -33,6 +35,7 @@ export default function TeamPage({ teamId }: { teamId: string }) {
   // enforces that; this is what stops the page offering a button that would
   // simply come back as an error.
   const [listing, setListing] = useState<OpportunityRecord | null>(null);
+  const [room,setRoom]=useState<Room>();
   const [entry, setEntry] = useState<MyCompetitionRegistration | null>(null);
 
   const minSize = listing?.minTeamSize ?? 1;
@@ -118,6 +121,7 @@ export default function TeamPage({ teamId }: { teamId: string }) {
   useEffect(() => {
     setTeam(null);
     setEntry(null);
+    setRoom(undefined);
     setListing(null);
     setRequests([]);
     setRequestsError(null);
@@ -133,9 +137,10 @@ export default function TeamPage({ teamId }: { teamId: string }) {
     if (!team) return;
     const id = team.competitionId;
     let cancelled = false;
-    void Promise.all([getOpportunityById(id), getMyCompetitionRegistration(id)]).then(([opp,reg])=>{
+    void Promise.all([getOpportunityById(id), getMyCompetitionRegistration(id),roomCall<Room>(id,"read").catch(()=>undefined)]).then(([opp,reg,players])=>{
       if (cancelled) return;
       setListing(opp.data);
+      setRoom(reg.data?.teamId===team.id?players:undefined);
       setEntry(reg.data?.teamId===team.id ? reg.data : null);
     });
     return () => { cancelled=true; };
@@ -283,10 +288,8 @@ export default function TeamPage({ teamId }: { teamId: string }) {
           <div>
             <small>{team.competitionTitle}</small>
             <h1>{team.name}</h1>
-            {isMember && entry && <Link className="jv-status" data-progress={progressOf(entry)}
-              href={`/opportunities/${team.competitionId}#${entry.status==="registered" && listing?.rounds?.length ? "rounds" : "registration"}`}>
-              {progressText(progressOf(entry))} <Icon name="arrow"/>
-            </Link>}
+            {isMember && entry && listing && <EntryButton item={listing} progress={progressOf(entry)} onClose={()=>void load()}/>}
+
           </div>
           <div className="team-meter">
             <b>{team.memberCount} joined</b><span>{minSize} required{maxSize ? " · "+maxSize+" max" : ""}</span>
@@ -337,6 +340,7 @@ export default function TeamPage({ teamId }: { teamId: string }) {
                     <MemberRow
                       key={member.userId}
                       member={member}
+                      player={room?.members.find(p=>p.userId===member.userId)}
                       isCaptain={isCaptain}
                       isMe={member.userId === user?.id}
                       teamCaptainId={team.captainUserId}
@@ -385,6 +389,7 @@ export default function TeamPage({ teamId }: { teamId: string }) {
                       <JoinRequestRow
                         key={req.id}
                         request={req}
+                        player={room?.requests.find(p=>p.requestId===req.id)}
                         locked={rosterLocked}
                         full={full}
                         onApprove={() => handleApprove(req.id)}
@@ -474,9 +479,10 @@ export default function TeamPage({ teamId }: { teamId: string }) {
 }
 
 function MemberRow({
-  member, isCaptain, isMe, teamCaptainId, onRemove, onTransfer, canManage = true,
+  member, player, isCaptain, isMe, teamCaptainId, onRemove, onTransfer, canManage = true,
 }: {
   member: CompetitionTeamMemberRecord;
+  player?:Player;
   isCaptain: boolean;
   isMe: boolean;
   teamCaptainId: string;
@@ -487,7 +493,7 @@ function MemberRow({
   const isThisCaptain = member.userId === teamCaptainId;
   return (
     <div className="team-member flex items-center justify-between gap-3 py-2 border-b border-surface-border last:border-0">
-      <div className="flex items-center gap-3 min-w-0">
+      {player ? <Person player={player}/> : <div className="flex items-center gap-3 min-w-0">
         <div className="h-9 w-9 rounded-full bg-brand-blue-soft flex items-center justify-center text-brand-blue font-bold text-sm shrink-0">
           {member.fullName.charAt(0).toUpperCase()}
         </div>
@@ -512,7 +518,7 @@ function MemberRow({
             </div>
           )}
         </div>
-      </div>
+      </div>}
       {isCaptain && canManage && !isThisCaptain && (
         <div className="flex gap-1.5 shrink-0">
           <button onClick={onTransfer} className="px-2 py-1 rounded-lg text-[11px] font-bold text-brand-blue bg-brand-blue-soft hover:bg-brand-blue hover:text-white transition-colors">
@@ -528,9 +534,10 @@ function MemberRow({
 }
 
 function JoinRequestRow({
-  request, onApprove, onReject, locked = false, full = false,
+  request, player, onApprove, onReject, locked = false, full = false,
 }: {
   request: CompetitionTeamJoinRequestRecord;
+  player?:Player;
   onApprove: () => void;
   onReject: () => void;
   locked?: boolean;
@@ -538,7 +545,7 @@ function JoinRequestRow({
 }) {
   return (
     <div className="team-member flex items-center justify-between gap-3 rounded-xl border border-surface-border p-3">
-      <div className="flex items-center gap-3 min-w-0">
+      {player ? <Person player={player}/> : <div className="flex items-center gap-3 min-w-0">
         <div className="h-8 w-8 rounded-full bg-surface-soft flex items-center justify-center text-ink-500 font-bold text-sm shrink-0">
           {request.fullName.charAt(0).toUpperCase()}
         </div>
@@ -546,7 +553,7 @@ function JoinRequestRow({
           <p className="text-sm font-semibold text-ink-900 truncate">{request.fullName}</p>
           {request.course && <p className="text-xs text-ink-500 truncate">{request.course}</p>}
         </div>
-      </div>
+      </div>}
       <div className="flex gap-2 shrink-0">
         {locked ? (
           <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-ink-500">

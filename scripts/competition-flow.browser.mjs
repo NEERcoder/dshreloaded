@@ -65,12 +65,14 @@ try{
    await click(".entry-review input");await btn("Continue");await btn("Join a team");
    await btn("View members");assert(consent);await fits();
    await click("dialog:last-of-type .entry-id button");await p.locator(".folio").waitFor();await fits();
-   await p.keyboard.press("Escape");await p.keyboard.press("Escape");
+   await p.keyboard.press("Escape");await p.locator(".folio").waitFor({state:"detached"});
+   assert.equal(await p.locator("dialog[open]").count(),2);
+   await p.keyboard.press("Escape");await p.locator("dialog[open]").nth(1).waitFor({state:"detached"});
    await btn("Create a team");
    await p.getByPlaceholder("Enter team name").fill("Our team");
    await btn("Create team & add members");await p.locator(".entry-columns").waitFor();
    assert((await p.locator(".entry-panel").innerText()).includes("Add 2 more members"));
-   await fits();await btn("Invite");await btn("Invites sent");
+   await fits();await btn("Invite");await p.locator(".entry-players").getByText("Invited",{exact:true}).first().waitFor();await btn("Invites sent");
    await p.getByText("Pending",{exact:true}).waitFor();await btn("Share code");
    assert.equal(await p.locator(".entry-code input").inputValue(),"JAVLIN-ABCDE");
    await btn("Close registration");
@@ -101,7 +103,7 @@ try{
   }
   assert.deepEqual(errors,[]);
  }catch(e){
-   console.log("browser failure",JSON.stringify(errors), (await p.locator("body").innerText()).slice(-500));
+   console.log("browser failure",JSON.stringify(errors), (await p.locator("body").innerText()).slice(-500),await p.locator("dialog").allInnerTexts());
    throw e;
  }
 }finally{await b.close();await server.close();}

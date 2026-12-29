@@ -147,3 +147,14 @@
 }
 @media(prefers-reduced-motion:no-preference){.entry-panel,.entry-stage,.entry-review{animation:show-entry .19s ease-out}}
 @media(prefers-reduced-motion:reduce){.entry-options button{transition:none}}
+.team-member .entry-person{flex:1;min-width:min(180px,100%)}
+.team-member:has(.entry-person){flex-wrap:wrap}
+.entry-panel .entry-heading h3{min-width:0;flex:1}
+@media(max-width:460px){
+ .entry-panel .entry-heading h3{font-size:14px}
+ .entry-panel .entry-heading button{font-size:12px}
+ .entry-panel .entry-tabs button{flex:1}
+ .entry-panel .entry-options button{min-width:88px}
+ .entry-panel .entry-tile-actions button{font-size:12px}
+ .entry-panel .entry-tile-actions{gap:4px}
+}
