@@ -78,7 +78,7 @@ function Credential({award:a,owner,back}:{award:Award;owner:boolean;back:()=>voi
  <h2>{owner?"Share your achievement":"Verified by JAVLIN"}</h2>
  <p>This verifies successful registration. Your college decides whether to grant attendance credit.</p>
  {owner && <>
- <a className="tool-action linkedin" href={linkedin} target="_blank" rel="noreferrer">Add to LinkedIn profile ↗</a>
+ <a className="tool-action linkedin" href={linkedin} target="_blank" rel="noreferrer">Add to LinkedIn profile</a>
  <p>Anyone with the link can see the details on this certificate, even if your profile is private.</p>
  <div className="social-row">
  <a href={"https://www.linkedin.com/sharing/share-offsite/?url="+encodeURIComponent(url)} target="_blank" rel="noreferrer">LinkedIn</a>
