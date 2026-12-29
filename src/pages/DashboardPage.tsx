@@ -795,6 +795,11 @@ export default function DashboardPage() {
                 {!profile.phone && <button className="dash-btn dash-btn--secondary" onClick={startEdit}>Add required mobile number</button>}
               </section>
 
+              <nav className="student-shortcuts" aria-label="Student tools">
+                <Link href="/resumes"><Icon name="book"/> My resumes</Link>
+                <Link href="/certificates"><Icon name="award"/> My certificates</Link>
+                <Link href="/messages"><Icon name="message"/> Messages</Link>
+              </nav>
               <div className="dashboard-panels">
                 <div className="account-priorities">
               <BadgesPanel

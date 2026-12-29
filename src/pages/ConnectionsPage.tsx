@@ -122,7 +122,7 @@ export default function ConnectionsPage() {
         <div><h1>Connections &amp; requests</h1>
           <p>{lists.connections.length} connected · {lists.incoming.length} received · {lists.outgoing.length} sent</p>
         </div>
-        <Link href="/circle"><Icon name="search"/> Find</Link>
+        <Link href="/messages"><Icon name="message"/> Chat</Link><Link href="/circle"><Icon name="search"/> Find</Link>
       </header>
       <section className="container-px py-6 sm:py-8 max-w-2xl">
         {error && (

@@ -52,13 +52,13 @@ export default function PushForeground() {
     let unsubscribe: (() => void) | null = null;
 
     function show(payload: ForegroundPushPayload) {
-      if (!active || document.hidden || location.pathname.startsWith("/assessment/")) return;
+      if (!active || document.hidden || document.querySelector(".entry-test") || location.pathname.startsWith("/assessment/")) return;
       const key = payload.notificationId ?? `${payload.title}|${payload.body}`;
       if (seenRef.current.has(key)) return;
       if (seenRef.current.size >= 100) seenRef.current.clear();
       seenRef.current.add(key);
       setToast(payload);
-      notificationChime();
+      notificationChime(payload.category ?? undefined);
       if (timerRef.current !== null) window.clearTimeout(timerRef.current);
       timerRef.current = window.setTimeout(() => setToast(null), 8000);
     }

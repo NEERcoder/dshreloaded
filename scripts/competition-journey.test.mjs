@@ -35,6 +35,8 @@ test("Competition consent, recruitment, locks and rounds", async () => {
     await db.exec(migration('032_competition_progress'));
     await db.exec('create trigger membership before insert or delete or update on competition_team_members for each row execute function guard_competition_team_membership()');
     await db.exec(migration("20261228231500_competition_journey"));
+    await db.exec("alter table opportunities add column organization text, add column organization_logo_url text");
+    await db.exec(migration("20261229090000_student_tools"));
     const [admin,captain,peer,guest,opp]=Array.from("abcde",x=>x.repeat(8)+"-1111-4111-8111-111111111111");
     const as=u=>db.exec("set role authenticated;set test.uid='"+u+"'");
     const one=async(q,args=[])=>Object.values((await db.query(q,args)).rows[0])[0];
@@ -48,13 +50,22 @@ test("Competition consent, recruitment, locks and rounds", async () => {
     await db.query(`insert into opportunities values($1,'Quiz','competition','published','[{"id":"one","phase":"live"},{"id":"two","phase":"live"}]',2,2,true)`,[opp]);
     for (const round of ['one','two']) await db.query(`insert into jv_exam.paper(owner_id,opportunity,round_id,title,kind,opens,closes,duration,settings,questions,published)
       values($1,$2,$3,'Test','quiz',now()-interval '1 day',now()+interval '1 day',60,'{"invite":true}','[]',true)`,[admin,opp,round]);
+    await db.query("insert into student_connections values($1,$2,$3,'accepted')",[opp,captain,peer]);
+    const chat=(id,action="read",msg=null)=>one("select student_chat($1,$2,$3)",[id,action,msg]);
+    const cert=()=>one("select participation_certificates()");
     await as(captain);
+    assert.equal(await one("select profile_visibility(true)"),true);
+    assert.equal(await one("select profile_visibility(false)"),false);
+    await chat(opp,"send","Hello 👋");
     await assert.rejects(room('create',null,'Jays'),/registration/);
     await consent();
     await room('create',null,'Jays');
     assert.equal((await action()).missing,1);
     const team=await one('select team_id from competition_registrations');
+    assert.deepEqual(await cert(),[]);
+    await assert.rejects(chat(team),/no longer/);
     await as(peer);
+    assert.equal((await chat(opp))[0].body,"Hello 👋");
     assert.equal((await room('browse')).teams.length,0);
     await consent();
     await room('seek',null,'yes');
@@ -74,6 +85,20 @@ test("Competition consent, recruitment, locks and rounds", async () => {
     assert.equal((await action()).paper,null);
     await as(captain);
     assert.equal((await room('read')).invites[0].status,'Joined');
+    const proof=(await cert())[0];
+    assert.equal(proof.team,"Jays");
+    await chat(team,"send","Team");
+    await as(guest);
+    await assert.rejects(chat(team),/no longer/);
+    await assert.rejects(chat(opp,"send","unauthorized"),/no longer/);
+    assert.deepEqual(await cert(),[]);
+    assert.deepEqual(await one("select participation_certificates($1)",[proof.id]),[proof]);
+    await as(peer);
+    assert.notEqual((await cert())[0].id,proof.id);
+    assert.equal((await chat(team))[0].body,"Team");
+    await chat(team,"leave");
+    await assert.rejects(chat(team),/no longer/);
+    await as(captain);
     const paper=(await action()).paper;
     assert.ok(paper);
     const reg=await one('select id from competition_registrations');
@@ -107,5 +132,11 @@ test("Competition consent, recruitment, locks and rounds", async () => {
     await as(guest);
     assert.equal(await action(),undefined);
     assert.equal((await room('browse')).teams.length,0);
+    await db.exec("reset role;update opportunities set status='archived';update student_connections set status='pending'");
+    assert.equal(await one("select count(*)::int from jv_student.chat_line where team_id is not null"),0);
+    await as(captain);
+    assert.equal((await cert()).length,1);
+    await assert.rejects(chat(opp),/no longer/);
+    await assert.rejects(chat(team),/no longer/);
   } finally {await db.close();}
 });

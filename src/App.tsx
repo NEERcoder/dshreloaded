@@ -43,6 +43,7 @@ const AdminPage = lazy(() => import("./pages/AdminPage"));
 const LoginPage = lazy(() => import("./pages/LoginPage"));
 const SignupPage = lazy(() => import("./pages/SignupPage"));
 const ResetPasswordPage = lazy(() => import("./pages/ResetPasswordPage"));
+const StudentTools=lazy(()=>import("./pages/StudentTools"));
 const DashboardPage = lazy(() => import("./pages/DashboardPage"));
 const TeamPage = lazy(() => import("./pages/TeamPage"));
 const TermsPage = lazy(() => import("./pages/TermsPage"));
@@ -132,6 +133,7 @@ function RouteContent({ path }: { path: string }) {
   else if (path === "/login" || path === "/signin") page = <LoginPage />;
   else if (path === "/signup" || path === "/register") page = <SignupPage />;
   else if (path === "/reset-password") page = <ResetPasswordPage />;
+  else if (["/messages","/certificates"].includes(path)||path.startsWith("/certificate/")) page=<StudentTools key={path} path={path}/>;
   else if (path === "/dashboard") page = <DashboardPage />;
   else if (path.startsWith("/teams/")) page = <TeamPage teamId={path.replace("/teams/", "").replace(/\/$/, "")} />;
   else if (path === "/terms" || path === "/terms-and-conditions") page = <TermsPage />;

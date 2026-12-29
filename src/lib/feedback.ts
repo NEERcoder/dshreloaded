@@ -11,6 +11,8 @@ export function setSound(value: boolean) {
   if (value) cue("save");
 }
 const effects = {
+  message: [890,610,.105,.055],
+  reward: [480,1520,.29,.073],
   tap: [510, 290, .032, .026],
   save: [640, 970, .105, .052],
   undo: [570, 350, .085, .038],
@@ -19,7 +21,7 @@ const effects = {
   copy: [830, 720, .066, .04],
 } as const;
 export function cue(action: keyof typeof effects) {
-  if (!enabled || typeof window === "undefined" || document.hidden) return;
+  if (!enabled || typeof window === "undefined" || document.hidden || document.querySelector(".entry-test")) return;
   try {
     const ac = ctx ??= new AudioContext();
     if (ac.state === "suspended") void ac.resume().catch(() => {});
@@ -54,13 +56,16 @@ export function installFeedback() {
 // A short double bell for a new foreground event. Drop blocked sounds instead
 // of queuing them to play at the next tap. Never send audio into a recorded test.
 let lastNotice = 0;
-export function notificationChime() {
-  if (!enabled || document.hidden || location.pathname.startsWith("/assessment/") ||
+export function notificationChime(category="") {
+  if (!enabled || document.hidden || document.querySelector(".entry-test") || location.pathname.startsWith("/assessment/") ||
       Date.now() - lastNotice < 1600 || !ctx || ctx.state !== "running") return;
   const ac = ctx;
   lastNotice = Date.now();
   try {
-    for (const [delay, hz, level] of [[0, 825, .105], [.115, 1235, .085]]) {
+    const [low,high]=/circle|connection/i.test(category)?[630,945]:/team/i.test(category)?[980,740]:
+      /competition|round/i.test(category)?[740,1480]:/application|intern/i.test(category)?[540,850]:
+      /assessment/i.test(category)?[1060,1060]:[825,1235];
+    for (const [delay, hz, level] of [[0, low, .105], [.115, high, .085]]) {
       const t = ac.currentTime + delay;
       const wave = ac.createOscillator();
       const gain = ac.createGain();

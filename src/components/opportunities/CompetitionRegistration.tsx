@@ -1,6 +1,6 @@
 import {lazy,Suspense,useEffect,useRef,useState,type ReactNode} from "react";
 import {useAuth} from "../../context/AuthContext";
-import {useLocation} from "../../lib/router";
+import {Link,useLocation} from "../../lib/router";
 import {progressOf,progressText,rosterHint} from "../../lib/competitionProgress";
 import {roomCall,entryChange,type Room,type Player,type OwnPreview} from "../../lib/entryRoom";
 import {cue} from "../../lib/feedback";
@@ -69,6 +69,7 @@ export default function CompetitionRegistration({opportunity:o,start,close}:{
   const id=o.id,options=competitionRegistrationOptions(o);
   const min=o.minTeamSize||1,max=o.maxTeamSize;
   const open=isListingOpen(o,useDeadlineNow(deadlineInstant(o.deadlineAt,o.deadline)));
+  const lastEntry=useRef<{key:string,registered:boolean} | null>(null);
   const launch=useRef(start?.play);
   const focus=useRef<HTMLHeadingElement>(null);
 
@@ -90,6 +91,11 @@ export default function CompetitionRegistration({opportunity:o,start,close}:{
         const profile=!reg && open && mode==="review"?await roomCall<OwnPreview|null>(id,"profile"):undefined;
         if(!current || seq!==version)return;
         if(profile!==undefined)setPerson(profile);
+        const key=id+":"+user?.id, registered=reg?.status==="registered";
+        if(registered && lastEntry.current?.key===key && !lastEntry.current.registered){
+          cue("reward");tell("Registration complete! Your participation certificate is ready.");
+        }
+        lastEntry.current={key,registered};
         setEntry(reg);setRoom(next);wait(false);
       }catch(e){if(current && seq===version){report(explain(e));wait(false);}}
     }
@@ -153,7 +159,7 @@ export default function CompetitionRegistration({opportunity:o,start,close}:{
           <button type="button" aria-label="Close registration" onClick={dismiss}><Icon name="close"/></button>
         </header>
         {error && <p id="entry-error" tabIndex={-1} role="alert">{error} <button type="button" onClick={()=>{report("");check(n=>n+1);}}>Refresh</button></p>}
-        {notice && <p role="status" className="entry-note">{notice}</p>}
+        {notice && <p key={notice} role="status" className="entry-note">{notice}</p>}
         {loading || (user && entry===undefined) ? !error && <p role="status">Checking your entry…</p> :
         !user ? <><p>Sign in to review the details shared with {o.organization||"the organizer"}.</p>
           <button type="button" className="entry-primary entry-wide" onClick={login}>Sign in to continue <Icon name="arrow"/></button></> :
@@ -168,6 +174,10 @@ export default function CompetitionRegistration({opportunity:o,start,close}:{
           {status==="submitted" && <p>Your answers are in. The result will appear here.</p>}
           {status==="qualified" && <p>You’re shortlisted. Check here for the next round.</p>}
           {status==="not_selected" && <p>Your entry didn’t qualify for the next round.</p>}
+          {entry.status==="registered" && <nav className="student-shortcuts">
+            <Link href="/certificates" onClick={close}><Icon name="award"/>My certificates</Link>
+            {entry.teamId && <Link href={"/messages?room="+entry.teamId} onClick={close}><Icon name="message"/>Team chat</Link>}
+          </nav>}
           {entry.teamId && room ? <>
             <progress value={Math.min(count,min)} max={min} aria-label="Required members"/>
             <p>{status==="incomplete"?rosterHint(count,min,max):full?"Team full · Roster locked":room.locked?"Roster locked":rosterHint(count,min,max)}</p>

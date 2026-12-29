@@ -18,6 +18,7 @@ import "./polish.css";
 import "./accessibility.css";
 import "./refinements.css";
 import "./journey.css";
+import "./tools.css";
 import { installFeedback } from "./lib/feedback";
 installFeedback();
 initFirebaseAnalytics();

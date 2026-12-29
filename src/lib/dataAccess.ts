@@ -2725,14 +2725,14 @@ export async function getStudentLevel(userId: string): Promise<DataResult<number
 }
 
 export async function setProfileVisibility(isPublic: boolean): Promise<DataResult<boolean>> {
-  const userId = await requireSessionUserId();
-  if (!userId) return failure(false, new Error("You must be signed in to change profile visibility."));
-  if (!supabase) return failure(false, new Error("Supabase is not configured."));
-
-  const { error, data } = await supabase.from("profiles").update({ is_public: isPublic })
-    .eq("user_id", userId).select("is_public").single();
-  if (error || data?.is_public !== isPublic) return failure(false, new Error("Couldn’t confirm visibility. Try again."));
-  return remoteSuccess(true);
+  try {
+    if(!supabase) throw Error();
+    const {data,error}=await supabase.rpc("profile_visibility",{visible:isPublic});
+    if(error || data!==isPublic) throw Error();
+    return remoteSuccess(true);
+  } catch {
+    return failure(false,new Error("Couldn’t confirm profile visibility. Refresh and try again."));
+  }
 }
 
 export async function uploadStudentAvatar(file: File, deferProfile = false): Promise<DataResult<string | null>> {
