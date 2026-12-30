@@ -14,10 +14,17 @@ import { selectedEventId } from "../lib/sidebarNav";
 import { getPublishedEvent, getPublishedEvents, type EventRecord, type EventsRead } from "../lib/eventsAccess";
 import { useSectionSearch } from "../context/SectionSearchContext";
 
+const eventTime = new Intl.DateTimeFormat("en-IN", {
+  timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short",
+});
+
 function dateRange(event: EventRecord): string | null {
   const start = deadlineInstant(event.startsAt, null);
   const end = deadlineInstant(event.endsAt, null);
   if (start === null && end === null) return null;
+  if (start !== null && end !== null && end >= start && "formatRange" in eventTime && typeof eventTime.formatRange === "function") {
+    return eventTime.formatRange(start, end) + " IST";
+  }
   const from = start === null ? null : formatDeadlineInIst(start);
   const to = end === null ? null : formatDeadlineInIst(end);
   if (from && to) return `${from} → ${to}`;
@@ -142,7 +149,7 @@ export default function EventsPage() {
         description={currentEvent?.description || "Browse college events."} backgroundPreset="opportunities">
         <section className="event-detail" data-swipe-ignore>
           <nav aria-label="Event links">
-            <Link href="/events"><Icon name="arrow-left" className="h-4 w-4" /> All events</Link>
+            <Link href="/events" data-return-list><Icon name="arrow-left" className="h-4 w-4" /> All events</Link>
             <Link href="/tickets">My tickets <Icon name="arrow-up-right" className="h-4 w-4" /></Link>
           </nav>
           {currentEvent ? <EventCard key={currentEvent.id} event={currentEvent} selected /> : !current ? (

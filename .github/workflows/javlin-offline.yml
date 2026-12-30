@@ -44,11 +44,7 @@ jobs:
           ln -s "$PWD/node_modules/@electric-sql" node_modules/.cache/security-audit/node_modules/@electric-sql
           node scripts/push-check.mjs
           node scripts/security-phase2-check.mjs
-          # The archived audit script names an older PGlite version in its bootstrap.
-          ver=$(node -p "require('./node_modules/@electric-sql/pglite/package.json').version")
-          echo "Running compatibility check with PGlite $ver"
-          # Test the two historical negative controls against the actual parent of 8006998.
-          sed -e "s@HEAD:supabase/migrations/@175c93b3e63dd012ffbd83e61348bc25d37de748:supabase/migrations/@g" -e "s/\.version, '0.3.14'/.version, '$ver'/" scripts/security-db-check.mjs > scripts/compat.mjs
+          python3 .github/legacy-pg19.py
           node scripts/compat.mjs
       - name: Browser tests using installed Chrome
         if: always()

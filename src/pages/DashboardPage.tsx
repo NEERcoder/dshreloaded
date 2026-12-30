@@ -1,7 +1,7 @@
 import {EntryById} from "../components/opportunities/EntryButton";
 import {lazy as loadAssessment,Suspense as AssessmentBoundary} from "react";
 const AssessmentUpdates=loadAssessment(()=>import("../assessments/Links"));
-import { getPublishedEvents } from "../lib/eventsAccess";
+import { getSavedListingDetails, type SavedListingView } from "../lib/savedListingDetails";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ChangeEvent } from "react";
 import PageShell from "../components/PageShell";
 import Icon from "../components/Icon";
@@ -14,7 +14,6 @@ import ProfileEditor, { ProfileCreated } from "../components/dashboard/ProfileEd
 import AvatarCropDialog from "../components/dashboard/AvatarCropDialog";
 import BadgesPanel, { BadgePopper, type BadgesPanelState } from "../components/dashboard/BadgesPanel";
 import SkillsCard, { type SkillSection } from "../components/dashboard/SkillsCard";
-import type { SavedListingView } from "../components/dashboard/SavedListingsPanel";
 import { initialsOf } from "../components/circle/StudentCard";
 import {
   getColleges,
@@ -22,17 +21,13 @@ import {
   saveStudentProfile,
   getMyCompetitionTeams,
   getMyCompetitionRegistrations,
-  getMyConnections,
-  getMyPendingRequests,
-  getMySentRequests,
+  getDashboardConnections,
   acceptConnectionRequest,
   rejectConnectionRequest,
   cancelConnectionRequest,
-  getOpportunityById,
   getStudentRecords,
   getStudentSkills,
   getStudentExperience,
-  getConnectionSummary,
   setProfileVisibility,
   uploadStudentAvatar,
   type CollegeRecord,
@@ -186,29 +181,17 @@ function AccountDashboard() {
     setBannerDismissed(false);
   }, [seenKey]);
 
-  function applyConnections(result: {
-    connections: { data: ConnectionItem[] | null; error: string | null };
-    received: { data: ConnectionItem[] | null; error: string | null };
-    sent: { data: ConnectionItem[] | null; error: string | null };
-    summary: { data: ConnectionSummary | null; error: string | null };
-  }) {
-    const firstError = result.summary.error || result.connections.error || result.received.error || result.sent.error;
-    setConnectionsError(firstError ?? null);
-    setConnections(result.connections.data ?? []);
-    setReceivedRequests(result.received.data ?? []);
-    setSentRequests(result.sent.data ?? []);
-    setConnectionSummary(result.summary.error ? null : result.summary.data);
+  function applyConnections(result: Awaited<ReturnType<typeof getDashboardConnections>>) {
+    setConnectionsError(result.error);
+    setConnections(result.items.filter(item => item.state === "accepted"));
+    setReceivedRequests(result.items.filter(item => item.state === "incoming_pending"));
+    setSentRequests(result.items.filter(item => item.state === "outgoing_pending"));
+    setConnectionSummary(result.summary);
     setConnectionsLoading(false);
   }
 
   async function loadConnections() {
-    const [summary, received, sent, accepted] = await Promise.all([
-      getConnectionSummary(),
-      getMyPendingRequests(),
-      getMySentRequests(),
-      getMyConnections(),
-    ]);
-    applyConnections({ connections: accepted, received, sent, summary });
+    applyConnections(await getDashboardConnections());
   }
 
   async function loadMark(uid: string) {
@@ -237,9 +220,6 @@ function AccountDashboard() {
       collegesResult,
       profileResult,
       teamsResult,
-      summaryResult,
-      receivedResult,
-      sentResult,
       connectionsResult,
       recordsResult,
       skillsResult,
@@ -251,10 +231,7 @@ function AccountDashboard() {
       getColleges(),
       getCurrentUserProfile(),
       getMyCompetitionTeams(),
-      getConnectionSummary(),
-      getMyPendingRequests(),
-      getMySentRequests(),
-      getMyConnections(),
+      getDashboardConnections(),
       uid ? getStudentRecords(uid) : Promise.resolve({ data: [], error: "No active session.", configured: false }),
       uid ? getStudentSkills(uid) : Promise.resolve({ data: [], error: "No active session.", configured: false }),
       uid ? getStudentExperience(uid) : Promise.resolve({ data: [], error: "No active session.", configured: false }),
@@ -293,12 +270,7 @@ function AccountDashboard() {
     }
     setApplicationsLoading(false);
 
-    applyConnections({
-      connections: connectionsResult,
-      received: receivedResult,
-      sent: sentResult,
-      summary: summaryResult,
-    });
+    applyConnections(connectionsResult);
 
     setRecords(recordsResult.data ?? []);
     setSkills(skillsResult.data ?? []);
@@ -338,38 +310,10 @@ function AccountDashboard() {
     }
     setSavedLoading(true);
     setSavedError(null);
-    const events = savedIds.some(id => id.startsWith("event:")) ? getPublishedEvents() : null;
-    Promise.all(savedIds.map(async (id) => {
-      if (!id.startsWith("event:")) return getOpportunityById(id);
-      const feed = await events;
-      const event = feed?.status === "ok" ? feed.events.find(e => e.id === id.slice(6)) : null;
-      return { data: event ? { title: event.title, organization: event.organizer,
-        deadline: event.registrationDeadline, deadlineAt: event.registrationDeadline ? null : event.endsAt } : null,
-        error: feed?.status !== "ok" };
-    }))
-      .then((results) => {
+    getSavedListingDetails(savedIds)
+      .then(items => {
         if (!alive) return;
-        let failed = false;
-        const items: SavedListingView[] = results.map((result, index) => {
-          const id = savedIds[index];
-          if (result.error) {
-            failed = true;
-            return { id, title: null, organization: null, deadline: null, deadlineAt: null, missing: false };
-          }
-          if (result.data) {
-            return {
-              id,
-              title: result.data.title,
-              organization: result.data.organization,
-              deadline: result.data.deadline ?? null,
-              deadlineAt: result.data.deadlineAt ?? null,
-              missing: false,
-            };
-          }
-          return { id, title: null, organization: null, deadline: null, deadlineAt: null, missing: true };
-        });
         setSavedItems(items);
-        setSavedError(failed ? "Some saved opportunities couldn't be loaded." : null);
         setSavedLoading(false);
       })
       .catch(() => {

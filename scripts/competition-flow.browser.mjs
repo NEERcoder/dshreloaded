@@ -98,7 +98,12 @@ try{
        await p.waitForTimeout(600);assert(await p.locator("#explore-sheet").isVisible());
      }
      await click(".mobile-section-bar a[href='/circle']");
-     assert(await p.locator("#explore-sheet").isHidden());
+     // The closed sheet is inert to taps immediately. CSS keeps it painted
+     // during its return animation, before display:none takes effect.
+     const sheet=p.locator("#explore-sheet");
+     assert.equal(await sheet.evaluate(node=>node.hidden),true);
+     assert.equal(await sheet.evaluate(node=>getComputedStyle(node).pointerEvents),"none");
+     await sheet.waitFor({state:"hidden",timeout:1500});
    }
    console.log("PASS explore",width);
    reg={};action={};sent=false;consent=false;

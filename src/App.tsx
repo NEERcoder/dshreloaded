@@ -179,7 +179,7 @@ function SectionShell({ path }: { path: string }) {
   const eventDetail = path === "/events" && !!selectedEventId(search);
   const navySection = isSectionCanvasRoot(path);
   const jvPage = isJavlinPage(path);
-  const browseHeader = hasTabs && !isHome && !eventDetail;
+  const browseHeader = hasTabs && !isHome;
   // Feed sections use a fixed-height shell so the card column is the only thing
   // that scrolls. Circle remains a long page with its footer.
   const feedLocked = isFeedScrollRoot(path, search) && !jvPage;

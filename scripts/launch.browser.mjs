@@ -66,23 +66,54 @@ function fixtures(){
   const user={id:id(99),aud:"authenticated",role:"authenticated",email:"student@example.test",user_metadata:{},app_metadata:{}};
   localStorage.setItem("sb-mock-auth-token",JSON.stringify({user,access_token:"test-only",refresh_token:"fake",expires_at:Date.now()/1000+7200,token_type:"bearer"}));
   const events=Array.from({length:16},(_,i)=>({
-    id:id(i),title:"Campus festival "+i,city:"City "+(i%4),organizer:"Student Society",status:"published",featured:true,
+    id:id(i),image_url:"/brand/javlin-symbol.png",title:"Campus festival "+i,city:"City "+(i%4),organizer:"Student Society",status:"published",featured:true,
     description:"Workshop and discussion for students.",eligibility:"Open to all",venue:"Campus",starts_at:"2099-03-15T09:00:00Z",
     questions:["College","Email","Photo"].map((label,k)=>({label,type:["text","email","file"][k],required:true}))
   }));
+  window.transitions=[];
+  if(document.startViewTransition){
+    const start=document.startViewTransition.bind(document);
+    document.startViewTransition=change=>{
+      const info={finished:false};
+      window.transitions.push(info);
+      const transition=start(()=>{
+        const result=change();
+        info.waitsForData=!!result?.then;
+        return result;
+      });
+      transition.ready.then(()=>{
+        info.duration=getComputedStyle(document.documentElement,"::view-transition-group(carry)").animationDuration;
+      },()=>{info.skipped=true});
+      transition.finished.then(()=>{info.finished=true});
+      return transition;
+    };
+  }
   window.reads=[];
   window.fetch=async (input,options={})=>{
     const url=new URL(input.url||input,location.href);
     if(url.hostname!=="mock.supabase.co") throw Error("No external requests allowed");
     const table=url.pathname.split("/").pop();
-    window.reads.push([table,url.search]);
+    window.reads.push([table,url.search,options.method || "GET"]);
     await new Promise(resolve=>setTimeout(resolve,60));
     let data=[];
     if(table==="user")data=user;
     if(table==="is_admin")data=false;
+    if(table==="saved_listings")data=[6,5,4,3,2,1].map(i=>({opportunity_id:id(i)}));
+    if(table==="opportunities" && url.searchParams.get("id")?.startsWith("in.")){
+      data=[1,2,3,5,6].map(i=>({id:id(i),title:"Listing "+i,organization:"Example Club"}));
+    }
+    if(table==="student_connections")data=[
+      {id:id(201),requester_user_id:id(1),recipient_user_id:user.id,status:"pending"},
+      {id:id(202),requester_user_id:user.id,recipient_user_id:id(2),status:"pending"},
+      {id:id(203),requester_user_id:user.id,recipient_user_id:id(3),status:"accepted"}
+    ];
+    if(table==="profiles" && url.searchParams.get("user_id")?.startsWith("in.")){
+      data=[1,2,3].map(i=>({user_id:id(i),full_name:"Peer "+i,is_public:true}));
+    }
     if(table==="events")data=url.searchParams.has("id")?events.filter(e=>"eq."+e.id===url.searchParams.get("id")):events;
     if(table==="student_chat")data=0;
-    if(table==="get_own_profile")data=[{user_id:user.id,full_name:"Example Student",is_public:true}];
+    if(table==="colleges")data=[{id:id(96),name:"College",slug:"college",location:"Delhi",categories:[]}];
+    if(table==="get_own_profile")data=[{id:id(97),user_id:user.id,gender:"other",course:"BA",year_of_study:2,full_name:"Example Student",is_public:true}];
     const headers={"content-type":"application/json","content-range":"*/0"};
     return new Response(options.method==="HEAD"?null:JSON.stringify(data),{headers});
   };
@@ -104,9 +135,21 @@ try {
     await pause(300);
     const list=await evaluate('document.querySelector(".feed-scroll").getBoundingClientRect().height');
     assert.ok(list>100,"No visible event list at "+width);
-    await evaluate('document.querySelector(".event-tile a").click()');
+    const position=await evaluate(`(()=>{
+      const list=document.querySelector(".feed-scroll");
+      list.scrollTop=268;
+      const bounds=list.getBoundingClientRect();
+      const link=[...list.querySelectorAll(".event-tile a")].find(a=>{
+        const y=a.getBoundingClientRect().top;
+        return y>=bounds.top && y<bounds.bottom;
+      }) || list.querySelector(".event-tile a");
+      const top=list.scrollTop;
+      link.click();
+      return {top,href:link.href};
+    })()`);
+    assert.ok(position.top>0);
     await until('document.querySelector(".event-focus .pass-form button")');
-    await pause(850);
+    await until('window.transitions.every(t=>t.finished)');
     assert.equal(await evaluate('!!document.querySelector(".shell-locked")'),false);
     assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'));
     // Scroll like the user. Scrolling to the very end goes past the form into the footer.
@@ -119,13 +162,57 @@ try {
     const box=await evaluate('(()=>{const b=document.querySelector(".pass-form button"),r=b.getBoundingClientRect();return [r.top,r.bottom,b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))]})()');
     assert.ok(box[0]>=0 && box[1]<=height && box[2],JSON.stringify({width,height,box}));
     console.log("PASS ticket reachable",width,height,box);
+    const transitions=await evaluate("window.transitions");
+    if(await evaluate("!!document.startViewTransition")){
+      assert.equal(transitions.length,1);
+      assert.equal(transitions[0].waitsForData,false);
+      assert.equal(transitions[0].duration,"0.23s",JSON.stringify(transitions));
+    }
     await evaluate("history.back()");
     await until('document.querySelector(".shell-locked .event-tile")');
+    await until('window.transitions.every(t=>t.finished)');
+    assert.equal(await evaluate('document.querySelector(".feed-scroll").scrollTop'),position.top);
+    assert.equal(await evaluate('document.activeElement.href'),position.href);
+    const before=await evaluate("window.transitions.length");
+    await cmd("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
+    await evaluate("document.activeElement.click()");
+    await until('document.querySelector(".event-focus")');
+    assert.equal(await evaluate("window.transitions.length"),before);
+    await evaluate('document.querySelector("[data-return-list]").click()');
+    await until('document.querySelector(".feed-scroll")');
+    assert.equal(await evaluate('document.querySelector(".feed-scroll").scrollTop'),position.top);
+    assert.equal(await evaluate("window.transitions.length"),before);
+    await cmd("Emulation.setEmulatedMedia",{features:[]});
+    console.log("PASS Back, focus, reduced motion and repeat visit",width);
   }
   await visit("/events?event=eeeeeeee-1111-4222-8333-000000000002");
   await until('document.querySelector(".event-focus .pass-form")');
   assert.equal(await evaluate('document.querySelector(".event-focus h1").textContent'),"Campus festival 2");
+  assert.equal(await evaluate('window.reads.filter(([table])=>table==="events").length'),1);
   console.log("PASS direct event link");
+
+  await visit("/");
+  await until('document.querySelector(".trend-card a[href*=event]") && document.querySelector(".discover-strip a[href*=event]")');
+  const home=await evaluate("window.reads");
+  assert.equal(home.filter(([table])=>table==="events").length,1,JSON.stringify(home));
+  assert.equal(home.filter(([table,,method])=>table==="opportunities" && method==="HEAD").length,0);
+  console.log("PASS one shared event feed and no hidden section counts on Home");
+
+  await visit("/dashboard");
+  await until('document.querySelector(".dv-card--requests")?.textContent.includes("Peer 1")');
+  for(const index of [0,1,2]){
+    await evaluate('document.querySelectorAll(".dv-card--requests [role=tab]")['+index+'].click()');
+    await until('document.querySelector(".dv-card--requests").textContent.includes("Peer '+(index+1)+'")');
+  }
+  assert.equal(await evaluate('window.reads.filter(([table])=>table==="student_connections").length'),1);
+  console.log("PASS one connections read for incoming, outgoing and accepted peers");
+  await until('document.querySelector(".dv-card--saved .dv-item")');
+  assert.deepEqual(await evaluate('[...document.querySelectorAll(".dv-card--saved .dv-item b")].map(n=>n.textContent)'),
+    ["Listing 6","Listing 5","No longer available"]);
+  const batches=await evaluate('window.reads.filter(([table,search])=>table==="opportunities"&&new URLSearchParams(search).has("id"))');
+  assert.equal(batches.length,1);
+  assert.equal(new URLSearchParams(batches[0][1]).get("id").split(",").length,6);
+  console.log("PASS six saves in one read with original order and unavailable row");
 } finally {
   const closed=new Promise(resolve=>browser.once("close",resolve));
   browser.kill();
