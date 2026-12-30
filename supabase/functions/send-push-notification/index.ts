@@ -37,8 +37,8 @@ const OAUTH_TOKEN_URL = "https://oauth2.googleapis.com/token";
 const OAUTH_SCOPE = "https://www.googleapis.com/auth/firebase.messaging";
 
 const ALLOWED_ORIGINS = new Set([
-  "https://dusciencehub.in",
-  "https://www.dusciencehub.in",
+  "https://javlin.space",
+  "https://www.javlin.space",
   "http://localhost:5173",
   "http://localhost:4173",
 ]);
@@ -49,6 +49,8 @@ function corsHeaders(req: Request): Record<string, string> {
     "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info",
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Vary": "Origin",
+    "Cache-Control": "no-store",
+    "Access-Control-Expose-Headers": "Retry-After",
   };
   if (ALLOWED_ORIGINS.has(origin)) headers["Access-Control-Allow-Origin"] = origin;
   return headers;
@@ -57,7 +59,11 @@ function corsHeaders(req: Request): Record<string, string> {
 function json(req: Request, status: number, body: Record<string, unknown>): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders(req), "Content-Type": "application/json" },
+    headers: {
+      ...corsHeaders(req),
+      "Content-Type": "application/json",
+      ...(status === 429 ? {"Retry-After": "3600"} : {}),
+    },
   });
 }
 
@@ -75,7 +81,7 @@ function base64url(bytes: Uint8Array): string {
   return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 
-function pemToPkcs8(pem: string): Uint8Array {
+function pemToPkcs8(pem: string) {
   const body = pem
     .replace(/-----(?:BEGIN|END) [A-Z0-9 ]+-----/g, "")
     .replace(/\s+/g, "");
@@ -116,6 +122,7 @@ async function getAccessToken(account: ServiceAccount): Promise<string> {
   const assertion = `${unsigned}.${base64url(new Uint8Array(signature))}`;
 
   const response = await fetch(OAUTH_TOKEN_URL, {
+    redirect: "error", signal: AbortSignal.timeout(10000),
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
@@ -150,6 +157,7 @@ async function sendToFcm(
   let response: Response;
   try {
     response = await fetch(FCM_ENDPOINT, {
+      redirect: "error", signal: AbortSignal.timeout(10000),
       method: "POST",
       headers: {
         Authorization: `Bearer ${accessToken}`,
@@ -165,7 +173,8 @@ async function sendToFcm(
   let fcmStatus: string | null = null;
   try {
     const err = (await response.json()) as { error?: { status?: string } };
-    fcmStatus = err.error?.status ?? null;
+    const status = err.error?.status;
+    fcmStatus = typeof status === "string" && /^[A-Z_]{1,48}$/.test(status) ? status : null;
   } catch {
     // Non-JSON error body; classify by HTTP status alone.
   }
@@ -283,6 +292,8 @@ async function isAdmin(admin: SupabaseClient, userId: string): Promise<boolean> 
 // ---------------------------------------------------------------------
 
 Deno.serve(async (req: Request) => {
+  const origin = req.headers.get("origin");
+  if (origin && !ALLOWED_ORIGINS.has(origin)) return json(req, 403, { error: "Origin not allowed." });
   if (req.method === "OPTIONS") {
     return new Response(null, { status: 204, headers: corsHeaders(req) });
   }
@@ -326,12 +337,13 @@ Deno.serve(async (req: Request) => {
 
   // Rate limit over the trailing hour, counted per distinct delivery key.
   const hourAgo = new Date(Date.now() - 3600_000).toISOString();
-  const { data: recent } = await admin
+  const { data: recent, error: limitError } = await admin
     .from("push_delivery_log")
     .select("delivery_key")
     .eq("initiated_by", callerId)
     .gte("created_at", hourAgo);
-  const verdict = rateLimitVerdict((recent ?? []).map((row) => String(row.delivery_key)), request.kind);
+  if (limitError || !recent) return json(req, 503, { error: "Unable to check delivery limits. Try again later." });
+  const verdict = rateLimitVerdict(recent.map((row) => String(row.delivery_key)), request.kind);
   if (!verdict.allowed) return json(req, 429, { error: verdict.reason });
 
   let serviceAccount: ServiceAccount;
@@ -347,8 +359,8 @@ Deno.serve(async (req: Request) => {
   let accessToken: string;
   try {
     accessToken = await getAccessToken(serviceAccount);
-  } catch (err) {
-    console.error("push: OAuth exchange failed:", err instanceof Error ? err.message : "unknown");
+  } catch {
+    console.error("push_oauth_failed");
     return json(req, 502, { error: "Push provider authentication failed." });
   }
 
@@ -466,9 +478,8 @@ Deno.serve(async (req: Request) => {
       prefs
     );
     return json(req, 200, result);
-  } catch (err) {
-    // Error class only; messages can contain row data.
-    console.error("push: delivery failed:", err instanceof Error ? err.name : "unknown");
+  } catch {
+    console.error("push_delivery_failed");
     return json(req, 500, { error: "Delivery failed." });
   }
 });
