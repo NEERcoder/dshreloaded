@@ -1,3 +1,4 @@
+import { sharePublicRead } from "./publicReads";
 import { supabase, isSupabaseConfigured } from "./supabase";
 import { sanitizeExternalUrl } from "./urlSafety";
 
@@ -109,6 +110,10 @@ function mapEvent(row: Record<string, unknown>): EventRecord {
   };
 }
 
+// The heading, ticker and preview rail can mount in the same render.
+// Share only overlapping published reads. A later visit always gets fresh data.
+const pendingFeeds = sharePublicRead((limit: number) => readPublishedEvents(limit));
+
 /**
  * Published events, soonest first.
  *
@@ -117,7 +122,7 @@ function mapEvent(row: Record<string, unknown>): EventRecord {
  * read follows.
  */
 export function getPublishedEvents(limit = 120): Promise<EventsRead> {
-  return readPublishedEvents(limit);
+  return pendingFeeds.read(limit);
 }
 
 export function getPublishedEvent(id: string): Promise<EventsRead> {
@@ -223,6 +228,7 @@ export async function saveEvent(input: EventInput, id?: string): Promise<EventWr
       return { status: "error", error: describeError(result.error) };
     }
     if (!result.data) return { status: "error", error: "Event unavailable. Refresh the list before editing." };
+    pendingFeeds.clear();
     return { status: "ok", id: String(result.data.id) };
   } catch (err) {
     return { status: "error", error: describeError(err) };
@@ -251,6 +257,7 @@ export async function setEventStatus(
     if (!result.data) {
       return { status: "error", error: "The event changed or is unavailable. Check its current status before trying again." };
     }
+    pendingFeeds.clear();
     return { status: "ok", id: String(result.data.id) };
   } catch (err) {
     return { status: "error", error: describeError(err) };

@@ -66,7 +66,7 @@ function fixtures(){
   const user={id:id(99),aud:"authenticated",role:"authenticated",email:"student@example.test",user_metadata:{},app_metadata:{}};
   localStorage.setItem("sb-mock-auth-token",JSON.stringify({user,access_token:"test-only",refresh_token:"fake",expires_at:Date.now()/1000+7200,token_type:"bearer"}));
   const events=Array.from({length:16},(_,i)=>({
-    id:id(i),title:"Campus festival "+i,city:"City "+(i%4),organizer:"Student Society",status:"published",featured:true,
+    id:id(i),image_url:"/brand/javlin-symbol.png",title:"Campus festival "+i,city:"City "+(i%4),organizer:"Student Society",status:"published",featured:true,
     description:"Workshop and discussion for students.",eligibility:"Open to all",venue:"Campus",starts_at:"2099-03-15T09:00:00Z",
     questions:["College","Email","Photo"].map((label,k)=>({label,type:["text","email","file"][k],required:true}))
   }));
@@ -93,7 +93,7 @@ function fixtures(){
     const url=new URL(input.url||input,location.href);
     if(url.hostname!=="mock.supabase.co") throw Error("No external requests allowed");
     const table=url.pathname.split("/").pop();
-    window.reads.push([table,url.search]);
+    window.reads.push([table,url.search,options.method || "GET"]);
     await new Promise(resolve=>setTimeout(resolve,60));
     let data=[];
     if(table==="user")data=user;
@@ -175,7 +175,15 @@ try {
   await visit("/events?event=eeeeeeee-1111-4222-8333-000000000002");
   await until('document.querySelector(".event-focus .pass-form")');
   assert.equal(await evaluate('document.querySelector(".event-focus h1").textContent'),"Campus festival 2");
+  assert.equal(await evaluate('window.reads.filter(([table])=>table==="events").length'),1);
   console.log("PASS direct event link");
+
+  await visit("/");
+  await until('document.querySelector(".trend-card a[href*=event]") && document.querySelector(".discover-strip a[href*=event]")');
+  const home=await evaluate("window.reads");
+  assert.equal(home.filter(([table])=>table==="events").length,1,JSON.stringify(home));
+  assert.equal(home.filter(([table,,method])=>table==="opportunities" && method==="HEAD").length,0);
+  console.log("PASS one shared event feed and no hidden section counts on Home");
 } finally {
   const closed=new Promise(resolve=>browser.once("close",resolve));
   browser.kill();
