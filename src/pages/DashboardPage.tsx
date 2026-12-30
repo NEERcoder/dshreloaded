@@ -1,7 +1,7 @@
 import {EntryById} from "../components/opportunities/EntryButton";
 import {lazy as loadAssessment,Suspense as AssessmentBoundary} from "react";
 const AssessmentUpdates=loadAssessment(()=>import("../assessments/Links"));
-import { getPublishedEvents } from "../lib/eventsAccess";
+import { getSavedListingDetails, type SavedListingView } from "../lib/savedListingDetails";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ChangeEvent } from "react";
 import PageShell from "../components/PageShell";
 import Icon from "../components/Icon";
@@ -14,7 +14,6 @@ import ProfileEditor, { ProfileCreated } from "../components/dashboard/ProfileEd
 import AvatarCropDialog from "../components/dashboard/AvatarCropDialog";
 import BadgesPanel, { BadgePopper, type BadgesPanelState } from "../components/dashboard/BadgesPanel";
 import SkillsCard, { type SkillSection } from "../components/dashboard/SkillsCard";
-import type { SavedListingView } from "../components/dashboard/SavedListingsPanel";
 import { initialsOf } from "../components/circle/StudentCard";
 import {
   getColleges,
@@ -26,7 +25,6 @@ import {
   acceptConnectionRequest,
   rejectConnectionRequest,
   cancelConnectionRequest,
-  getOpportunityById,
   getStudentRecords,
   getStudentSkills,
   getStudentExperience,
@@ -312,38 +310,10 @@ function AccountDashboard() {
     }
     setSavedLoading(true);
     setSavedError(null);
-    const events = savedIds.some(id => id.startsWith("event:")) ? getPublishedEvents() : null;
-    Promise.all(savedIds.map(async (id) => {
-      if (!id.startsWith("event:")) return getOpportunityById(id);
-      const feed = await events;
-      const event = feed?.status === "ok" ? feed.events.find(e => e.id === id.slice(6)) : null;
-      return { data: event ? { title: event.title, organization: event.organizer,
-        deadline: event.registrationDeadline, deadlineAt: event.registrationDeadline ? null : event.endsAt } : null,
-        error: feed?.status !== "ok" };
-    }))
-      .then((results) => {
+    getSavedListingDetails(savedIds)
+      .then(items => {
         if (!alive) return;
-        let failed = false;
-        const items: SavedListingView[] = results.map((result, index) => {
-          const id = savedIds[index];
-          if (result.error) {
-            failed = true;
-            return { id, title: null, organization: null, deadline: null, deadlineAt: null, missing: false };
-          }
-          if (result.data) {
-            return {
-              id,
-              title: result.data.title,
-              organization: result.data.organization,
-              deadline: result.data.deadline ?? null,
-              deadlineAt: result.data.deadlineAt ?? null,
-              missing: false,
-            };
-          }
-          return { id, title: null, organization: null, deadline: null, deadlineAt: null, missing: true };
-        });
         setSavedItems(items);
-        setSavedError(failed ? "Some saved opportunities couldn't be loaded." : null);
         setSavedLoading(false);
       })
       .catch(() => {

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { savedListingsKey, parseSavedListings } from "../src/lib/savedListings.ts";
+import { savedListingsKey, parseSavedListings, savedBatches } from "../src/lib/savedListings.ts";
 import { importKey, offerGuestSaves, readSaves, subscribeToSaves, writeSaves } from "../src/lib/savedListingsStorage.ts";
 
 function fakeStorage() {
@@ -66,4 +66,12 @@ test("blocked browser storage keeps updates isolated and subscriptions disposabl
   assert.equal(updates, 1);
   assert.deepEqual(ids(a), ["only-a"]);
   assert.deepEqual(ids(b), ["only-b"]);
+});
+
+test("saved reads bound query length, deduplicate IDs and reject invalid device values", () => {
+  const ids = Array.from({length:103}, (_,i) => "eeeeeeee-1111-4222-8333-" + String(i).padStart(12,"0"));
+  const batches = savedBatches([...ids, ids[0], "invalid", "event:" + ids[1], ""]);
+  assert.deepEqual(batches.map(batch => batch.length), [50,50,3]);
+  assert.deepEqual(batches.flat(), ids);
+  assert.deepEqual(savedBatches([]), []);
 });

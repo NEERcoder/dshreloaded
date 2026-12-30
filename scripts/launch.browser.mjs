@@ -98,6 +98,10 @@ function fixtures(){
     let data=[];
     if(table==="user")data=user;
     if(table==="is_admin")data=false;
+    if(table==="saved_listings")data=[6,5,4,3,2,1].map(i=>({opportunity_id:id(i)}));
+    if(table==="opportunities" && url.searchParams.get("id")?.startsWith("in.")){
+      data=[1,2,3,5,6].map(i=>({id:id(i),title:"Listing "+i,organization:"Example Club"}));
+    }
     if(table==="student_connections")data=[
       {id:id(201),requester_user_id:id(1),recipient_user_id:user.id,status:"pending"},
       {id:id(202),requester_user_id:user.id,recipient_user_id:id(2),status:"pending"},
@@ -202,6 +206,13 @@ try {
   }
   assert.equal(await evaluate('window.reads.filter(([table])=>table==="student_connections").length'),1);
   console.log("PASS one connections read for incoming, outgoing and accepted peers");
+  await until('document.querySelector(".dv-card--saved .dv-item")');
+  assert.deepEqual(await evaluate('[...document.querySelectorAll(".dv-card--saved .dv-item b")].map(n=>n.textContent)'),
+    ["Listing 6","Listing 5","No longer available"]);
+  const batches=await evaluate('window.reads.filter(([table,search])=>table==="opportunities"&&new URLSearchParams(search).has("id"))');
+  assert.equal(batches.length,1);
+  assert.equal(new URLSearchParams(batches[0][1]).get("id").split(",").length,6);
+  console.log("PASS six saves in one read with original order and unavailable row");
 } finally {
   const closed=new Promise(resolve=>browser.once("close",resolve));
   browser.kill();

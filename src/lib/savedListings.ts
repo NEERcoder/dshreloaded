@@ -43,3 +43,11 @@ export function unsyncedSavedIds(remote: readonly string[], local: readonly stri
   }
   return missing;
 }
+
+// Bound PostgREST URL length and keep arbitrary local storage out of filters.
+export function savedBatches(ids: readonly string[]): string[][] {
+  const unique = [...new Set(ids.filter(id => /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id)))];
+  const batches: string[][] = [];
+  for (let i = 0; i < unique.length; i += 50) batches.push(unique.slice(i, i + 50));
+  return batches;
+}
