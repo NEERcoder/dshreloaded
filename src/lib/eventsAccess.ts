@@ -205,14 +205,15 @@ export async function saveEvent(input: EventInput, id?: string): Promise<EventWr
   try {
     const row = toEventRow(input);
     const table = supabase.from(EVENTS_TABLE);
-    const result = await (id ? table.update(row).eq("id", id) : table.insert(row)).select("id").single();
+    const result = await (id ? table.update(row).eq("id", id).neq("status", "archived") : table.insert(row)).select("id").single();
     if (result.error) {
       if (missingTable(result.error.message ?? "")) {
         return { status: "unavailable", error: describeError(result.error) };
       }
       return { status: "error", error: describeError(result.error) };
     }
-    return { status: "ok", id: result.data ? String(result.data.id) : (id ?? null) };
+    if (!result.data) return { status: "error", error: "Event unavailable. Refresh the list before editing." };
+    return { status: "ok", id: String(result.data.id) };
   } catch (err) {
     return { status: "error", error: describeError(err) };
   }
@@ -220,38 +221,27 @@ export async function saveEvent(input: EventInput, id?: string): Promise<EventWr
 
 export async function setEventStatus(
   id: string,
-  status: EventRecord["status"]
+  status: EventRecord["status"],
+  expected: EventRecord["status"]
 ): Promise<EventWrite> {
   if (!supabase || !isSupabaseConfigured) {
     return { status: "unavailable", error: "No backend is configured." };
   }
   try {
-    const result = await supabase.from(EVENTS_TABLE).update({ status }).eq("id", id).select("id").maybeSingle();
+    // Only update the version the admin saw. Never delete an event row:
+    // its ticket records and form responses are attached by a cascading FK.
+    const result = await supabase.from(EVENTS_TABLE).update({ status })
+      .eq("id", id).eq("status", expected).select("id").maybeSingle();
     if (result.error) {
       if (missingTable(result.error.message ?? "")) {
         return { status: "unavailable", error: describeError(result.error) };
       }
       return { status: "error", error: describeError(result.error) };
     }
-    return { status: "ok", id: result.data ? String(result.data.id) : id };
-  } catch (err) {
-    return { status: "error", error: describeError(err) };
-  }
-}
-
-export async function deleteEvent(id: string): Promise<EventWrite> {
-  if (!supabase || !isSupabaseConfigured) {
-    return { status: "unavailable", error: "No backend is configured." };
-  }
-  try {
-    const result = await supabase.from(EVENTS_TABLE).delete().eq("id", id);
-    if (result.error) {
-      if (missingTable(result.error.message ?? "")) {
-        return { status: "unavailable", error: describeError(result.error) };
-      }
-      return { status: "error", error: describeError(result.error) };
+    if (!result.data) {
+      return { status: "error", error: "The event changed or is unavailable. Check its current status before trying again." };
     }
-    return { status: "ok", id };
+    return { status: "ok", id: String(result.data.id) };
   } catch (err) {
     return { status: "error", error: describeError(err) };
   }

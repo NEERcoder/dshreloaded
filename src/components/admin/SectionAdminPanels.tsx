@@ -5,7 +5,6 @@ import { Link } from "../../lib/router";
 import { istWallClockToIso, isoToIstWallClock } from "../../lib/deadline";
 import { getStudentDirectory } from "../../lib/dataAccess";
 import {
-  deleteEvent,
   getAdminEvents,
   saveEvent,
   setEventStatus,
@@ -140,6 +139,7 @@ export function EventManager({ onSaved }: { onSaved: (message: string) => void }
   const [revision, setRevision] = useState(0);
   const uploading = uploadingLogo || uploadingPoster;
   const [busy, setBusy] = useState(false);
+  const [changingId, setChangingId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const result = await getAdminEvents();
@@ -157,7 +157,7 @@ export function EventManager({ onSaved }: { onSaved: (message: string) => void }
   }, [load]);
 
   async function submit() {
-    if (uploading || busy) return;
+    if (uploading || busy || changingId) return;
     setBusy(true);
     // A `datetime-local` box holds a wall clock, and the wall clock an organiser
     // types is IST — the same conversion every other deadline field on this site
@@ -182,18 +182,23 @@ export function EventManager({ onSaved }: { onSaved: (message: string) => void }
     await load();
   }
 
-  async function publish(event: EventRecord) {
-    const next = event.status === "published" ? "draft" : "published";
-    const result = await setEventStatus(event.id, next);
-    onSaved(result.status === "ok" ? `Event moved to ${next}.` : result.error);
-    await load();
-  }
+  async function changeStatus(event: EventRecord, next: EventRecord["status"]) {
+    if (busy || changingId || editingId === event.id) return;
+    if (next === "archived" && !window.confirm(
+      `Archive “${event.title}”? This hides the event and stops registration and check-in. Tickets and responses are kept. You can restore it as a draft.`
+    )) return;
 
-  async function remove(event: EventRecord) {
-    if (!window.confirm(`Delete “${event.title}”? This cannot be undone.`)) return;
-    const result = await deleteEvent(event.id);
-    onSaved(result.status === "ok" ? "Event deleted." : result.error);
-    await load();
+    setChangingId(event.id);
+    try {
+      const result = await setEventStatus(event.id, next, event.status);
+      if (result.status !== "ok") onSaved(result.error);
+      else if (next === "archived") onSaved("Event archived. View responses in Event check-in.");
+      else if (event.status === "archived") onSaved("Restored as a draft. Publish when ready.");
+      else onSaved(`Event moved to ${next}.`);
+      await load();
+    } finally {
+      setChangingId(null);
+    }
   }
 
   if (state === "loading") {
@@ -245,7 +250,7 @@ export function EventManager({ onSaved }: { onSaved: (message: string) => void }
         <div>
           <h2 className="mt-2 text-2xl font-extrabold text-ink-900">Events</h2>
           <p className="mt-1 text-sm text-ink-500">
-            Drafts stay invisible to students; only a published row reaches /events.
+            Only published events appear on Events. Archived events keep their tickets and responses.
           </p>
         </div>
         <span className="text-sm text-ink-500">{events.length} total</span>
@@ -324,7 +329,7 @@ export function EventManager({ onSaved }: { onSaved: (message: string) => void }
           </label>
         </div>
         <div className="mt-5 flex flex-wrap gap-2">
-          <button type="submit" disabled={busy || uploading} className="btn-primary min-h-[44px] text-sm">
+          <button type="submit" disabled={busy || uploading || !!changingId} className="btn-primary min-h-[44px] text-sm">
             {busy ? "Saving…" : editingId ? "Save changes" : "Create event"}
           </button>
           {editingId && (
@@ -352,25 +357,33 @@ export function EventManager({ onSaved }: { onSaved: (message: string) => void }
                   {event.startsAt ? ` · ${event.startsAt.slice(0, 10)}` : ""}
                 </p>
               </div>
-              <div className="flex flex-wrap gap-2">
-                <button type="button" className="btn-outline-blue min-h-[40px] text-xs" onClick={() => void publish(event)}>
-                  {event.status === "published" ? "Unpublish" : "Publish"}
-                </button>
-                <button
-                  type="button"
-                  className="btn-ghost min-h-[40px] text-xs"
-                  disabled={uploading} onClick={() => { setEditingId(event.id); setForm(toForm(event)); }}
-                >
-                  Edit
-                </button>
-                <button
-                  type="button"
-                  className="btn-ghost min-h-[40px] text-xs text-brand-red-ink hover:text-brand-red-ink"
-                  onClick={() => void remove(event)}
-                >
-                  <Icon name="trash" className="h-3.5 w-3.5" />
-                  Delete
-                </button>
+              <div className="flex flex-wrap items-center gap-2" aria-busy={changingId === event.id}>
+                {event.status === "archived" ? (
+                  <button type="button" className="btn-outline-blue min-h-[44px] text-xs"
+                    disabled={busy || !!changingId} onClick={() => void changeStatus(event, "draft")}>
+                    {changingId === event.id ? "Restoring…" : "Restore as draft"}
+                  </button>
+                ) : editingId === event.id ? (
+                  <span className="text-sm text-ink-700">Save or cancel your edits to manage this event.</span>
+                ) : (
+                  <>
+                    <button type="button" className="btn-outline-blue min-h-[44px] text-xs"
+                      disabled={busy || !!changingId}
+                      onClick={() => void changeStatus(event, event.status === "published" ? "draft" : "published")}>
+                      {event.status === "published" ? "Unpublish" : "Publish"}
+                    </button>
+                    <button type="button" className="btn-ghost min-h-[44px] text-xs"
+                      disabled={uploading || busy || !!changingId}
+                      onClick={() => { setEditingId(event.id); setForm(toForm(event)); }}>
+                      Edit
+                    </button>
+                    <button type="button" className="btn-ghost min-h-[44px] text-xs"
+                      disabled={busy || !!changingId} onClick={() => void changeStatus(event, "archived")}>
+                      Archive
+                    </button>
+                    {changingId === event.id && <span role="status" className="text-sm">Updating…</span>}
+                  </>
+                )}
               </div>
             </li>
           ))}

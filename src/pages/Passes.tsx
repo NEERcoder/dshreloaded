@@ -44,9 +44,12 @@ export default function Passes({event}:{event?:EventRecord}){
 export function Gate({events}:{events:EventRecord[]}){
  const [id,select]=useState(""),[running,start]=useState(false),[note,say]=useState(""),[list,set]=useState<Pass[]>([]),[rev,refresh]=useState(0);
  const video=useRef<HTMLVideoElement>(null);
+ const status=events.find(event=>event.id===id)?.status;
+ const canScan=status==="published"||status==="closed";
+ useEffect(()=>{if(!canScan){start(false);say("")}},[canScan]);
  useEffect(()=>{let live=true;set([]);if(id)void db.from("event_passes").select("*").eq("event_id",id).then(r=>{if(live)r.error?say("Couldn’t load registrations"):set(r.data as Pass[])});return()=>{live=false}},[id,rev]);
  useEffect(()=>{
- if(!running||!id)return;
+ if(!running||!id||!canScan)return;
  let live=true,stream:MediaStream|undefined,timer=0;
  const stop=()=>stream?.getTracks().forEach(t=>t.stop());
  async function scan(){
@@ -73,10 +76,12 @@ export function Gate({events}:{events:EventRecord[]}){
  }catch{if(live){say("Camera unavailable. Allow camera access and retry.");start(false)}}
  }
  void scan();return()=>{live=false;clearTimeout(timer);stop()}
- },[running,id]);
- return <section className="pass-form"><h3>Event check-in</h3><select aria-label="Event to scan" value={id} disabled={running} onChange={e=>{select(e.target.value);say("")}}><option value="">Choose an event</option>{events.map(e=><option key={e.id} value={e.id}>{e.title}</option>)}</select>
- {id&&<><button className="btn-primary" onClick={()=>{say("");start(!running)}}>{running?"Stop camera":"Scan one ticket"}</button>
- {running&&<video muted playsInline ref={video}/>}<strong role="status" style={{color:note.startsWith("Admit")?"green":"#ad1632"}}>{note}</strong>
+ },[running,id,canScan]);
+ return <section className="pass-form"><h3>Event check-in</h3><select aria-label="Event to scan" value={id} disabled={running} onChange={e=>{select(e.target.value);say("")}}><option value="">Choose an event</option>{events.map(e=><option key={e.id} value={e.id}>{e.title}{e.status==="archived"?" · Archived":e.status==="draft"?" · Draft":""}</option>)}</select>
+ {id&&<>{canScan
+   ? <button className="btn-primary" onClick={()=>{say("");start(!running)}}>{running?"Stop camera":"Scan one ticket"}</button>
+   : <p>Check-in is off. You can still review existing registrations.</p>}
+ {canScan&&running&&<video muted playsInline ref={video}/>}<strong role="status" style={{color:note.startsWith("Admit")?"green":"#ad1632"}}>{note}</strong>
  <details><summary>{list.length} registrations loaded</summary>{list.map(p=><details key={p.token}><summary>{p.attendee} · {p.used?"Checked in":"Issued"}</summary>{p.answers.map((a,i)=><p key={i}>{a.label} · {a.type==="file"&&a.value?<button onClick={async()=>{const r=await db.storage.from("event-docs").download(a.value);if(r.data){const link=document.createElement("a");link.href=URL.createObjectURL(r.data);link.download="attachment."+ (r.data.type.split("/")[1]||"bin");link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)}else say("Download failed")}}>Download file</button>:a.value}</p>)}</details>)}</details></>}
  </section>
 }
