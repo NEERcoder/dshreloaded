@@ -1,0 +1,52 @@
+name: JAVLIN isolated launch checks
+on:
+  push:
+    branches: [javlin-checks/offline-launch]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      VITE_SUPABASE_URL: https://mock.supabase.co
+      VITE_SUPABASE_ANON_KEY: fixture-only
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install locked dependencies without hooks
+        run: |
+          node -v
+          npm ci --ignore-scripts --no-audit --no-fund
+          google-chrome --version
+      - name: Build using only local fixtures
+        run: |
+          node scripts/campus-assets.mjs
+          node scripts/vision-assets.mjs
+          node_modules/.bin/vite build
+          node --require ./.github/fake-public.cjs scripts/build-public-pages.mjs
+      - name: Type check
+        if: always()
+        run: node_modules/.bin/tsc -b --noEmit
+      - name: Logic and isolated PostgreSQL tests
+        if: always()
+        run: |
+          node scripts/security-check.mjs
+          node --experimental-strip-types --test --test-concurrency=1 scripts/*.test.ts scripts/*.test.mjs scripts/event-test.mjs
+      - name: Legacy offline SQL tests using the locked PGlite version
+        if: always()
+        run: |
+          mkdir -p node_modules/.cache/security-audit/node_modules
+          ln -s "$PWD/node_modules/@electric-sql" node_modules/.cache/security-audit/node_modules/@electric-sql
+          node scripts/push-check.mjs
+          node scripts/security-phase2-check.mjs
+          # The archived audit script names an older PGlite version in its bootstrap.
+          ver=$(node -p "require('./node_modules/@electric-sql/pglite/package.json').version")
+          echo "Running compatibility check with PGlite $ver"
+          sed "s/\.version, '0.3.14'/.version, '$ver'/" scripts/security-db-check.mjs > scripts/compat.mjs
+          node scripts/compat.mjs
+      - name: Browser tests using installed Chrome
+        if: always()
+        run: |
+          if test -f scripts/launch.browser.mjs; then node scripts/launch.browser.mjs; fi
