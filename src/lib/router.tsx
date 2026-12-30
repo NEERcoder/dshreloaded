@@ -61,7 +61,6 @@ export function RouterProvider({ children }: { children: ReactNode }) {
       window.history.pushState(null, "", url);
     }
     carry(current,url,()=>{setPath(nextPath);setSearch(nextQuery)});
-    // Scroll-to-top is handled by PageTransition after exit animation
   }, [path, search]);
 
   return (

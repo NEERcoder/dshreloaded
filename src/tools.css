@@ -146,14 +146,16 @@ a.chat-person:hover strong{text-decoration:underline}
  #explore-sheet:not([hidden]){animation:none;overflow:visible}
  #explore-sheet::after{clip-path:none;width:15px;height:15px;border-radius:3px;bottom:-5px;transform:rotate(45deg);left:calc(30% - 7.5px);background:inherit}
 }
-::view-transition-group(*){animation-duration:510ms;animation-timing-function:cubic-bezier(.22,.74,.22,1);animation-timing-function:linear(0,.09 7%,.31 16%,.65 32%,.85 48%,.955 67%,.99 84%,1)}
+::view-transition-group(*){animation-duration:230ms;animation-timing-function:cubic-bezier(.22,.74,.22,1);animation-timing-function:linear(0,.09 7%,.31 16%,.65 32%,.85 48%,.955 67%,.99 84%,1)}
 ::view-transition-group(carry){z-index:10;overflow:clip;border-radius:16px}
 ::view-transition-group(carry-photo),::view-transition-group(carry-title){z-index:11}
 ::view-transition-old(carry),::view-transition-new(carry){height:100%;object-fit:cover}
-::view-transition-new(carry){animation-delay:110ms;animation-fill-mode:both}
-@media(prefers-reduced-motion:reduce){::view-transition-group(*){animation-duration:110ms}}
+::view-transition-old(root){display:none}
+::view-transition-new(root){animation:none;mix-blend-mode:normal}
+::view-transition-old(carry),::view-transition-new(carry){animation-duration:180ms}
+@media(prefers-reduced-motion:reduce){::view-transition-group(*){animation-duration:0s}}
 @media(prefers-reduced-motion:no-preference){
- #explore-sheet{transition:scale .48s cubic-bezier(.22,.82,.25,1),display .48s allow-discrete;transform-origin:30% calc(100% + 34px)}
+ #explore-sheet{transition:scale .22s cubic-bezier(.22,.82,.25,1),display .22s allow-discrete;transform-origin:30% calc(100% + 34px)}
  #explore-sheet[hidden]{scale:.05;pointer-events:none}
  @starting-style{#explore-sheet:not([hidden]){scale:.05}}
 }

@@ -149,7 +149,7 @@ export default function EventsPage() {
         description={currentEvent?.description || "Browse college events."} backgroundPreset="opportunities">
         <section className="event-detail" data-swipe-ignore>
           <nav aria-label="Event links">
-            <Link href="/events"><Icon name="arrow-left" className="h-4 w-4" /> All events</Link>
+            <Link href="/events" data-return-list><Icon name="arrow-left" className="h-4 w-4" /> All events</Link>
             <Link href="/tickets">My tickets <Icon name="arrow-up-right" className="h-4 w-4" /></Link>
           </nav>
           {currentEvent ? <EventCard key={currentEvent.id} event={currentEvent} selected /> : !current ? (

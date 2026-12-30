@@ -12,7 +12,6 @@ export function rememberTrendingCard(event:MouseEvent<HTMLAnchorElement>) {
 }
 
 export function expandTrendingDetail(node:HTMLElement|null) {
-  if("startViewTransition" in document)return;
   if(!node || !origin) return;
   const {rect,href,at}=origin;
   origin=undefined;
@@ -29,5 +28,5 @@ export function expandTrendingDetail(node:HTMLElement|null) {
     {transform:"translate("+x+"px,"+y+"px) scale("+scale+")",opacity:.48},
     {opacity:1,offset:.48},
     {transform:"translate(0,0) scale(1)",opacity:1}
-  ],{duration:390,easing:"cubic-bezier(.2,.77,.22,1)"});
+  ],{duration:230,easing:"cubic-bezier(.2,.77,.22,1)"});
 }

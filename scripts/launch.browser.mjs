@@ -76,7 +76,14 @@ function fixtures(){
     document.startViewTransition=change=>{
       const info={finished:false};
       window.transitions.push(info);
-      const transition=start(change);
+      const transition=start(()=>{
+        const result=change();
+        info.waitsForData=!!result?.then;
+        return result;
+      });
+      transition.ready.then(()=>{
+        info.duration=getComputedStyle(document.documentElement,"::view-transition-group(carry)").animationDuration;
+      },()=>{info.skipped=true});
       transition.finished.then(()=>{info.finished=true});
       return transition;
     };
@@ -115,7 +122,19 @@ try {
     await pause(300);
     const list=await evaluate('document.querySelector(".feed-scroll").getBoundingClientRect().height');
     assert.ok(list>100,"No visible event list at "+width);
-    await evaluate('document.querySelector(".event-tile a").click()');
+    const position=await evaluate(`(()=>{
+      const list=document.querySelector(".feed-scroll");
+      list.scrollTop=268;
+      const bounds=list.getBoundingClientRect();
+      const link=[...list.querySelectorAll(".event-tile a")].find(a=>{
+        const y=a.getBoundingClientRect().top;
+        return y>=bounds.top && y<bounds.bottom;
+      }) || list.querySelector(".event-tile a");
+      const top=list.scrollTop;
+      link.click();
+      return {top,href:link.href};
+    })()`);
+    assert.ok(position.top>0);
     await until('document.querySelector(".event-focus .pass-form button")');
     await until('window.transitions.every(t=>t.finished)');
     assert.equal(await evaluate('!!document.querySelector(".shell-locked")'),false);
@@ -130,9 +149,28 @@ try {
     const box=await evaluate('(()=>{const b=document.querySelector(".pass-form button"),r=b.getBoundingClientRect();return [r.top,r.bottom,b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))]})()');
     assert.ok(box[0]>=0 && box[1]<=height && box[2],JSON.stringify({width,height,box}));
     console.log("PASS ticket reachable",width,height,box);
+    const transitions=await evaluate("window.transitions");
+    if(await evaluate("!!document.startViewTransition")){
+      assert.equal(transitions.length,1);
+      assert.equal(transitions[0].waitsForData,false);
+      assert.equal(transitions[0].duration,"0.23s",JSON.stringify(transitions));
+    }
     await evaluate("history.back()");
     await until('document.querySelector(".shell-locked .event-tile")');
     await until('window.transitions.every(t=>t.finished)');
+    assert.equal(await evaluate('document.querySelector(".feed-scroll").scrollTop'),position.top);
+    assert.equal(await evaluate('document.activeElement.href'),position.href);
+    const before=await evaluate("window.transitions.length");
+    await cmd("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
+    await evaluate("document.activeElement.click()");
+    await until('document.querySelector(".event-focus")');
+    assert.equal(await evaluate("window.transitions.length"),before);
+    await evaluate('document.querySelector("[data-return-list]").click()');
+    await until('document.querySelector(".feed-scroll")');
+    assert.equal(await evaluate('document.querySelector(".feed-scroll").scrollTop'),position.top);
+    assert.equal(await evaluate("window.transitions.length"),before);
+    await cmd("Emulation.setEmulatedMedia",{features:[]});
+    console.log("PASS Back, focus, reduced motion and repeat visit",width);
   }
   await visit("/events?event=eeeeeeee-1111-4222-8333-000000000002");
   await until('document.querySelector(".event-focus .pass-form")');
