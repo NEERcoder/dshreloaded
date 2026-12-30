@@ -17,7 +17,7 @@ import { validateCompanyUrl, type ApplicationMode } from "../lib/applications/mo
 import { draftFromServer, validateDrafts, type DraftQuestion } from "../lib/applications/questions";
 import { CircleAdminSection, EventManager } from "../components/admin/SectionAdminPanels";
 import { isHackathonListing } from "../lib/opportunityKind";
-import { friendlyAuthError } from "../lib/authErrors";
+import { friendlyAuthError, publicAuthResponse } from "../lib/authErrors";
 import {
   deleteOpportunity,
   deleteReview,
@@ -199,7 +199,7 @@ function AdminLogin() {
     setMessage(null);
     try {
       const cleanEmail = email.trim().toLowerCase();
-      const result = await supabase.auth.signInWithPassword({ email: cleanEmail, password });
+      const result = await publicAuthResponse(supabase.auth.signInWithPassword({ email: cleanEmail, password }));
       if (result.error) {
         // Through the shared translator, like every other sign-in form. This
         // one printed `result.error.message` verbatim — the raw GoTrue string,

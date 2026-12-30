@@ -1,3 +1,4 @@
+import { publicAuthResponse, accountStatus } from "../lib/authErrors";
 import FieldProblem, { fieldHelp, useFieldProblem } from "../components/auth/FieldProblem";
 import DialogLayer from "../components/DialogLayer";
 import { FormEvent, useEffect, useState } from "react";
@@ -128,11 +129,9 @@ export default function LoginPage() {
 
       setSubmitting(true);
       try {
-        const result = await signInWithEmail(cleanEmail, password);
+        const result = await publicAuthResponse(signInWithEmail(cleanEmail, password));
         if (result.error) {
-          if (result.error.message.toLowerCase().includes("email not confirmed")) {
-            setShowResendConfirmation(true);
-          }
+          setShowResendConfirmation(accountStatus(result.error));
           setError(friendlyAuthError(result.error, "login"));
           setSubmitting(false);
           return;
@@ -160,7 +159,7 @@ export default function LoginPage() {
 
     setSubmitting(true);
     try {
-      const result = await signInWithPhone(phoneResult.value, password);
+      const result = await publicAuthResponse(signInWithPhone(phoneResult.value, password));
       if (result.error) {
         setError(friendlyAuthError(result.error, "phone"));
         setSubmitting(false);
@@ -184,12 +183,12 @@ export default function LoginPage() {
     setInfoMessage(null);
     setResendingConfirmation(true);
     try {
-      const result = await resendEmailConfirmation(cleanEmail);
-      if (result.error) {
+      const result = await publicAuthResponse(resendEmailConfirmation(cleanEmail));
+      if (result.error && !accountStatus(result.error)) {
         setError(friendlyAuthError(result.error, "signup"));
       } else {
         setShowResendConfirmation(false);
-        setInfoMessage("A fresh confirmation link is on its way. Check your inbox.");
+        setInfoMessage("If this email needs confirmation, check your inbox for a link.");
       }
     } catch (err) {
       setError(friendlyAuthError(err instanceof Error ? err.message : null));
@@ -241,10 +240,10 @@ export default function LoginPage() {
       // window.location.origin resolves to whatever this app is currently
       // running on — localhost during development, the production domain
       // once deployed — so nothing here needs to be hardcoded either way.
-      const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+      const { error } = await publicAuthResponse(supabase.auth.resetPasswordForEmail(cleanEmail, {
         redirectTo: `${window.location.origin}/reset-password`,
-      });
-      if (error) {
+      }));
+      if (error && !accountStatus(error)) {
         setRecoveryError(friendlyAuthError(error, "reset"));
       } else {
         setRecoveryInfo(
@@ -271,8 +270,8 @@ export default function LoginPage() {
 
     setRecoveryLoading(true);
     try {
-      const result = await sendPhoneRecoveryOtp(phoneResult.value);
-      if (result.error) {
+      const result = await publicAuthResponse(sendPhoneRecoveryOtp(phoneResult.value));
+      if (result.error && !accountStatus(result.error)) {
         setRecoveryError(friendlyAuthError(result.error, "reset"));
         return;
       }
@@ -296,7 +295,7 @@ export default function LoginPage() {
       return;
     }
     if (recoveryOtp.length !== 6) {
-      fields.report("recovery-otp","Enter the six digits we sent by text.");
+      fields.report("recovery-otp","Enter the six digits from your text message.");
       return;
     }
     if (newPassword.length < 8) {
@@ -344,12 +343,12 @@ export default function LoginPage() {
     setRecoveryError(null);
     setRecoveryInfo(null);
     try {
-      const result = await resendPhoneOtp(recoveryPhoneE164);
-      if (result.error) {
+      const result = await publicAuthResponse(resendPhoneOtp(recoveryPhoneE164));
+      if (result.error && !accountStatus(result.error)) {
         setRecoveryError(friendlyAuthError(result.error, "phone"));
       } else {
         setResendCooldown(30);
-        setRecoveryInfo("A fresh code is on its way.");
+        setRecoveryInfo("If this number is registered, check your messages for a new code.");
       }
     } catch (err) {
       setRecoveryError(friendlyAuthError(err instanceof Error ? err.message : null, "reset"));
@@ -610,7 +609,7 @@ export default function LoginPage() {
                         onChange={setRecoveryOtp}
                         disabled={recoveryLoading}
                         autoFocus
-                        helperText={`Sent to ${recoveryPhoneE164}`}
+                        helperText={`If registered, check ${recoveryPhoneE164} for a code.`}
                       />
                       <PasswordField
                         id="recovery-new-password" problem={fields.forField("recovery-new-password")}
