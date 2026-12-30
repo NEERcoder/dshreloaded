@@ -23,6 +23,54 @@ class MediaError extends Error {
     super(message);
   }
 }
+// A client may omit Content-Length. Bound the bytes before parsing multipart
+// data or scheduler JSON, including chunked requests.
+async function readBody(req: Request, limit: number) {
+  if (Number(req.headers.get("content-length")) > limit)
+    throw new MediaError("Request too large.", 413);
+  if (!req.body) throw new MediaError("Missing request body.");
+  const reader = req.body.getReader();
+  const parts: BlobPart[] = [];
+  let size = 0;
+  try {
+    while (true) {
+      const result = await reader.read();
+      if (result.done) break;
+      size += result.value.byteLength;
+      if (size > limit) {
+        void reader.cancel().catch(() => {});
+        throw new MediaError("Request too large.", 413);
+      }
+      parts.push(new Uint8Array(result.value));
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  return new Response(new Blob(parts), {headers: {"content-type": req.headers.get("content-type") || ""}});
+}
+
+// Check the container created by the camera or MediaRecorder. This does not
+// decode untrusted media or claim to validate every codec or frame.
+async function matchesCapture(file: File, mime: string) {
+  const head = new Uint8Array(await file.slice(0, 128).arrayBuffer());
+  const starts = (...signature: number[]) => signature.every((byte, i) => head[i] === byte);
+  if (mime === "image/jpeg") {
+    if (file.size < 20 || !starts(0xff, 0xd8, 0xff)) return false;
+    const end = new Uint8Array(await file.slice(-2).arrayBuffer());
+    return end[0] === 0xff && end[1] === 0xd9;
+  }
+  const header = String.fromCharCode(...head);
+  if (mime.endsWith("/webm"))
+    return starts(0x1a, 0x45, 0xdf, 0xa3) && header.includes("webm");
+  if (mime.endsWith("/mp4")) {
+    if (head.length < 16 || header.slice(4, 8) !== "ftyp") return false;
+    const size = new DataView(head.buffer).getUint32(0);
+    return size >= 16 && size <= file.size && /^(isom|iso[2-9]|mp4[12]|avc1|M4A |M4V |qt  |cmf[acv])$/.test(header.slice(8,12));
+  }
+  return mime === "audio/ogg" && header.startsWith("OggS\x00") &&
+    (header.includes("OpusHead") || header.includes("vorbis"));
+}
+
 async function sql(op: string, data: object) {
   const r = await db.rpc("assessment_media", { p_op: op, p_data: data });
   if (r.error) {
@@ -138,8 +186,8 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({}, 405);
   try {
     if (req.headers.get("content-type")?.includes("application/json")) {
-      const body = await req.json();
-      if (body.action !== "purge" || typeof body.token !== "string")
+      const body = await (await readBody(req, 2048)).json().catch(() => null);
+      if (body?.action !== "purge" || typeof body.token !== "string" || !body.token || body.token.length > 256)
         return json({}, 403);
       const items = await sql("expired", { token: body.token });
       if (items.length) {
@@ -164,10 +212,11 @@ Deno.serve(async (req) => {
       data: { user },
     } = await db.auth.getUser(jwt);
     if (!user) return json({}, 401);
-    if (Number(req.headers.get("content-length")) > 8500000)
-      return json({}, 413);
-    const body = await req.formData(),
-      action = body.get("action");
+    if (!req.headers.get("content-type")?.toLowerCase().startsWith("multipart/form-data;"))
+      return json({error:"Expected a media form."}, 415);
+    const body = await (await readBody(req, 8500000)).formData().catch(() => null);
+    if (!body) return json({error:"Invalid media form."}, 400);
+    const action = body.get("action");
     const args = {
       user: user.id,
       attempt: body.get("attempt") || null,
@@ -193,6 +242,10 @@ Deno.serve(async (req) => {
       await sql("ready", {});
       return json({ ready: true });
     }
+    if ((action !== "view" && action !== "upload") ||
+        typeof args.attempt !== "string" || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(args.attempt) ||
+        !/^(?:photo|extra|audio|video)-(?:0|[1-9][0-9]?)$/.test(args.slot))
+      return json({error:"Invalid assessment or recording slot."}, 400);
     if (action === "view") {
       if (!(await admin())) return json({}, 403);
       const info = await sql("view", args),
@@ -211,7 +264,7 @@ Deno.serve(async (req) => {
       });
     }
     const file = body.get("file");
-    if (action !== "upload" || !(file instanceof File) || !file.size)
+    if (body.getAll("file").length !== 1 || !(file instanceof File) || !file.size)
       return json({}, 400);
     const mime = file.type.split(";")[0],
       ext = (
@@ -232,6 +285,8 @@ Deno.serve(async (req) => {
       file.size > (expected === "video" ? 8000000 : 600000)
     )
       return json({}, 400);
+    if (!await matchesCapture(file, mime))
+      return json({error:"The recording format could not be verified. Check your camera or microphone and retry."}, 415);
     const info = await sql("reserve", { ...args, mime });
     if (info.done) return json({ ok: true });
     try {

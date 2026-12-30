@@ -74,3 +74,36 @@ test("provider failure releases the slot and playback still requires admin right
   assert.equal(file.headers.get("cache-control"),"no-store");
   assert.equal(file.headers.get("x-content-type-options"),"nosniff");
 });
+
+test("unsupported, mislabelled and oversized media never reserve a slot or call Drive",async()=>{
+  const m=mediaFixture();
+  for (const input of [
+    {type:"image/jpeg",bytes:new Uint8Array(32)},
+    {type:"image/jpeg",bytes:jpeg.slice(0,-2)},
+    {type:"audio/mp4",bytes:jpeg,slot:"audio-0"},
+    {type:"video/webm",bytes:jpeg,slot:"video-0"},
+    {type:"audio/ogg",bytes:jpeg,slot:"audio-0"},
+    {slot:"invalid-1"}, {slot:"photo-00"}, {bytes:new Uint8Array(600001)},
+  ]) {
+    assert.ok([400,415].includes((await m.send(input)).status));
+  }
+  const large = new Request("https://example.test/media",{method:"POST",body:"x".repeat(2049),
+    headers:{"content-type":"application/json"}});
+  assert.equal((await m.handler(large)).status,413);
+  assert.deepEqual(m.requests,[]);
+  assert.deepEqual(m.operations,[]);
+});
+
+test("recognizes the WebM, MP4 and Ogg container headers used by MediaRecorder",async()=>{
+  const m=mediaFixture();
+  for(const [type,header] of [
+    ["video/mp4","\x00\x00\x00\x14ftypisom\x00\x00\x00\x00mp42"],
+    ["audio/mp4","\x00\x00\x00\x14ftypM4A \x00\x00\x00\x00isom"],
+    ["audio/ogg","OggS\x00"+"\x00".repeat(23)+"OpusHead"],
+    ["video/webm","\x1a\x45\xdf\xa3\x9f\x42\x82\x84webm"],
+    ["audio/webm","\x1a\x45\xdf\xa3\x9f\x42\x82\x84webm"]
+  ]){
+    const slot=type.split("/")[0]+"-0";
+    assert.equal((await m.send({type,slot,bytes:Buffer.from(header,"latin1")})).status,200);
+  }
+});
