@@ -1,3 +1,4 @@
+import { sharePublicRead } from "./publicReads";
 import { supabase, isSupabaseConfigured } from "./supabase";
 import { sanitizeExternalUrl } from "./urlSafety";
 
@@ -111,7 +112,7 @@ function mapEvent(row: Record<string, unknown>): EventRecord {
 
 // The heading, ticker and preview rail can mount in the same render.
 // Share only overlapping published reads. A later visit always gets fresh data.
-const pendingFeeds = new Map<number, Promise<EventsRead>>();
+const pendingFeeds = sharePublicRead((limit: number) => readPublishedEvents(limit));
 
 /**
  * Published events, soonest first.
@@ -121,13 +122,7 @@ const pendingFeeds = new Map<number, Promise<EventsRead>>();
  * read follows.
  */
 export function getPublishedEvents(limit = 120): Promise<EventsRead> {
-  const pending = pendingFeeds.get(limit);
-  if (pending) return pending;
-  const request = readPublishedEvents(limit).finally(() => {
-    if (pendingFeeds.get(limit) === request) pendingFeeds.delete(limit);
-  });
-  pendingFeeds.set(limit, request);
-  return request;
+  return pendingFeeds.read(limit);
 }
 
 export function getPublishedEvent(id: string): Promise<EventsRead> {
