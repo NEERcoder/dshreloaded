@@ -1,9 +1,8 @@
-/**
- * Saved listings storage helpers. The browser key remains the immediate source
- * of truth (works offline and signed out); when 024_saved_listings.sql is
- * applied, signed-in saves are merged with the account's rows.
- */
-export const SAVED_LISTINGS_STORAGE = "javlin.savedListings.v1";
+// The v1 key mixed guest and signed-in saves. Its owner cannot be inferred,
+// so leave it untouched and restore account saves from the server instead.
+export function savedListingsKey(userId: string | null): string {
+  return userId ? `javlin.savedListings.v2.user.${userId}` : "javlin.savedListings.v2.guest";
+}
 
 export function parseSavedListings(raw: string | null): string[] {
   if (!raw) return [];

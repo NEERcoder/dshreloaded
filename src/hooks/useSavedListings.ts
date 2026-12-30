@@ -1,90 +1,72 @@
 import { cue } from "../lib/feedback";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 import { useAuth } from "../context/AuthContext";
 import {
-  SAVED_LISTINGS_STORAGE,
+  savedListingsKey,
   mergeSavedIds,
   parseSavedListings,
   toggleSavedId,
   unsyncedSavedIds,
 } from "../lib/savedListings";
+import { importKey, readSaves, subscribeToSaves, writeSaves } from "../lib/savedListingsStorage";
 import { addSavedListingIds, getSavedListingIds, removeSavedListing } from "../lib/savedListingsAccess";
 
-function readStorage(): string[] {
-  try {
-    return parseSavedListings(window.localStorage.getItem(SAVED_LISTINGS_STORAGE));
-  } catch {
-    return [];
-  }
+function useIds(key: string | null) {
+  const raw = useSyncExternalStore(subscribeToSaves, () => key ? readSaves(key) : null);
+  return useMemo(() => parseSavedListings(raw), [raw]);
 }
-
-function writeStorage(ids: string[]) {
-  try {
-    window.localStorage.setItem(SAVED_LISTINGS_STORAGE, JSON.stringify(ids));
-  } catch {
-    // Storage can be unavailable (private mode, quota); the toggle still works
-    // for this visit and nothing throws.
-  }
-}
-
-const SYNC_EVENT = "javlin:saved-listings";
 
 export function useSavedListings() {
   const { user } = useAuth();
   const userId = user?.id ?? null;
-  const changed = useRef(new Set<string>());
-  const [ids, setIds] = useState<string[]>(() => readStorage());
+  const key = savedListingsKey(userId);
+  const ids = useIds(key);
+  const pending = useIds(userId ? importKey(userId) : null);
 
-  useEffect(() => {
-    const sync = () => setIds(readStorage());
-    window.addEventListener("storage", sync);
-    window.addEventListener(SYNC_EVENT, sync);
-    return () => {
-      window.removeEventListener("storage", sync);
-      window.removeEventListener(SYNC_EVENT, sync);
-    };
-  }, []);
-
-  // Signed-in: pull the account's saves, merge with this device's, then push
-  // whatever this device had locally. Missing table or offline leaves local
-  // saves untouched (the access module reports `unavailable`, never throws).
   useEffect(() => {
     if (!userId) return;
     let alive = true;
-    changed.current.clear();
+    const initial = parseSavedListings(readSaves(key));
     void (async () => {
-      const remote = await getSavedListingIds();
+      const remote = await getSavedListingIds(userId);
       if (!alive || remote.status !== "ok") return;
-      const merged = mergeSavedIds(readStorage(), remote.ids.filter(id => !changed.current.has(id)));
-      writeStorage(merged);
-      setIds(merged);
-      window.dispatchEvent(new Event(SYNC_EVENT));
-      const missing = unsyncedSavedIds(remote.ids, merged).filter(id => !changed.current.has(id));
-      if (missing.length > 0) await addSavedListingIds(missing);
+      const local = parseSavedListings(readSaves(key));
+      // Do not resurrect items removed while the request was in flight.
+      const removed = new Set(initial.filter(id => !local.includes(id)));
+      const merged = mergeSavedIds(local, remote.ids.filter(id => !removed.has(id)));
+      writeSaves(key, merged);
+      const missing = unsyncedSavedIds(remote.ids, initial).filter(id => !removed.has(id));
+      if (missing.length) await addSavedListingIds(userId, missing);
     })();
     return () => {
       alive = false;
     };
-  }, [userId]);
+  }, [key, userId]);
 
-  const toggle = useCallback(
-    (id: string) => {
-      changed.current.add(id);
-      const saving = !ids.includes(id);
-      cue(saving ? "save" : "undo");
-      const next = toggleSavedId(ids, id);
-      writeStorage(next);
-      setIds(next);
-      window.dispatchEvent(new Event(SYNC_EVENT));
-      if (userId && !id.startsWith("event:")) {
-        if (saving) void addSavedListingIds([id]);
-        else void removeSavedListing(id);
-      }
-    },
-    [ids, userId]
-  );
+  const toggle = useCallback((id: string) => {
+    const current = parseSavedListings(readSaves(key));
+    const saving = !current.includes(id);
+    cue(saving ? "save" : "undo");
+    writeSaves(key, toggleSavedId(current, id));
+    if (userId && !id.startsWith("event:")) {
+      if (saving) void addSavedListingIds(userId, [id]);
+      else void removeSavedListing(userId, id);
+    }
+  }, [key, userId]);
+
+  function resolveGuestSaves(accept: boolean) {
+    if (!userId) return;
+    const offer = importKey(userId);
+    const guest = parseSavedListings(readSaves(offer));
+    if (accept && guest.length) {
+      const current = parseSavedListings(readSaves(key));
+      writeSaves(key, mergeSavedIds(current, guest));
+      const added = unsyncedSavedIds(current, guest);
+      if (added.length) void addSavedListingIds(userId, added);
+    }
+    writeSaves(offer, []);
+  }
 
   const isSaved = useCallback((id: string) => ids.includes(id), [ids]);
-
-  return { ids, isSaved, toggle };
+  return { ids, isSaved, toggle, hasGuestSaves: pending.length > 0, resolveGuestSaves };
 }

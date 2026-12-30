@@ -98,6 +98,12 @@ function questIcon(quest: Quest): { icon: IconName; tone: "orange" | "blue" | "g
 }
 
 export default function DashboardPage() {
+  const { user } = useAuth();
+  // Drop resolved titles and other account data before rendering a new viewer.
+  return <AccountDashboard key={user?.id} />;
+}
+
+function AccountDashboard() {
   const { user, loading: authLoading } = useAuth();
   const { navigate } = useLocation();
 
@@ -160,7 +166,7 @@ export default function DashboardPage() {
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const cropIdRef = useRef(0);
 
-  const { ids: savedIds, toggle: toggleSaved } = useSavedListings();
+  const { ids: savedIds, toggle: toggleSaved, hasGuestSaves, resolveGuestSaves } = useSavedListings();
   const [savedItems, setSavedItems] = useState<SavedListingView[]>([]);
   const [savedLoading, setSavedLoading] = useState(false);
   const [savedError, setSavedError] = useState<string | null>(null);
@@ -1124,6 +1130,15 @@ export default function DashboardPage() {
                         </button>
                       ) : null}
                     </div>
+                    {hasGuestSaves && (
+                      <div className="my-2 flex flex-wrap items-center gap-2 text-sm">
+                        <p className="w-full">Add items saved as a guest in this tab to your list?</p>
+                        <button type="button" className="dash-btn dash-btn--primary dash-btn--sm"
+                          onClick={() => resolveGuestSaves(true)}>Add to Saved</button>
+                        <button type="button" className="dash-btn dash-btn--secondary dash-btn--sm"
+                          onClick={() => resolveGuestSaves(false)}>Discard guest saves</button>
+                      </div>
+                    )}
                     {savedError ? (
                       <div className="dash-empty dash-empty--error" role="alert">
                         <b>We couldn't load saved items</b>

@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from "react";
 import type { User, Session } from "@supabase/supabase-js";
+import { offerGuestSaves } from "../lib/savedListingsStorage";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import { isCurrentUserAdmin } from "../lib/dataAccess";
 import {
@@ -64,6 +65,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setIsAdmin(adminStatus);
     return adminStatus;
   }, [checkAdmin]);
+
+  useEffect(() => {
+    if (user?.id) offerGuestSaves(user.id);
+  }, [user?.id]);
 
   const signOut = useCallback(async () => {
     if (supabase) {
