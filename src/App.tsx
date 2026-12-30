@@ -10,6 +10,7 @@ import PushForeground from "./components/PushForeground";
 import { SectionShellContext } from "./components/PageShell";
 import {
   isFeedScrollRoot,
+  selectedEventId,
   isSectionCanvasRoot,
   isSectionPath,
   isSectionTabPath,
@@ -173,13 +174,15 @@ function SectionShell({ path }: { path: string }) {
   // state only ever affects lg+.
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const isHome = path === "/";
+  const { search } = useLocation();
   const hasTabs = isSectionTabPath(path);
+  const eventDetail = path === "/events" && !!selectedEventId(search);
   const navySection = isSectionCanvasRoot(path);
   const jvPage = isJavlinPage(path);
-  const browseHeader = hasTabs && !isHome && !(path==="/events" && location.search.includes("event="));
+  const browseHeader = hasTabs && !isHome && !eventDetail;
   // Feed sections use a fixed-height shell so the card column is the only thing
   // that scrolls. Circle remains a long page with its footer.
-  const feedLocked = isFeedScrollRoot(path) && !jvPage;
+  const feedLocked = isFeedScrollRoot(path, search) && !jvPage;
   useSectionSwipe();
 
   return (
@@ -188,7 +191,7 @@ function SectionShell({ path }: { path: string }) {
         navySection ? "shell-sections navy-canvas" : ""
       }${feedLocked ? " shell-locked feed-locked" : ""}${path === "/circle" ? " circle-root" : ""}${
         jvPage ? " jv-shell" : ""} ${browseHeader ? "browse-header" : ""
-      } ${sidebarOpen ? "rail-open" : "rail-closed"}`}
+      } ${eventDetail ? "event-detail-page" : ""} ${sidebarOpen ? "rail-open" : "rail-closed"}`}
     >
       <Navbar sidebarOpen={sidebarOpen} onToggleSidebar={() => setSidebarOpen((v) => !v)} />
       <div
@@ -199,7 +202,7 @@ function SectionShell({ path }: { path: string }) {
         {sidebarOpen && <HomeSidebar />}
         <main id="main-content" tabIndex={-1} className={`min-w-0 flex-1${navySection ? " section-navy" : ""}`}>
           <SectionSearchProvider path={path}>
-            {hasTabs ? <SectionTabs /> : null}
+            {hasTabs && !eventDetail ? <SectionTabs /> : null}
             <PageTransition variant="section">
               <SectionShellContext.Provider value={true}>
                 <RouteContent path={path} />

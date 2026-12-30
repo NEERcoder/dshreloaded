@@ -107,8 +107,12 @@ const FEED_SCROLL_ROOTS = new Set(
   [...SECTION_CANVAS_ROOTS].filter((path) => path !== "/circle")
 );
 
-export function isFeedScrollRoot(path: string): boolean {
-  return FEED_SCROLL_ROOTS.has(path);
+export function selectedEventId(search: string): string | null {
+  return new URLSearchParams(search.split("#", 1)[0]).get("event")?.trim() || null;
+}
+
+export function isFeedScrollRoot(path: string, search = ""): boolean {
+  return FEED_SCROLL_ROOTS.has(path) && !(path === "/events" && selectedEventId(search));
 }
 
 /**

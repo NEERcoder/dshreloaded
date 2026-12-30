@@ -85,14 +85,6 @@
 .event-empty p {color:inherit;opacity:.84;font-size:14px;line-height:1.5;margin:6px auto 17px;max-width:350px}
 .event-empty :is(a,button) {background:#ffa353;border-radius:12px;padding:11px 16px;font-size:14px;color:#091b38;font-weight:720}
 .section-navy .event-empty {color:white}
-@media(max-width:850px){
-  .events-hub .feed-layout[data-cities=true] {grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);gap:9px}
-  .events-hub .location-rail {padding:0;max-height:none;border:0;background:transparent}
-  .events-hub .location-rail :is(h4,.rail-subtitle){display:none}
-  .events-hub .location-rail ul {display:flex;align-items:center;overflow:auto;gap:6px;scrollbar-width:none;margin:0}
-  .events-hub .location-rail li {flex:none;margin:0}
-  .events-hub .rail-city {font-size:12px;gap:9px;border-radius:18px;min-height:37px;padding:6px 12px;white-space:nowrap}
-}
 .settings-panel .card {padding:17px;margin-top:13px;border-color:#dce6f2;border-radius:16px;box-shadow:0 3px 16px #1a3b6f08}
 .settings-panel h1 {display:flex;gap:8px;align-items:center}
 .settings-panel h1 svg {color:#1e65d5}
