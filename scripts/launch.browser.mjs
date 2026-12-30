@@ -1,0 +1,147 @@
+// Run after a Vite build using mock.supabase.co and a dummy public key.
+// Requires Node 22+ and Chrome. No Supabase project or production origin is used.
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import { createServer } from "node:http";
+import { readFile, mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { extname, resolve, sep } from "node:path";
+import { setTimeout as pause } from "node:timers/promises";
+
+const root = resolve("dist");
+const server = createServer(async (request, response) => {
+  const path = new URL(request.url, "http://localhost").pathname;
+  const file = resolve(root, extname(path) ? "." + path : "index.html");
+  if (!file.startsWith(root + sep)) return response.writeHead(403).end();
+  try {
+    const content = await readFile(file);
+    const types = {".js":"text/javascript",".css":"text/css",".html":"text/html",".woff2":"font/woff2",".svg":"image/svg+xml"};
+    response.writeHead(200, {"Content-Type":types[extname(file)] || "application/octet-stream",
+      "Content-Security-Policy":"default-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self'"});
+    response.end(content);
+  } catch { response.writeHead(404).end(); }
+});
+await new Promise(resolve => server.listen(0,"127.0.0.1",resolve));
+const origin = "http://127.0.0.1:" + server.address().port;
+const profile = await mkdtemp(tmpdir()+"/javlin-layout-");
+const browser = spawn(process.env.CHROME_BIN || "google-chrome",
+  ["--headless","--disable-background-networking","--disable-dev-shm-usage","--remote-debugging-pipe","--user-data-dir="+profile,"about:blank"],
+  {stdio:["ignore","ignore","ignore","pipe","pipe"]});
+let sequence=0, buffer="", sessionId;
+const pending=new Map();
+browser.stdio[4].setEncoding("utf8");
+browser.stdio[4].on("data",chunk=>{
+  const parts=(buffer+chunk).split("\0");
+  buffer=parts.pop();
+  for(const part of parts){
+    const message=JSON.parse(part);
+    pending.get(message.id)?.(message);
+  }
+});
+function cmd(method,params={}){
+  const id=++sequence;
+  return new Promise((resolve,reject)=>{
+    const timeout=setTimeout(()=>reject(Error("Chrome timeout on "+method)),15000);
+    pending.set(id,msg=>{
+      clearTimeout(timeout); pending.delete(id);
+      if(msg.error) reject(Error(msg.error.message)); else resolve(msg.result);
+    });
+    browser.stdio[3].write(JSON.stringify({id,sessionId,method,params})+"\0");
+  });
+}
+async function evaluate(expression){
+  const r=await cmd("Runtime.evaluate",{expression,returnByValue:true,awaitPromise:true});
+  if(r.exceptionDetails) throw Error(r.exceptionDetails.exception?.description || expression);
+  return r.result.value;
+}
+async function until(condition){
+  for(let n=0;n<100;n++){
+    if(await evaluate('!!('+condition+')')) return;
+    await pause(80);
+  }
+  throw Error("Timed out waiting for "+condition);
+}
+function fixtures(){
+  const id=i=>"eeeeeeee-1111-4222-8333-"+String(i).padStart(12,"0");
+  const user={id:id(99),aud:"authenticated",role:"authenticated",email:"student@example.test",user_metadata:{},app_metadata:{}};
+  localStorage.setItem("sb-mock-auth-token",JSON.stringify({user,access_token:"test-only",refresh_token:"fake",expires_at:Date.now()/1000+7200,token_type:"bearer"}));
+  const events=Array.from({length:16},(_,i)=>({
+    id:id(i),title:"Campus festival "+i,city:"City "+(i%4),organizer:"Student Society",status:"published",featured:true,
+    description:"Workshop and discussion for students.",eligibility:"Open to all",venue:"Campus",starts_at:"2099-03-15T09:00:00Z",
+    questions:["College","Email","Photo"].map((label,k)=>({label,type:["text","email","file"][k],required:true}))
+  }));
+  window.transitions=[];
+  if(document.startViewTransition){
+    const start=document.startViewTransition.bind(document);
+    document.startViewTransition=change=>{
+      const info={finished:false};
+      window.transitions.push(info);
+      const transition=start(change);
+      transition.finished.then(()=>{info.finished=true});
+      return transition;
+    };
+  }
+  window.reads=[];
+  window.fetch=async (input,options={})=>{
+    const url=new URL(input.url||input,location.href);
+    if(url.hostname!=="mock.supabase.co") throw Error("No external requests allowed");
+    const table=url.pathname.split("/").pop();
+    window.reads.push([table,url.search]);
+    await new Promise(resolve=>setTimeout(resolve,60));
+    let data=[];
+    if(table==="user")data=user;
+    if(table==="is_admin")data=false;
+    if(table==="events")data=url.searchParams.has("id")?events.filter(e=>"eq."+e.id===url.searchParams.get("id")):events;
+    if(table==="student_chat")data=0;
+    if(table==="get_own_profile")data=[{user_id:user.id,full_name:"Example Student",is_public:true}];
+    const headers={"content-type":"application/json","content-range":"*/0"};
+    return new Response(options.method==="HEAD"?null:JSON.stringify(data),{headers});
+  };
+}
+async function visit(path){
+  const {loaderId}=await cmd("Page.navigate",{url:origin+path});
+  assert.ok(loaderId);
+  await until('location.pathname+location.search==='+JSON.stringify(path)+' && !!document.querySelector("#root")');
+}
+try {
+  const {targetId}=await cmd("Target.createTarget",{url:"about:blank"});
+  ({sessionId}=await cmd("Target.attachToTarget",{targetId,flatten:true}));
+  await cmd("Page.enable");
+  await cmd("Page.addScriptToEvaluateOnNewDocument",{source:"("+fixtures.toString()+")()"});
+  for(const [width,height] of [[360,640],[360,800],[768,1024],[900,800],[1280,800]]){
+    await cmd("Emulation.setDeviceMetricsOverride",{width,height,deviceScaleFactor:1,mobile:width<600});
+    await visit("/events");
+    await until('document.querySelector(".event-tile a")');
+    await pause(300);
+    const list=await evaluate('document.querySelector(".feed-scroll").getBoundingClientRect().height');
+    assert.ok(list>100,"No visible event list at "+width);
+    await evaluate('document.querySelector(".event-tile a").click()');
+    await until('document.querySelector(".event-focus .pass-form button")');
+    await until('window.transitions.every(t=>t.finished)');
+    assert.equal(await evaluate('!!document.querySelector(".shell-locked")'),false);
+    assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'));
+    // Scroll like the user. Scrolling to the very end goes past the form into the footer.
+    for (let step=0; step<16; step++) {
+      const bottom=await evaluate('document.querySelector(".pass-form button").getBoundingClientRect().bottom');
+      if (bottom < height-(width<768?100:12)) break;
+      await cmd("Input.dispatchMouseEvent",{type:"mouseWheel",x:Math.floor(width*.65),y:Math.floor(height*.55),deltaX:0,deltaY:180});
+      await pause(110);
+    }
+    const box=await evaluate('(()=>{const b=document.querySelector(".pass-form button"),r=b.getBoundingClientRect();return [r.top,r.bottom,b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))]})()');
+    assert.ok(box[0]>=0 && box[1]<=height && box[2],JSON.stringify({width,height,box}));
+    console.log("PASS ticket reachable",width,height,box);
+    await evaluate("history.back()");
+    await until('document.querySelector(".shell-locked .event-tile")');
+    await until('window.transitions.every(t=>t.finished)');
+  }
+  await visit("/events?event=eeeeeeee-1111-4222-8333-000000000002");
+  await until('document.querySelector(".event-focus .pass-form")');
+  assert.equal(await evaluate('document.querySelector(".event-focus h1").textContent'),"Campus festival 2");
+  console.log("PASS direct event link");
+} finally {
+  const closed=new Promise(resolve=>browser.once("close",resolve));
+  browser.kill();
+  if(browser.exitCode===null && browser.signalCode===null) await closed;
+  server.close();
+  await rm(profile,{recursive:true,force:true,maxRetries:3});
+}

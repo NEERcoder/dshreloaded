@@ -116,7 +116,18 @@ function mapEvent(row: Record<string, unknown>): EventRecord {
  * never reaches the browser at all — the same rule the published-opportunities
  * read follows.
  */
-export async function getPublishedEvents(limit = 120): Promise<EventsRead> {
+export function getPublishedEvents(limit = 120): Promise<EventsRead> {
+  return readPublishedEvents(limit);
+}
+
+export function getPublishedEvent(id: string): Promise<EventsRead> {
+  if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id)) {
+    return Promise.resolve({ status: "ok", events: [] });
+  }
+  return readPublishedEvents(1, id);
+}
+
+async function readPublishedEvents(limit: number, id?: string): Promise<EventsRead> {
   if (!supabase || !isSupabaseConfigured) {
     return { status: "unavailable", error: "No backend is configured." };
   }
@@ -125,10 +136,9 @@ export async function getPublishedEvents(limit = 120): Promise<EventsRead> {
     return { status: "unavailable", error: "The events listing model is not applied on this project." };
   }
   try {
-    const result = await supabase
-      .from(EVENTS_TABLE)
-      .select(EVENT_SELECT)
-      .eq("status", "published")
+    const query = supabase.from(EVENTS_TABLE).select(EVENT_SELECT).eq("status", "published");
+    if (id) query.eq("id", id);
+    const result = await query
       .order("starts_at", { ascending: true, nullsFirst: false })
       .limit(limit);
     if (result.error) {
