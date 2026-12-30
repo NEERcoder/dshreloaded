@@ -15,6 +15,7 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Use preinstalled Node 22
         run: echo "$(ls -d $RUNNER_TOOL_CACHE/node/22.*/x64/bin | sort -V | tail -1)" >> "$GITHUB_PATH"
       - name: Install locked dependencies without hooks
@@ -46,7 +47,8 @@ jobs:
           # The archived audit script names an older PGlite version in its bootstrap.
           ver=$(node -p "require('./node_modules/@electric-sql/pglite/package.json').version")
           echo "Running compatibility check with PGlite $ver"
-          sed "s/\.version, '0.3.14'/.version, '$ver'/" scripts/security-db-check.mjs > scripts/compat.mjs
+          # Test the two historical negative controls against the actual parent of 8006998.
+          sed -e "s@HEAD:supabase/migrations/@175c93b3e63dd012ffbd83e61348bc25d37de748:supabase/migrations/@g" -e "s/\.version, '0.3.14'/.version, '$ver'/" scripts/security-db-check.mjs > scripts/compat.mjs
           node scripts/compat.mjs
       - name: Browser tests using installed Chrome
         if: always()

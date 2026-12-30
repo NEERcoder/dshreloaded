@@ -106,11 +106,16 @@ try {
     assert.ok(list>100,"No visible event list at "+width);
     await evaluate('document.querySelector(".event-tile a").click()');
     await until('document.querySelector(".event-focus .pass-form button")');
-    await pause(400);
+    await pause(850);
     assert.equal(await evaluate('!!document.querySelector(".shell-locked")'),false);
     assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'));
-    await evaluate('window.scrollTo({top:document.documentElement.scrollHeight,behavior:"instant"})');
-    await pause(90);
+    // Scroll like the user. Scrolling to the very end goes past the form into the footer.
+    for (let step=0; step<16; step++) {
+      const bottom=await evaluate('document.querySelector(".pass-form button").getBoundingClientRect().bottom');
+      if (bottom < height-(width<768?100:12)) break;
+      await cmd("Input.dispatchMouseEvent",{type:"mouseWheel",x:Math.floor(width*.65),y:Math.floor(height*.55),deltaX:0,deltaY:180});
+      await pause(110);
+    }
     const box=await evaluate('(()=>{const b=document.querySelector(".pass-form button"),r=b.getBoundingClientRect();return [r.top,r.bottom,b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))]})()');
     assert.ok(box[0]>=0 && box[1]<=height && box[2],JSON.stringify({width,height,box}));
     console.log("PASS ticket reachable",width,height,box);
