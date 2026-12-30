@@ -2349,6 +2349,10 @@ async function listConnectionsByState(
     const state = stateOf(row, userId);
     return state !== null && wanted.includes(state);
   });
+  return hydrateConnections(userId, rows);
+}
+
+async function hydrateConnections(userId: string, rows: ConnectionRow[]): Promise<DataResult<ConnectionItem[]>> {
   if (rows.length === 0) return remoteSuccess([]);
 
   const peerIds = rows.map((row) => peerUserIdOf(row, userId)).filter((id): id is string => Boolean(id));
@@ -2356,6 +2360,20 @@ async function listConnectionsByState(
   if (peers.error) return failure([], new Error(peers.error));
 
   return remoteSuccess(assembleConnections(rows, peers.profiles, userId, peers.names));
+}
+
+/** All three Dashboard tabs and their counts come from one authenticated read. */
+export async function getDashboardConnections(): Promise<{
+  summary: ConnectionSummary | null;
+  items: ConnectionItem[];
+  error: string | null;
+}> {
+  const userId = await requireSessionUserId();
+  if (!userId) return { summary: null, items: [], error: "Sign in to see your connections." };
+  const { rows, error } = await getMyConnectionRows(userId);
+  if (error) return { summary: null, items: [], error };
+  const result = await hydrateConnections(userId, rows);
+  return { summary: summarise(rows, userId), items: result.data, error: result.error };
 }
 
 export async function getMyConnections(): Promise<DataResult<ConnectionItem[]>> {

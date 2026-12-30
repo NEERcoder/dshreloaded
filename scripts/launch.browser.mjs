@@ -98,9 +98,18 @@ function fixtures(){
     let data=[];
     if(table==="user")data=user;
     if(table==="is_admin")data=false;
+    if(table==="student_connections")data=[
+      {id:id(201),requester_user_id:id(1),recipient_user_id:user.id,status:"pending"},
+      {id:id(202),requester_user_id:user.id,recipient_user_id:id(2),status:"pending"},
+      {id:id(203),requester_user_id:user.id,recipient_user_id:id(3),status:"accepted"}
+    ];
+    if(table==="profiles" && url.searchParams.get("user_id")?.startsWith("in.")){
+      data=[1,2,3].map(i=>({user_id:id(i),full_name:"Peer "+i,is_public:true}));
+    }
     if(table==="events")data=url.searchParams.has("id")?events.filter(e=>"eq."+e.id===url.searchParams.get("id")):events;
     if(table==="student_chat")data=0;
-    if(table==="get_own_profile")data=[{user_id:user.id,full_name:"Example Student",is_public:true}];
+    if(table==="colleges")data=[{id:id(96),name:"College",slug:"college",location:"Delhi",categories:[]}];
+    if(table==="get_own_profile")data=[{id:id(97),user_id:user.id,gender:"other",course:"BA",year_of_study:2,full_name:"Example Student",is_public:true}];
     const headers={"content-type":"application/json","content-range":"*/0"};
     return new Response(options.method==="HEAD"?null:JSON.stringify(data),{headers});
   };
@@ -184,6 +193,15 @@ try {
   assert.equal(home.filter(([table])=>table==="events").length,1,JSON.stringify(home));
   assert.equal(home.filter(([table,,method])=>table==="opportunities" && method==="HEAD").length,0);
   console.log("PASS one shared event feed and no hidden section counts on Home");
+
+  await visit("/dashboard");
+  await until('document.querySelector(".dv-card--requests")?.textContent.includes("Peer 1")');
+  for(const index of [0,1,2]){
+    await evaluate('document.querySelectorAll(".dv-card--requests [role=tab]")['+index+'].click()');
+    await until('document.querySelector(".dv-card--requests").textContent.includes("Peer '+(index+1)+'")');
+  }
+  assert.equal(await evaluate('window.reads.filter(([table])=>table==="student_connections").length'),1);
+  console.log("PASS one connections read for incoming, outgoing and accepted peers");
 } finally {
   const closed=new Promise(resolve=>browser.once("close",resolve));
   browser.kill();

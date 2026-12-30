@@ -22,9 +22,7 @@ import {
   saveStudentProfile,
   getMyCompetitionTeams,
   getMyCompetitionRegistrations,
-  getMyConnections,
-  getMyPendingRequests,
-  getMySentRequests,
+  getDashboardConnections,
   acceptConnectionRequest,
   rejectConnectionRequest,
   cancelConnectionRequest,
@@ -32,7 +30,6 @@ import {
   getStudentRecords,
   getStudentSkills,
   getStudentExperience,
-  getConnectionSummary,
   setProfileVisibility,
   uploadStudentAvatar,
   type CollegeRecord,
@@ -186,29 +183,17 @@ function AccountDashboard() {
     setBannerDismissed(false);
   }, [seenKey]);
 
-  function applyConnections(result: {
-    connections: { data: ConnectionItem[] | null; error: string | null };
-    received: { data: ConnectionItem[] | null; error: string | null };
-    sent: { data: ConnectionItem[] | null; error: string | null };
-    summary: { data: ConnectionSummary | null; error: string | null };
-  }) {
-    const firstError = result.summary.error || result.connections.error || result.received.error || result.sent.error;
-    setConnectionsError(firstError ?? null);
-    setConnections(result.connections.data ?? []);
-    setReceivedRequests(result.received.data ?? []);
-    setSentRequests(result.sent.data ?? []);
-    setConnectionSummary(result.summary.error ? null : result.summary.data);
+  function applyConnections(result: Awaited<ReturnType<typeof getDashboardConnections>>) {
+    setConnectionsError(result.error);
+    setConnections(result.items.filter(item => item.state === "accepted"));
+    setReceivedRequests(result.items.filter(item => item.state === "incoming_pending"));
+    setSentRequests(result.items.filter(item => item.state === "outgoing_pending"));
+    setConnectionSummary(result.summary);
     setConnectionsLoading(false);
   }
 
   async function loadConnections() {
-    const [summary, received, sent, accepted] = await Promise.all([
-      getConnectionSummary(),
-      getMyPendingRequests(),
-      getMySentRequests(),
-      getMyConnections(),
-    ]);
-    applyConnections({ connections: accepted, received, sent, summary });
+    applyConnections(await getDashboardConnections());
   }
 
   async function loadMark(uid: string) {
@@ -237,9 +222,6 @@ function AccountDashboard() {
       collegesResult,
       profileResult,
       teamsResult,
-      summaryResult,
-      receivedResult,
-      sentResult,
       connectionsResult,
       recordsResult,
       skillsResult,
@@ -251,10 +233,7 @@ function AccountDashboard() {
       getColleges(),
       getCurrentUserProfile(),
       getMyCompetitionTeams(),
-      getConnectionSummary(),
-      getMyPendingRequests(),
-      getMySentRequests(),
-      getMyConnections(),
+      getDashboardConnections(),
       uid ? getStudentRecords(uid) : Promise.resolve({ data: [], error: "No active session.", configured: false }),
       uid ? getStudentSkills(uid) : Promise.resolve({ data: [], error: "No active session.", configured: false }),
       uid ? getStudentExperience(uid) : Promise.resolve({ data: [], error: "No active session.", configured: false }),
@@ -293,12 +272,7 @@ function AccountDashboard() {
     }
     setApplicationsLoading(false);
 
-    applyConnections({
-      connections: connectionsResult,
-      received: receivedResult,
-      sent: sentResult,
-      summary: summaryResult,
-    });
+    applyConnections(connectionsResult);
 
     setRecords(recordsResult.data ?? []);
     setSkills(skillsResult.data ?? []);
