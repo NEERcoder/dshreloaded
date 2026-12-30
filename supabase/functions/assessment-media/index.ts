@@ -31,13 +31,44 @@ async function sql(op: string, data: object) {
   }
   return r.data;
 }
+// A resumable session URL is response data. Validate it before attaching
+// either the OAuth bearer or the student's file. No provider hop may redirect.
+function uploadSession(location: string | null): string {
+  const invalid = () => new MediaError("Drive could not start the upload. Please retry.", 503);
+  if (!location) throw invalid();
+  let url: URL;
+  try {
+    url = new URL(location);
+  } catch {
+    throw invalid();
+  }
+  if (url.origin !== "https://www.googleapis.com" ||
+      url.protocol !== "https:" || url.username || url.password || url.hash ||
+      url.pathname !== "/upload/drive/v3/files" ||
+      url.searchParams.get("uploadType") !== "resumable" ||
+      !url.searchParams.get("upload_id")) throw invalid();
+  return url.href;
+}
+
+async function googleRequest(url: string, init: RequestInit, timeoutMs: number) {
+  try {
+    return await fetch(url, {
+      ...init,
+      redirect: "error",
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+  } catch {
+    throw new MediaError("Google Drive did not respond in time. Check your connection and retry.", 503);
+  }
+}
+
 async function connect() {
   const client_id = env("DRIVE_CLIENT_ID"),
     client_secret = env("DRIVE_CLIENT_SECRET"),
     refresh_token = env("DRIVE_REFRESH_TOKEN");
   if (!client_id || !client_secret || !refresh_token)
     throw new MediaError("Drive setup is incomplete. Ask the JAVLIN admin to add the Google Drive OAuth secrets.", 503);
-  const res = await fetch("https://oauth2.googleapis.com/token", {
+  const res = await googleRequest("https://oauth2.googleapis.com/token", {
     method: "POST",
     body: new URLSearchParams({
       client_id,
@@ -45,20 +76,20 @@ async function connect() {
       refresh_token,
       grant_type: "refresh_token",
     }),
-  });
+  }, 10000);
   const tokenResult = await res.json();
   const token = tokenResult.access_token;
   if (!res.ok || !token) {
-    console.error("drive_oauth_refresh_failed", { status: res.status, reason: tokenResult.error });
+    console.error("drive_oauth_refresh_failed", { status: res.status });
     if (tokenResult.error === "invalid_grant")
       throw new MediaError("Google Drive authorization expired or was revoked. Reconnect the JAVLIN Drive account.", 503);
     throw new MediaError("Google Drive could not authorize JAVLIN. Check the OAuth client and refresh token in Edge Function secrets.", 503);
   }
   return async (url: string, options: RequestInit = {}) => {
-    const r = await fetch(url, {
+    const r = await googleRequest(url, {
       ...options,
       headers: { Authorization: "Bearer " + token, ...options.headers },
-    });
+    }, options.method === "PUT" || url.endsWith("?alt=media") ? 30000 : 10000);
     if (!r.ok && !(r.status === 404 && options.method === "DELETE")) {
       console.error("drive_api_failed", { status: r.status, method: options.method || "GET" });
       if (r.status === 401)
@@ -229,7 +260,7 @@ Deno.serve(async (req) => {
           }),
         },
       );
-      const result = await drive(session.headers.get("location")!, {
+      const result = await drive(uploadSession(session.headers.get("location")), {
         method: "PUT",
         headers: { "Content-Type": mime },
         body: file,
