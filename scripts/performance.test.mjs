@@ -33,3 +33,10 @@ test("Cloudflare caches hashed bundles, revalidates the shell and excludes accou
     for (const file of readdirSync("dist/assets")) assert.match(file,/-[A-Za-z0-9_-]{8}\.[a-z0-9]+$/);
   }
 });
+
+test("Firebase SDK imports stay out of the critical path for guests",()=>{
+  const src=readFileSync("src/lib/firebase.ts","utf8");
+  assert.doesNotMatch(src,/^import (?!type\b).*from "firebase\//m);
+  for (const sdk of ["app","messaging","analytics"])assert.ok(src.includes('import("firebase/'+sdk+'")'));
+  assert.match(src,/pending \?\?= loadMessaging/);
+});
