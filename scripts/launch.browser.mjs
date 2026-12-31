@@ -382,7 +382,7 @@ try {
       const phone=document.querySelector(".account-phone"),box=phone.getBoundingClientRect();
       const card=phone.closest(".account-strip").getBoundingClientRect();
       const clipped=box.x<card.x || box.right>card.right+1 || phone.scrollWidth>phone.clientWidth+1;
-      const targets=[...document.querySelectorAll(".account-phone,.student-shortcuts a,.account-links>*,.account-switch,.account-stats a,.dash-v2__title+a,.dv-seg__btn,.dash-quick-add,.dv-card__link,.nav-control,.desk-mail,.home-rail nav a")].filter(t=>t.getClientRects().length);
+      const targets=[...document.querySelectorAll(".account-phone,.student-shortcuts a,.account-links>*,.account-switch,.account-stats a,.dash-v2__title+a,.dv-seg__btn,.dash-quick-add,.dash-add-row .dash-acc__head,.dv-card__link,.nav-control,.desk-mail,.home-rail nav a")].filter(t=>t.getClientRects().length);
       return [clipped,document.documentElement.scrollWidth>innerWidth+1,targets.filter(t=>t.offsetHeight<44||t.offsetWidth<44).map(t=>t.className)];
     })()`);
     assert.deepEqual(undersized,[false,false,[]],"Dashboard "+width+" "+JSON.stringify(undersized));
