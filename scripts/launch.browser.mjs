@@ -102,8 +102,8 @@ function fixtures(){
       return Response.json(table==="signup"?user:{});
     }
     if(table==="user")data=user;
-    if(table==="is_admin")data=location.pathname==="/admin";
-    if(table==="admin_users" && location.pathname==="/admin")data=[{id:id(320),user_id:user.id,role:"admin"}];
+    if(table==="is_admin")data=location.pathname.startsWith("/admin");
+    if(table==="admin_users" && location.pathname.startsWith("/admin"))data=[{id:id(320),user_id:user.id,role:"admin"}];
     if(url.pathname.startsWith("/storage/v1/object/event-docs/")){
       window.uploads=(window.uploads||0)+1;
       return Response.json({Key:url.pathname.split("/object/")[1]});
@@ -127,6 +127,26 @@ function fixtures(){
         const limit=Number(url.searchParams.get("limit"));
         data=Array.from({length:51},(_,i)=>({holder:id(400+i),attendee:"Student "+i,used:null})).slice(from,from+limit);
       }
+    }
+    if(table==="assessment_admin"){
+      const {p_op,p_data}=JSON.parse(options.body);
+      window.adminReads??=[];
+      window.adminReads.push([p_op,p_data]);
+      const paper={id:id(600),title:"Mock assessment",kind:"interview",published:true,active:0,
+        attempts:1,opens:"2026-01-01",closes:"2026-01-02",count:1,settings:{},
+        questions:[{id:id(601),type:"video",text:"What did you learn?",points:10}]};
+      const review={id:id(602),name:"Mock candidate",submitted:"2026-01-01",started:"2026-01-01",
+        strikes:0,events:[],media:window.checked?["video-0"]:[],marks:{},answers:{}};
+      if(p_op==="list")data={papers:[paper],targets:[]};
+      if(p_op==="get")data=paper;
+      if(p_op==="roster")data=[review];
+      if(p_op==="review")data=review;
+    }
+    if(table==="assessment-media"){
+      if(options.body.get("action")!=="recover" || options.body.get("attempt")!==id(602))
+        return Response.json({error:"Wrong attempt"},{status:400});
+      window.checked=true;
+      return Response.json({recovered:["video-0"],remaining:0});
     }
     if(table==="saved_listings")data=[6,5,4,3,2,1].map(i=>({opportunity_id:id(i)}));
     if(table==="opportunities" && url.searchParams.get("id")?.startsWith("in.")){
@@ -317,6 +337,27 @@ try {
   assert.equal(new URLSearchParams(batches[0][1]).get("id").split(",").length,6);
   console.log("PASS six saves in one read with original order and unavailable row");
   await cmd("Emulation.setDeviceMetricsOverride",{width:360,height:800,deviceScaleFactor:1,mobile:true});
+  await visit("/admin/assessments");
+  await until('document.querySelector(".ax-paper-row .ax-primary")');
+  await evaluate('document.querySelector(".ax-paper-row .ax-primary").click()');
+  await until('document.querySelector("button.ax-row.ax-card")');
+  await evaluate('document.querySelector("button.ax-row.ax-card").click()');
+  await until('document.querySelector(".ax-card textarea")');
+  await evaluate(`(()=>{
+    const set=(el,value)=>{
+      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el),"value").set.call(el,value);
+      el.dispatchEvent(new Event("input",{bubbles:true}));
+    };
+    set(document.querySelector(".ax-review input"),"7");
+    set(document.querySelector(".ax-card textarea"),"Unsaved notes");
+  })()`);
+  await evaluate('document.querySelector(".ax-card button[aria-busy]").click()');
+  await until('document.body.innerText.includes("Recovered 1 file.") && document.body.innerText.includes("video-0")');
+  assert.equal(await evaluate('document.querySelector(".ax-card textarea").value'),"Unsaved notes");
+  assert.equal(await evaluate('document.querySelector(".ax-review input").value'),"7");
+  assert.equal(await evaluate('window.reads.filter(([table])=>table==="assessment-media").length'),1);
+  assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'));
+  console.log("PASS admin recovers one recording at 360px without losing unsaved marks or notes");
   let first;
   for (const message of ["Invalid login credentials","Email not confirmed","User not found"]) {
     await authForm("login",message);

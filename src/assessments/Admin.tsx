@@ -758,7 +758,7 @@ function Clip({ slot, attempt }: { slot: string; attempt: string }) {
   }
   if (!url)
     return (
-      <button onClick={() => void show()}>
+      <button disabled={msg==="Loading…"} onClick={() => void show()}>
         {slot} · {msg || "View"}
       </button>
     );
@@ -781,7 +781,8 @@ function Results({ p, back }: { p: Paper; back: () => void }) {
     [query, search] = useState(""),
     [offset, page] = useState(0),
     [msg, tell] = useState(""),
-    [busy, wait] = useState(false);
+    [busy, wait] = useState(false),
+    [checking, setChecking] = useState(false);
   const id = p.id;
   useEffect(() => {
     let ok = true;
@@ -798,6 +799,24 @@ function Results({ p, back }: { p: Paper; back: () => void }) {
       clearInterval(timer);
     };
   }, [id, query, offset, r]);
+  async function checkUploads(attempt: string) {
+    setChecking(true);
+    try {
+      const result: {recovered: string[]; remaining: number} = await media("recover", attempt);
+      // Re-read the confirmed list even if a previous response was lost.
+      // Keep the reviewer's unsaved marks, notes and decision intact.
+      const current = await admin<Review>("review", {id, attempt});
+      view(previous => previous?.id===attempt ? {...previous, media:current.media} : previous);
+      const count = result.recovered.length;
+      tell([
+        count ? `Recovered ${count} ${count===1?"file":"files"}.` : "",
+        result.remaining ? `${result.remaining} still unconfirmed. Try again after the upload finishes.` : "",
+        !count && !result.remaining ? "No pending uploads found for this attempt." : "",
+      ].filter(Boolean).join(" "));
+    } finally {
+      setChecking(false);
+    }
+  }
   async function run(fn: () => Promise<void>) {
     wait(true);
     tell("");
@@ -812,7 +831,7 @@ function Results({ p, back }: { p: Paper; back: () => void }) {
   return (
     <>
       <div className="ax-row">
-        <button onClick={r ? () => view(undefined) : back}>
+        <button disabled={busy} onClick={r ? () => {tell(""); view(undefined)} : back}>
           ← {r ? "Attempts" : "Overview"}
         </button>
         {!r && !p.released && (
@@ -835,7 +854,7 @@ function Results({ p, back }: { p: Paper; back: () => void }) {
         )}
       </div>
       <h2>{p.title}</h2>
-      {msg && <p className="ax-note">{msg}</p>}
+      {msg && <p role="status" className="ax-note">{msg}</p>}
       {r ? (
         <section className="ax-card">
           <h2>{name}</h2>
@@ -851,6 +870,12 @@ function Results({ p, back }: { p: Paper; back: () => void }) {
               </p>
             ))}
           </details>
+          {needsStorage(p) && <div className="ax-actions">
+            <button type="button" disabled={busy} aria-busy={checking}
+              onClick={() => void run(() => checkUploads(r.id))}>
+              {checking ? "Checking Drive…" : "Check pending uploads"}
+            </button>
+          </div>}
           {r.media.length === 0 && (
             <p className="ax-note">No saved media is available for this attempt.</p>
           )}
