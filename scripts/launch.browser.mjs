@@ -377,7 +377,10 @@ try {
   console.log("PASS six saves in one read with original order and unavailable row");
   for (const width of [320,360,390,768,1280]){
     await cmd("Emulation.setDeviceMetricsOverride",{width,height:800,deviceScaleFactor:1,mobile:width<600});
-    await until('document.querySelector(".account-phone")');
+    // Crossing 1024px replaces the entire dashboard shell. Wait for the new
+    // route so the old phone button cannot disappear between reads.
+    await visit("/dashboard?layout="+width);
+    await until('document.querySelector(".account-phone") && document.querySelector(".dv-card--requests")?.textContent.includes("Peer 1")');
     const undersized=await evaluate(`(()=>{
       const phone=document.querySelector(".account-phone"),box=phone.getBoundingClientRect();
       const card=phone.closest(".account-strip").getBoundingClientRect();
