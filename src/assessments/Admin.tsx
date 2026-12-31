@@ -9,6 +9,7 @@ import {
   labels,
   media,
   needsStorage,
+  readRoster,
   settings,
   stamp,
   type Kind,
@@ -784,21 +785,54 @@ function Results({ p, back }: { p: Paper; back: () => void }) {
     [busy, wait] = useState(false),
     [checking, setChecking] = useState(false);
   const id = p.id;
+  const reviewing = !!r;
+  const [rosterState, setRosterState] = useState<"loading"|"ready"|"error">("loading");
+  const [revision, reload] = useState(0);
   useEffect(() => {
-    let ok = true;
-    const load = () =>
-      admin<Review[]>("roster", { id, offset, search: query })
-        .then((x) => {
-          if (ok) set(x);
-        })
-        .catch((e) => tell(explain(e)));
-    void load();
-    const timer = setInterval(load, 30000);
-    return () => {
-      ok = false;
-      clearInterval(timer);
+    // An open review owns its own edits. It never needs roster polling.
+    if (reviewing) return;
+    let disposed=false;
+    let timer: number;
+    let controller: AbortController | undefined;
+    set([]);
+    setRosterState("loading");
+    const load=async()=>{
+      if (document.hidden || disposed || controller) return;
+      const request=new AbortController();
+      controller=request;
+      const timeout=window.setTimeout(()=>request.abort(),12000);
+      try {
+        const result=await readRoster({id,offset,search:query}, request.signal);
+        if(disposed || controller!==request)return;
+        set(result);
+        setRosterState("ready");
+      } catch {
+        if(!disposed && controller===request)setRosterState("error");
+      } finally {
+        clearTimeout(timeout);
+        if(!disposed && controller===request){
+          controller=undefined;
+          timer=window.setTimeout(load,30000);
+        }
+      }
     };
-  }, [id, query, offset, r]);
+    const stop=()=>{
+      clearTimeout(timer);
+      controller?.abort();
+      controller=undefined;
+    };
+    const visibility=()=>{
+      stop();
+      if(!document.hidden)void load();
+    };
+    document.addEventListener("visibilitychange",visibility);
+    timer=window.setTimeout(load,query?300:0);
+    return ()=>{
+      disposed=true;
+      stop();
+      document.removeEventListener("visibilitychange",visibility);
+    };
+  },[id,query,offset,reviewing,revision]);
   async function checkUploads(attempt: string) {
     setChecking(true);
     try {
@@ -1007,6 +1041,7 @@ function Results({ p, back }: { p: Paper; back: () => void }) {
         <>
           <input
             type="search"
+            aria-label="Search attempts by student name or attempt ID"
             placeholder="Student name or attempt ID"
             value={query}
             onChange={(e) => {
@@ -1014,7 +1049,12 @@ function Results({ p, back }: { p: Paper; back: () => void }) {
               page(0);
             }}
           />
-          {!rows.length && <p className="ax-card">No matching attempts yet.</p>}
+          {rosterState==="loading" && <p role="status">Loading attempts…</p>}
+          {rosterState==="error" && <div role="alert" className="ax-row">
+            <span>Couldn’t refresh attempts. Check your connection.</span>
+            <button onClick={()=>reload(n=>n+1)}>Retry</button>
+          </div>}
+          {rosterState==="ready" && !rows.length && <p className="ax-card">No matching attempts yet.</p>}
           {rows.map((x) => (
             <button
               key={x.id}

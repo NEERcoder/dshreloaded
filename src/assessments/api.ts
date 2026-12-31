@@ -228,3 +228,15 @@ export async function admin<T>(op: string, data: object = {}) {
 }
 export const explain = (err: unknown) =>
   err instanceof Error ? err.message : "Unable to complete this action.";
+
+// Keep cancellation scoped to the read. Never replay an assessment mutation.
+export async function readRoster(
+  criteria: {id: string | undefined; offset: number; search: string},
+  signal: AbortSignal,
+): Promise<Review[]> {
+  if (!supabase) throw Error("Sign in first");
+  const {data,error} = await supabase.rpc("assessment_admin", {p_op:"roster",p_data:criteria})
+    .abortSignal(signal);
+  if (error || !Array.isArray(data)) throw Error("Could not load attempts");
+  return data;
+}

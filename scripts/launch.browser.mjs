@@ -139,7 +139,10 @@ function fixtures(){
         strikes:0,events:[],media:window.checked?["video-0"]:[],marks:{},answers:{}};
       if(p_op==="list")data={papers:[paper],targets:[]};
       if(p_op==="get")data=paper;
-      if(p_op==="roster")data=[review];
+      if(p_op==="roster"){
+        if(window.offlineRoster)return Response.json({message:"Unavailable"},{status:400});
+        data=[review];
+      }
       if(p_op==="review")data=review;
     }
     if(table==="assessment-media"){
@@ -341,6 +344,20 @@ try {
   await until('document.querySelector(".ax-paper-row .ax-primary")');
   await evaluate('document.querySelector(".ax-paper-row .ax-primary").click()');
   await until('document.querySelector("button.ax-row.ax-card")');
+  const rosterReads=async()=>evaluate('window.adminReads.filter(([op])=>op==="roster").map(([,q])=>q.search)');
+  await evaluate(`(()=>{
+    const input=document.querySelector("input[aria-label^='Search attempts']");
+    window.offlineRoster=true;
+    for(const text of ["M","Mo","Mock"]){
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(input,text);
+      input.dispatchEvent(new Event("input",{bubbles:true}));
+    }
+  })()`);
+  await until('document.querySelector(".ax [role=alert] button")');
+  assert.deepEqual(await rosterReads(),["","Mock"]);
+  await evaluate('window.offlineRoster=false; document.querySelector(".ax [role=alert] button").click()');
+  await until('document.querySelector("button.ax-row.ax-card")');
+  assert.equal(await evaluate('document.querySelector("input[type=search]").value'),"Mock");
   await evaluate('document.querySelector("button.ax-row.ax-card").click()');
   await until('document.querySelector(".ax-card textarea")');
   await evaluate(`(()=>{
@@ -357,6 +374,8 @@ try {
   assert.equal(await evaluate('document.querySelector(".ax-review input").value'),"7");
   assert.equal(await evaluate('window.reads.filter(([table])=>table==="assessment-media").length'),1);
   assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'));
+  assert.deepEqual(await rosterReads(),["","Mock","Mock"]);
+  console.log("PASS one debounced roster search, retry and zero roster reads while grading");
   console.log("PASS admin recovers one recording at 360px without losing unsaved marks or notes");
   let first;
   for (const message of ["Invalid login credentials","Email not confirmed","User not found"]) {
