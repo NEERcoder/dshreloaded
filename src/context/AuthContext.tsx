@@ -1,3 +1,4 @@
+import {keepDraftsFor} from "../lib/tabDraft";
 import {
   createContext,
   useContext,
@@ -86,6 +87,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Continue clearing local auth state
       }
     }
+    keepDraftsFor(null);
     setUser(null);
     setSession(null);
     setIsAdmin(false);
@@ -157,6 +159,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: sub } = supabase.auth.onAuthStateChange(async (event, nextSession) => {
       if (!isMounted) return;
 
+      keepDraftsFor(nextSession?.user?.id ?? null);
       if (!nextSession?.user) {
         setActivePreferenceUser(null);
         setUser(null);
