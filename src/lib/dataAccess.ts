@@ -2,7 +2,7 @@ import {progressOf,type Progress,type RoundAction} from "./competitionProgress";
 import { cue } from "./feedback";
 import { displayTeamCode, teamCodeForLookup } from "./teamCode";
 import { validateCompanyUrl } from "./applications/mode";
-import { supabase, isSupabaseConfigured } from "./supabase";
+import { supabase, isSupabaseConfigured, type ViewerCheck } from "./supabase";
 import { sanitizeExternalUrl } from "./urlSafety";
 import { deadlineInstant } from "./deadline";
 import {
@@ -1500,10 +1500,10 @@ export async function getCompetitionTeamsForCompetition(
   }
 }
 
-export async function getMyCompetitionTeams(): Promise<DataResult<CompetitionTeamRecord[]>> {
+export async function getMyCompetitionTeams(viewerCheck?: ViewerCheck): Promise<DataResult<CompetitionTeamRecord[]>> {
   if (!supabase || !isSupabaseConfigured) return remoteSuccess([]);
   try {
-    const { data: userRes, error: userErr } = await supabase.auth.getUser();
+    const { data: userRes, error: userErr } = await (viewerCheck ?? supabase.auth.getUser());
     if (userErr || !userRes.user) return remoteSuccess([]);
     const userId = userRes.user.id;
 
@@ -2045,12 +2045,12 @@ function isMissingFunctionError(error: unknown): boolean {
   return MISSING_FUNCTION_CODES.includes(code) || /could not find the function/i.test(message);
 }
 
-export async function getCurrentUserProfile(): Promise<DataResult<ProfileRecord | null>> {
+export async function getCurrentUserProfile(viewerCheck?: ViewerCheck): Promise<DataResult<ProfileRecord | null>> {
   if (!supabase || !isSupabaseConfigured) {
     return failure(null, new Error("Supabase authentication is not configured."));
   }
   try {
-    const { data: userRes, error: userErr } = await supabase.auth.getUser();
+    const { data: userRes, error: userErr } = await (viewerCheck ?? supabase.auth.getUser());
     const user = userRes?.user;
     if (userErr || !user) {
       return failure(null, new Error("You must be signed in to view your profile."));
@@ -2269,10 +2269,10 @@ function isUuid(value: string): boolean {
   return UUID_PATTERN.test(value);
 }
 
-async function requireSessionUserId(): Promise<string | null> {
+async function requireSessionUserId(viewerCheck?: ViewerCheck): Promise<string | null> {
   if (!supabase || !isSupabaseConfigured) return null;
   try {
-    const { data } = await supabase.auth.getUser();
+    const { data } = await (viewerCheck ?? supabase.auth.getUser());
     return data.user?.id ?? null;
   } catch {
     return null;
@@ -2371,12 +2371,12 @@ async function hydrateConnections(userId: string, rows: ConnectionRow[]): Promis
 }
 
 /** All three Dashboard tabs and their counts come from one authenticated read. */
-export async function getDashboardConnections(): Promise<{
+export async function getDashboardConnections(viewerCheck?: ViewerCheck): Promise<{
   summary: ConnectionSummary | null;
   items: ConnectionItem[];
   error: string | null;
 }> {
-  const userId = await requireSessionUserId();
+  const userId = await requireSessionUserId(viewerCheck);
   if (!userId) return { summary: null, items: [], error: "Sign in to see your connections." };
   const { rows, error } = await getMyConnectionRows(userId);
   if (error) return { summary: null, items: [], error };

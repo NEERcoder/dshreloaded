@@ -342,6 +342,13 @@ try {
 
   await visit("/dashboard");
   await until('document.querySelector(".dv-card--requests")?.textContent.includes("Peer 1")');
+  const checkDashboardReads = async () => {
+    const reads=await evaluate('window.reads.filter(([table])=>table==="user").length');
+    // Includes the auth provider, preferences and navigation as well as the dashboard.
+    assert.ok(reads>0 && reads<=5,"Expected at most 5 session checks, got "+reads);
+    console.log("PASS fresh dashboard session checks",reads);
+  };
+  await checkDashboardReads();
   const collegeFields = await evaluate('window.reads.find(([table])=>table==="colleges")[1]');
   const profileDirectory = new URLSearchParams(collegeFields);
   assert.equal(profileDirectory.has("limit"),false);
@@ -414,6 +421,7 @@ try {
   await visit("/dashboard?widget-test");
   await until('document.body.innerText.includes("couldn’t load assessment updates")');
   await until('document.querySelector(".dv-card--requests")?.textContent.includes("Peer 1")');
+  await checkDashboardReads();
   await evaluate('setTimeout(()=>document.querySelector("section[role=alert] button").click(),30)');
   await until('document.body.innerText.includes("Test interview")');
   assert.equal(await evaluate('window.reads.filter(([t])=>t==="student_connections").length'),1);

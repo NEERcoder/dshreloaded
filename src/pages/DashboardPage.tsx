@@ -7,6 +7,7 @@ import SectionBoundary from "../components/SectionBoundary";
 import PageShell from "../components/PageShell";
 import Icon from "../components/Icon";
 import PackIcon, { type IconName } from "../components/ui/Icon";
+import { supabase } from "../lib/supabase";
 import { useAuth } from "../context/AuthContext";
 import { Link, useLocation } from "../lib/router";
 import {updateIdentity} from "../components/AccountMenu";
@@ -217,6 +218,7 @@ function AccountDashboard() {
     setRecordsError(null);
     setSkillsError(null);
     const uid = user?.id;
+    const viewerCheck = supabase?.auth.getUser();
     const [
       collegesResult,
       profileResult,
@@ -230,14 +232,14 @@ function AccountDashboard() {
       badgesResult,
     ] = await Promise.all([
       getColleges("profile"),
-      getCurrentUserProfile(),
-      getMyCompetitionTeams(),
-      getDashboardConnections(),
+      getCurrentUserProfile(viewerCheck),
+      getMyCompetitionTeams(viewerCheck),
+      getDashboardConnections(viewerCheck),
       uid ? getStudentRecords(uid) : Promise.resolve({ data: [], error: "No active session.", configured: false }),
       uid ? getStudentSkills(uid) : Promise.resolve({ data: [], error: "No active session.", configured: false }),
       uid ? getStudentExperience(uid) : Promise.resolve({ data: [], error: "No active session.", configured: false }),
       getMyCompetitionRegistrations(),
-      listMyApplications(),
+      listMyApplications(viewerCheck),
       getActiveBadges(),
     ]);
 

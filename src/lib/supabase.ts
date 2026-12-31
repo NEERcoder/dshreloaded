@@ -19,3 +19,6 @@ export const supabase = isSupabaseConfigured
       },
     })
   : null;
+
+// A shared check belongs to one load only. Never keep an identity across requests.
+export type ViewerCheck = ReturnType<NonNullable<typeof supabase>["auth"]["getUser"]>;
