@@ -25,7 +25,7 @@ export default function Footer() {
         <div className="launch-grid">
           <div className="launch-intro">
             <Link href="/" className="launch-logo">
-              <img src="/brand/javlin-logo-transparent.png" alt="JAVLIN" width="132" height="46" loading="lazy"/>
+              <img src="/brand/javlin-nav.webp" alt="JAVLIN" width="132" height="46" loading="lazy"/>
             </Link>
             <p>Shoot your shot<span>.</span></p>
             <div className="launch-social">

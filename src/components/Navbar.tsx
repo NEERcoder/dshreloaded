@@ -110,10 +110,10 @@ export default function Navbar({ sidebarOpen = true, onToggleSidebar }: NavbarPr
                   legible on the navy homepage bar; the blue "J" still reads on
                   lighter bars. Height stays within the existing h-16/sm:h-20. */}
               <img
-                src="/brand/javlin-logo-transparent.png"
+                src="/brand/javlin-nav.webp"
                 alt="JAVLIN"
-                width={2172}
-                height={724}
+                width={432}
+                height={144}
                 draggable={false}
                 className="h-5 w-auto max-w-[40vw] object-contain sm:h-12"
               />
@@ -160,10 +160,10 @@ export default function Navbar({ sidebarOpen = true, onToggleSidebar }: NavbarPr
         </button>
         <Link href="/" aria-label="JAVLIN home" aria-current={isHome ? "page" : undefined} className="phone-topbar__logo">
           <img
-            src="/brand/javlin-logo-transparent.png"
+            src="/brand/javlin-nav.webp"
             alt="JAVLIN"
-            width={2172}
-            height={724}
+            width={432}
+            height={144}
             draggable={false}
             className="h-7 w-auto max-w-[112px] object-contain"
           />
