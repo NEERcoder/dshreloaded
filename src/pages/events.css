@@ -128,3 +128,6 @@
 .ticket-review dd {white-space:pre-wrap;grid-column:1;margin:0;font-weight:600}
 .ticket-review button {grid-area:1/2/3;min-width:44px}
 .ticket-entry :is(h2,[role=alert]) {scroll-margin-block:84px 128px}
+.ticket-entry .draft-choice {display:flex;align-items:flex-start;gap:10px;cursor:pointer;min-height:44px;font-size:14px;line-height:1.4}
+.ticket-entry .draft-choice input {min-height:0;width:19px;height:19px;flex:none;margin:1px 0 0;accent-color:var(--jv-action)}
+.ticket-entry .draft-choice small {display:block;color:var(--jv-secondary);margin-top:2px}

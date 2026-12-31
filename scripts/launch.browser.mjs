@@ -304,6 +304,7 @@ try {
   const longEvent="/events?event=eeeeeeee-1111-4222-8333-000000000002&long=1";
   await visit(longEvent);
   await until('document.querySelector(".ticket-entry")');
+  assert.equal(await evaluate('Object.keys(sessionStorage).some(k=>k.startsWith("javlin.form."))'),false);
   const advance=()=>evaluate('document.querySelector(".ticket-entry [type=submit]").click()');
   await advance();
   await until('document.activeElement.name==="name" && document.activeElement.getAttribute("aria-invalid")==="true"');
@@ -319,7 +320,20 @@ try {
   })()`);
   await advance();
   await until('document.activeElement.name==="q1"');
-  await evaluate('document.activeElement.value="test@example.test"');
+  await evaluate('document.querySelector(".draft-choice input").click()');
+  await visit(longEvent+"&refresh=1");
+  await until('document.querySelector(".ticket-entry")');
+  assert.deepEqual(await evaluate(`(()=>{
+    const f=document.querySelector(".ticket-entry").elements;
+    return [f.name.value,f.q0.value,f.q1.value,f.q2.files.length];
+  })()`),["Example Student","Example College","",0]);
+  await evaluate(`(()=>{
+    const f=document.querySelector(".ticket-entry").elements;
+    f.q1.value="test@example.test";
+    const data=new DataTransfer();
+    data.items.add(new File(["%PDF-1.7"],"sample.pdf",{type:"application/pdf"}));
+    f.q2.files=data.files;
+  })()`);
   await advance();
   await until('document.querySelector(".ticket-heading progress").value===2');
   await evaluate('document.querySelector("[name=q3]").value="Physics"');
@@ -344,6 +358,9 @@ try {
   assert.equal(await evaluate('window.uploads'),1);
   assert.equal(await evaluate('window.registration.fields[3]'),"Physics");
   assert.equal(await evaluate('window.registration.fields[4]'),"");
+  await evaluate('window.cannotConfirm=false; document.querySelector(".ticket-entry [type=submit]").click()');
+  await until('document.querySelector(".event-focus .pass svg") && !Object.keys(sessionStorage).some(k=>k.startsWith("javlin.form."))');
+  console.log("PASS opt-in ticket draft restores name and college only, cleared on confirmation");
   console.log("PASS ticket validation, focus, review, Back, file retention and one upload at 320px");
 
   await visit("/admin");

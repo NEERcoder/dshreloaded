@@ -1,7 +1,10 @@
+import {readDraft, saveDraft, forgetDraft} from "../lib/tabDraft";
 import {useId, useLayoutEffect, useRef, useState} from "react";
 import {perStep, ticketFields, ticketProblem, type TicketQuestion} from "../lib/ticketFields";
 
 type Props = {
+  owner:string;
+  eventId:string;
   questions:TicketQuestion[];
   busy:boolean;
   checking:boolean;
@@ -10,8 +13,28 @@ type Props = {
   register:(answers:FormData)=>void;
 };
 
-export default function EventRegistrationForm({questions,busy,checking,error,clearError,register}:Props) {
+export default function EventRegistrationForm({owner,eventId,questions,busy,checking,error,clearError,register}:Props) {
   const fields = ticketFields(questions);
+  const kind = `event-${eventId}` as const;
+  const [initial] = useState(()=>readDraft(owner,kind));
+  const [remember,setRemember] = useState(!!initial);
+  const [draftFailed,setDraftFailed] = useState(false);
+  // Never remember arbitrary organizer prompts, even when they are text fields.
+  const collegeField = fields.find(f=>f.type==="text" && /^(college|college name|name of college|university)$/i.test(f.label));
+  function rememberBasics(enabled:boolean) {
+    setDraftFailed(false);
+    if (!enabled) {
+      forgetDraft(owner,kind);
+      setRemember(false);
+      return;
+    }
+    const inputs=form.current?.elements;
+    const text=(name:string)=>(inputs?.namedItem(name) as HTMLInputElement|null)?.value;
+    const ok=saveDraft(owner,kind,{fullName:text("name"),college:collegeField && text(collegeField.name)});
+    if (!ok) forgetDraft(owner,kind);
+    setRemember(ok);
+    setDraftFailed(!ok);
+  }
   const pages = Math.ceil(fields.length/perStep);
   const long = pages>1;
   const [step, setStep] = useState(0);
@@ -95,9 +118,11 @@ export default function EventRegistrationForm({questions,busy,checking,error,cle
         <label htmlFor={id}>{field.label}{!field.required && " (optional)"}</label>
         {upload && <small id={id+"-help"}>PDF, JPG or PNG · Up to 5 MB</small>}
         <input id={id} type={field.type} required={field.required} disabled={locked}
+          defaultValue={i===0?initial?.fullName:field===collegeField?initial?.college:undefined}
           name={field.name} maxLength={i===0?100:1500} autoComplete={i===0?"name":undefined}
           accept={upload?".jpg,.jpeg,.png,.pdf":undefined} aria-invalid={!!invalid[field.name]}
           aria-describedby={descriptions||undefined} onChange={()=>{
+            if (remember && (i===0 || field===collegeField)) rememberBasics(true);
             if (invalid[field.name]) setInvalid(before=>({...before,[field.name]:""}));
             if(error) clearError();
           }}/>
@@ -112,6 +137,13 @@ export default function EventRegistrationForm({questions,busy,checking,error,cle
       </div>)}
     </dl>}
     {Object.values(invalid).some(Boolean) && <p role="alert">Check the highlighted answers before continuing.</p>}
+    {step===0 && <label className="draft-choice">
+      <input type="checkbox" disabled={locked} checked={remember} onChange={e=>rememberBasics(e.target.checked)}/>
+      <span>Remember my name{collegeField?" and college":""} in this tab for one hour.
+        <small>{remember && initial ? "Draft restored. " : ""}Other answers and files won’t be saved.</small>
+      </span>
+    </label>}
+    {draftFailed && <p role="alert">This browser can’t save a draft. You can still register here.</p>}
     <small>JAVLIN admins can review your details and uploads for event entry.</small>
     <div className="ticket-actions">
       <button className="btn-primary" type="submit" disabled={busy}>

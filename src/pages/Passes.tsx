@@ -1,3 +1,4 @@
+import {forgetDraft} from "../lib/tabDraft";
 import {useState,useEffect,useRef} from "react";
 import EventRegistrationForm from "../components/EventRegistrationForm";
 import {QRCodeSVG} from "qrcode.react";
@@ -34,12 +35,14 @@ function OwnedPasses({holder,event}:{holder:string;event?:EventRecord}){
  const pending=useRef(false);
  const issued=useRef(false);
  useEffect(()=>{
-   if (!issued.current || !list?.length) return;
+   if (!list?.length) return;
+   for (const item of list) forgetDraft(holder,`event-${item.event_id}`);
+   if (!issued.current) return;
    issued.current=false;
    const pass=document.querySelector<HTMLElement>(".event-focus .pass");
    pass?.focus({preventScroll:true});
    pass?.scrollIntoView({block:"center",behavior:"instant"});
- },[list]);
+ },[list,holder]);
  const uploads=useRef(new WeakMap<File,string>());
  const active=useRef(false);
  useEffect(()=>{
@@ -59,7 +62,7 @@ function OwnedPasses({holder,event}:{holder:string;event?:EventRecord}){
  if(!event)return <div className="pass-grid">{list.length?list.map(p=><Ticket key={p.token} p={p}/>):<Link href="/events">Explore free events →</Link>}</div>;
  const ticket=list.find(p=>p.event_id===event.id);
  if(ticket)return <Ticket p={ticket}/>;
- return <EventRegistrationForm questions={event.questions??[]} busy={busy} checking={checkOnly}
+ return <EventRegistrationForm owner={holder} eventId={event.id} questions={event.questions??[]} busy={busy} checking={checkOnly}
    error={error} clearError={()=>say("")} register={async form=>{
    if(pending.current)return;
    pending.current=true;
