@@ -1,4 +1,5 @@
 ﻿import { lazy, Suspense, useContext, useEffect, useState } from "react";
+import SectionBoundary from "./components/SectionBoundary";
 import { RouteFocus, SkipLink } from "./components/NavigationAccess";
 import { RouterProvider, useLocation } from "./lib/router";
 import { CursorProvider } from "./context/CursorContext";
@@ -154,7 +155,7 @@ function RouteContent({ path }: { path: string }) {
   return (
     <Suspense fallback={inShell ? loading : <main id="main-content" tabIndex={-1}>{loading}</main>}>
       <RouteFocus path={path} />
-      {page}
+      <SectionBoundary key={path} area="page">{page}</SectionBoundary>
     </Suspense>
   );
 }

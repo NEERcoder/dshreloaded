@@ -128,6 +128,10 @@ function fixtures(){
         data=Array.from({length:51},(_,i)=>({holder:id(400+i),attendee:"Student "+i,used:null})).slice(from,from+limit);
       }
     }
+    if(table==="assessment_student" && location.search==="?widget-test"){
+      data=window.failedWidget?[{id:id(600),title:"Test interview"}]:[null];
+      window.failedWidget=true;
+    }
     if(table==="assessment_admin"){
       const {p_op,p_data}=JSON.parse(options.body);
       window.adminReads??=[];
@@ -377,6 +381,24 @@ try {
   assert.deepEqual(await rosterReads(),["","Mock","Mock"]);
   console.log("PASS one debounced roster search, retry and zero roster reads while grading");
   console.log("PASS admin recovers one recording at 360px without losing unsaved marks or notes");
+  await visit("/dashboard?widget-test");
+  await until('document.body.innerText.includes("couldn’t load assessment updates")');
+  await until('document.querySelector(".dv-card--requests")?.textContent.includes("Peer 1")');
+  await evaluate('setTimeout(()=>document.querySelector("section[role=alert] button").click(),30)');
+  await until('document.body.innerText.includes("Test interview")');
+  assert.equal(await evaluate('window.reads.filter(([t])=>t==="student_connections").length'),1);
+  console.log("PASS a failed assessment widget can retry without unmounting the dashboard");
+
+  await cmd("Network.enable");
+  await cmd("Network.setCacheDisabled",{cacheDisabled:true});
+  await cmd("Network.setBlockedURLs",{urls:["*/assets/EventsPage-*.js"]});
+  await visit("/events");
+  await until('document.body.innerText.includes("couldn’t load this page")');
+  assert.ok(await evaluate('document.querySelector("section[role=alert]").innerText.includes("Reload page")'));
+  await cmd("Network.setBlockedURLs",{urls:[]});
+  await evaluate('setTimeout(()=>document.querySelector("section[role=alert] button").click(),30)');
+  await until('document.querySelector(".event-tile a")');
+  console.log("PASS failed page bundle has a working reload action");
   let first;
   for (const message of ["Invalid login credentials","Email not confirmed","User not found"]) {
     await authForm("login",message);
