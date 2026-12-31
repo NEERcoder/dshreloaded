@@ -394,10 +394,13 @@ const mapProfile = (row: Record<string, unknown>): ProfileRecord => ({
 // ==========================================
 // COLLEGES
 // ==========================================
-export async function getColleges(): Promise<DataResult<CollegeRecord[]>> {
+export async function getColleges(scope: "directory" | "preview" | "profile" = "directory"): Promise<DataResult<CollegeRecord[]>> {
   if (supabase) {
     try {
-      const result = await supabase.from("colleges").select("*").order("name");
+      const fields = scope === "preview" ? "id,slug,name,campus,location"
+        : scope === "profile" ? "id,slug,name,campus,location,popular_courses,categories,college_type" : "*";
+      const query = supabase.from("colleges").select(fields).order("name");
+      const result = await (scope === "preview" ? query.limit(12) : query);
       if (result.error) return failure([], result.error);
       return remoteSuccess((result.data || []).map(mapCollege));
     } catch (error) {
@@ -899,7 +902,7 @@ export async function deleteTeamRole(id: string): Promise<DataResult<boolean>> {
 // ==========================================
 // OPPORTUNITIES
 // ==========================================
-export async function getOpportunities(category?: OpportunityRecord["category"]): Promise<DataResult<OpportunityRecord[]>> {
+export async function getOpportunities(category?: OpportunityRecord["category"], scope: "feed" | "preview" = "feed"): Promise<DataResult<OpportunityRecord[]>> {
   if (supabase) {
     try {
       const run = async (extraFilter: string | null) => {
@@ -910,7 +913,10 @@ export async function getOpportunities(category?: OpportunityRecord["category"])
           .order("featured", { ascending: false })
           .order("deadline");
         if (category) query = query.eq("category", category);
-        if (extraFilter) query = query.or(extraFilter);
+        if (extraFilter) {
+          query = query.or(extraFilter);
+          if (scope === "preview") query = query.limit(12);
+        }
         return await query;
       };
       const result = await selectOpenOpportunities(run);
@@ -3517,20 +3523,8 @@ function openListingFilter(): string {
   return `deadline_effective.is.null,deadline_effective.gt.${new Date().toISOString()}`;
 }
 
-/**
- * Whether this project's database has the 013 deadline column.
- *
- * The homepage issues four opportunity queries in parallel. If each had to be
- * rejected by PostgREST before falling back, the page would repeat the same
- * known failure four times over, so one probe answers for all of them. Its
- * verdict is then kept for the rest of the tab session, because the probe is
- * itself a rejected query and measured cold it costs about as much as the feeds
- * it protects — a toll worth paying once per visit rather than once per page.
- *
- * Deliberately sessionStorage rather than localStorage: a stored "no" has to
- * expire on its own, or a visitor whose tab remembered the answer before
- * migration 013 was applied would never use the server-side filter again.
- */
+// Count-only HEAD responses cannot reliably identify a missing column, so
+// keep a probe for cold counts. Ordinary reads learn this from their own response.
 const DEADLINE_COLUMN_KEY = "javlin.deadline-effective.available";
 let deadlineColumnProbe: Promise<boolean> | null = null;
 
@@ -3569,19 +3563,21 @@ function deadlineColumnAvailable(): Promise<boolean> {
   return deadlineColumnProbe;
 }
 
-/**
- * Migration 013 adds `deadline_effective`. Until it is applied, filtering on
- * that column fails outright, and the wrong failure mode would be an empty
- * FIELD page. So: ask the database once whether it can filter, use the
- * authoritative server-side filter when it can, and let `isListingOpen` do the
- * hiding when it cannot. The client-side filter runs either way, so an expired
- * listing is absent from every public feed on both paths.
- */
+// Try the real filtered feed first. Fall back only for the known pre-013
+// schema. Never turn permission or connectivity errors into unfiltered reads.
 async function selectOpenOpportunities(
   run: (extraFilter: string | null) => Promise<{ data: Record<string, unknown>[] | null; error: { message: string; code?: string } | null }>
 ) {
-  if (await deadlineColumnAvailable()) return run(openListingFilter());
-  return run(null);
+  if (cachedDeadlineColumnVerdict() === false) return run(null);
+  const result = await run(openListingFilter());
+  const missing = result.error && /deadline_effective/i.test(result.error.message) &&
+    (result.error.code === "42703" || result.error.code === "PGRST204");
+  if (missing || !result.error) {
+    try {
+      window.sessionStorage.setItem(DEADLINE_COLUMN_KEY, missing ? "0" : "1");
+    } catch { /* A blocked cache does not prevent a read. */ }
+  }
+  return missing ? run(null) : result;
 }
 
 /**

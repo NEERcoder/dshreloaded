@@ -229,7 +229,7 @@ function AccountDashboard() {
       applicationsResult,
       badgesResult,
     ] = await Promise.all([
-      getColleges(),
+      getColleges("profile"),
       getCurrentUserProfile(),
       getMyCompetitionTeams(),
       getDashboardConnections(),

@@ -329,6 +329,13 @@ try {
   const home=await evaluate("window.reads");
   assert.equal(home.filter(([table])=>table==="events").length,1,JSON.stringify(home));
   assert.equal(home.filter(([table,,method])=>table==="opportunities" && method==="HEAD").length,0);
+  const homepageQueries=table=>home.filter(([t])=>t===table).map(([,search])=>new URLSearchParams(search));
+  const previews=homepageQueries("opportunities");
+  assert.equal(previews.length,5);
+  assert.ok(previews.every(q=>q.has("or") && q.get("limit")===(q.has("featured")?"20":"12")));
+  const [directory]=homepageQueries("colleges");
+  assert.equal(directory.get("limit"),"12");
+  assert.equal(directory.get("select"),"id,slug,name,campus,location");
   console.log("PASS one shared event feed and no hidden section counts on Home");
 
   await visit("/dashboard");

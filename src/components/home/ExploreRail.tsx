@@ -24,7 +24,7 @@ function Remaining({end}:{end?:number|null}){
 }
 async function previews(kind:typeof kinds[number]):Promise<Item[]>{
   if(kind==="college"){
-    const r=await getColleges();
+    const r=await getColleges("preview");
     if(r.error)throw Error();
     return r.data.slice(0,12).map(college=>({
       id:college.id,title:college.name,name:college.campus,info:college.location,college,href:"/explore/"+college.slug,action:"View college"
@@ -38,7 +38,7 @@ async function previews(kind:typeof kinds[number]):Promise<Item[]>{
       end:deadlineInstant(null,e.registrationDeadline)||deadlineInstant(e.endsAt,null),reward:e.reward,action:"Get ticket"
     }));
   }
-  const r=await getOpportunities(kind);
+  const r=await getOpportunities(kind,"preview");
   if(r.error)throw Error();
   return r.data.slice(0,12).map(item=>({
     id:item.id,title:item.title,name:item.organization,logo:item.organizationLogoUrl,href:"/opportunities/"+item.id,
