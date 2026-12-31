@@ -133,12 +133,12 @@ async function connect() {
       throw new MediaError("Google Drive authorization expired or was revoked. Reconnect the JAVLIN Drive account.", 503);
     throw new MediaError("Google Drive could not authorize JAVLIN. Check the OAuth client and refresh token in Edge Function secrets.", 503);
   }
-  return async (url: string, options: RequestInit = {}) => {
+  return async (url: string, options: RequestInit = {}, allowMissing = false) => {
     const r = await googleRequest(url, {
       ...options,
       headers: { Authorization: "Bearer " + token, ...options.headers },
     }, options.method === "PUT" || url.endsWith("?alt=media") ? 30000 : 10000);
-    if (!r.ok && !(r.status === 404 && options.method === "DELETE")) {
+    if (!r.ok && !(r.status === 404 && (options.method === "DELETE" || allowMissing))) {
       console.error("drive_api_failed", { status: r.status, method: options.method || "GET" });
       if (r.status === 401)
         throw new MediaError("Google Drive authorization expired. Reconnect the JAVLIN Drive account.", 503);
@@ -150,6 +150,41 @@ async function connect() {
   };
 }
 type Drive = Awaited<ReturnType<typeof connect>>;
+const checkFailed = () => new MediaError("We couldn’t verify your upload. Try again with the same recording.", 503);
+
+function validFileId(id: unknown): id is string {
+  return typeof id === "string" && /^[A-Za-z0-9_-]{1,255}$/.test(id);
+}
+
+type Expected = {mime: string; bytes: number};
+function matchesFile(meta: Record<string, unknown>, id: string, expected: Expected) {
+  return meta.id === id && meta.trashed === false && Number(meta.size) === expected.bytes &&
+    meta.mimeType === expected.mime;
+}
+
+// A timeout may occur after Drive saved the file or Postgres committed.
+// Reconcile by exact file ID, never by filename or folder ordering.
+async function uploaded(drive: Drive, id: string, expected: Expected) {
+  const response = await drive(base + "/" + id + "?fields=id,size,mimeType,trashed", {}, true);
+  if (response.status === 404) return false;
+  if (!matchesFile(await response.json(), id, expected)) throw checkFailed();
+  return true;
+}
+
+async function confirmUpload(args: object, id: string) {
+  const data = { ...args, file: id };
+  // This operation is idempotent only for the same slot and immutable Drive ID.
+  for (let n = 0; n < 3; n++) {
+    try {
+      if (await sql("complete_v2", data) === true) return json({ok: true});
+      break; // a definitive mismatch cannot be fixed by a retry
+    } catch {
+      if (n < 2) await new Promise(resolve => setTimeout(resolve, 150 * 2 ** n + Math.random() * 100));
+    }
+  }
+  throw checkFailed();
+}
+
 async function folder(drive: Drive, parent: string, name: string) {
   const clean = name.replace(/[^\p{L}\p{M}\p{N} _.-]/gu, "_");
   const mimeType = "application/vnd.google-apps.folder";
@@ -242,6 +277,25 @@ Deno.serve(async (req) => {
       await sql("ready", {});
       return json({ ready: true });
     }
+    if (action === "recover") {
+      if (!(await admin())) return json({}, 403);
+      if (typeof args.attempt !== "string" || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(args.attempt))
+        return json({error:"Choose an attempt first."}, 400);
+      const items: (Expected & {slot:string; file:string})[] = await sql("pending_v2", args);
+      if (!items.length) return json({recovered:[], remaining:0});
+      const drive = await connect();
+      const recovered: string[] = [];
+      // Never accept a Drive ID from the browser. Only check pending files on
+      // this attempt and never download a student's recording during recovery.
+      for (let i=0; i<items.length; i+=4) {
+        await Promise.all(items.slice(i,i+4).map(async item => {
+          if (!validFileId(item.file) || !await uploaded(drive, item.file, item)) return;
+          if (await sql("recover_v2", {...args, slot:item.slot, file:item.file}) === true)
+            recovered.push(item.slot);
+        }));
+      }
+      return json({recovered, remaining:items.length-recovered.length});
+    }
     if ((action !== "view" && action !== "upload") ||
         typeof args.attempt !== "string" || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(args.attempt) ||
         !/^(?:photo|extra|audio|video)-(?:0|[1-9][0-9]?)$/.test(args.slot))
@@ -287,15 +341,41 @@ Deno.serve(async (req) => {
       return json({}, 400);
     if (!await matchesCapture(file, mime))
       return json({error:"The recording format could not be verified. Check your camera or microphone and retry."}, 415);
-    const info = await sql("reserve", { ...args, mime });
-    if (info.done) return json({ ok: true });
+    const request = {...args, mime, bytes: file.size};
+    const info = await sql("reserve_v2", request);
+    if (info.done) return json({ok: true});
+    const drive = await connect();
+    let id: unknown = info.pending;
+    if (id != null) {
+      if (!validFileId(id)) throw checkFailed();
+      if (await uploaded(drive, id, info)) return await confirmUpload(args, id);
+    }
+    // An expired question can confirm existing bytes but cannot send new ones.
+    if (info.can_upload !== true || info.bytes !== file.size || info.mime !== mime)
+      throw new MediaError("This upload is no longer open. Contact the organiser if your recording is missing.", 409);
+
+    let parent = "root";
+    for (const name of ["JAVLIN Assessments", info.group, info.folder])
+      parent = await folder(drive, parent, name);
+    if (id == null) {
+      const response = await drive(base + "/generateIds?count=1&space=drive");
+      const generated = (await response.json()).ids?.[0];
+      if (!validFileId(generated)) throw checkFailed();
+      const binding = await sql("bind_v2", {...request, file: generated});
+      if (binding.done) return json({ok: true});
+      if (validFileId(binding.existing)) {
+        if (await uploaded(drive, binding.existing, info)) return await confirmUpload(args, binding.existing);
+        throw checkFailed();
+      }
+      if (binding.bound !== generated) throw checkFailed();
+      id = generated;
+    }
+    if (!validFileId(id)) throw checkFailed();
+    // Drive's pre-generated IDs make repeating a create safe. A duplicate
+    // returns a conflict instead of creating a second, untracked recording.
     try {
-      const drive = await connect();
-      let parent = "root";
-      for (const name of ["JAVLIN Assessments", info.group, info.folder])
-        parent = await folder(drive, parent, name);
       const session = await drive(
-        "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id",
+        "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,size,mimeType,trashed",
         {
           method: "POST",
           headers: {
@@ -304,36 +384,22 @@ Deno.serve(async (req) => {
             "X-Upload-Content-Length": String(file.size),
           },
           body: JSON.stringify({
-            parents: [parent],
-            name:
-              info.student.replace(/[^a-zA-Z0-9_.-]/g, "_") +
-              "_" +
-              args.slot +
-              "." +
-              ext,
+            id, parents: [parent],
+            name: info.student.replace(/[^a-zA-Z0-9_.-]/g, "_") + "_" + args.slot + "." + ext,
             mimeType: mime,
           }),
         },
       );
       const result = await drive(uploadSession(session.headers.get("location")), {
-        method: "PUT",
-        headers: { "Content-Type": mime },
-        body: file,
+        method: "PUT", headers: { "Content-Type": mime }, body: file,
       });
-      const id = (await result.json()).id;
-      if (!id) throw Error("Upload failed");
-      try {
-        if (!(await sql("complete", { ...args, file: id })))
-          throw Error("Could not save reference");
-      } catch {
-        await drive(base + "/" + encodeURIComponent(id), { method: "DELETE" });
-        throw Error("Upload failed");
-      }
-      return json({ ok: true });
-    } catch (e) {
-      await sql("abort", args);
-      throw e;
+      if (!matchesFile(await result.json(), id, info)) throw checkFailed();
+    } catch (error) {
+      if (!await uploaded(drive, id, info)) throw error;
     }
+    // No eager deletion. Both pending and confirmed IDs stay in the existing
+    // retention job until expiry, even when a provider reply is lost.
+    return await confirmUpload(args, id);
   } catch (e) {
     if (e instanceof MediaError) return json({ error: e.message }, e.status);
     console.error("assessment_media_request_failed", { name: e instanceof Error ? e.name : "unknown" });
