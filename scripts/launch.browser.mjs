@@ -74,6 +74,9 @@ function fixtures(){
     description:"Workshop and discussion for students.",eligibility:"Open to all",venue:"Campus",starts_at:"2099-03-15T09:00:00Z",
     questions:["College","Email","Photo"].map((label,k)=>({label,type:["text","email","file"][k],required:true}))
   }));
+  if(location.search.includes("long=1"))events[2].questions.push(
+    {label:"Course",type:"text",required:true},{label:"Extra note",type:"text",required:false}
+  );
   window.transitions=[];
   if(document.startViewTransition){
     const start=document.startViewTransition.bind(document);
@@ -295,6 +298,53 @@ try {
   assert.equal(await evaluate('window.reads.filter(([table])=>table==="event_gate").length'),1);
   assert.equal(await evaluate("window.uploads"),1);
   console.log("PASS lost registration response recovered without a second submission or upload");
+
+  assert.equal(await evaluate('document.activeElement.classList.contains("pass")'),true);
+  await cmd("Emulation.setDeviceMetricsOverride",{width:320,height:710,deviceScaleFactor:1,mobile:true});
+  const longEvent="/events?event=eeeeeeee-1111-4222-8333-000000000002&long=1";
+  await visit(longEvent);
+  await until('document.querySelector(".ticket-entry")');
+  const advance=()=>evaluate('document.querySelector(".ticket-entry [type=submit]").click()');
+  await advance();
+  await until('document.activeElement.name==="name" && document.activeElement.getAttribute("aria-invalid")==="true"');
+  assert.ok(await evaluate('document.getElementById(document.activeElement.getAttribute("aria-describedby")).textContent.includes("Fill")'));
+  await evaluate(`(()=>{
+    const inputs=document.querySelector(".ticket-entry").elements;
+    inputs.name.value="Example Student";
+    inputs.q0.value="Example College";
+    inputs.q1.value="mistake";
+    const f=new DataTransfer();
+    f.items.add(new File(["%PDF-1.7"],"sample.pdf",{type:"application/pdf"}));
+    inputs.q2.files=f.files;
+  })()`);
+  await advance();
+  await until('document.activeElement.name==="q1"');
+  await evaluate('document.activeElement.value="test@example.test"');
+  await advance();
+  await until('document.querySelector(".ticket-heading progress").value===2');
+  await evaluate('document.querySelector("[name=q3]").value="Physics"');
+  await advance();
+  await until('document.querySelector(".ticket-review")?.textContent.includes("sample.pdf")');
+  assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'),true);
+  await evaluate('document.querySelector(".ticket-actions [type=button]").click()');
+  await until('document.querySelector("[name=q3]").offsetWidth>0');
+  assert.equal(await evaluate('document.querySelector("[name=q3]").value'),"Physics");
+  await advance();
+  await until('document.querySelector(".ticket-review")');
+  await evaluate('document.querySelector(".ticket-review button").click()');
+  await until('document.activeElement.name==="name"');
+  assert.equal(await evaluate('document.querySelector("[name=q2]").files[0].name'),"sample.pdf");
+  await advance();
+  await until('document.querySelector(".ticket-heading progress").value===2');
+  await advance();
+  await until('document.querySelector(".ticket-review")');
+  assert.equal(await evaluate('!!(window.uploads||window.registration)'),false);
+  await advance();
+  await until('document.querySelector(".ticket-entry [type=submit]")?.textContent==="Check ticket"');
+  assert.equal(await evaluate('window.uploads'),1);
+  assert.equal(await evaluate('window.registration.fields[3]'),"Physics");
+  assert.equal(await evaluate('window.registration.fields[4]'),"");
+  console.log("PASS ticket validation, focus, review, Back, file retention and one upload at 320px");
 
   await visit("/admin");
   await until('document.querySelector(".jv-admin")');

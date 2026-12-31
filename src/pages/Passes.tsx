@@ -1,4 +1,5 @@
 import {useState,useEffect,useRef} from "react";
+import EventRegistrationForm from "../components/EventRegistrationForm";
 import {QRCodeSVG} from "qrcode.react";
 import {supabase} from "../lib/supabase";
 import {useAuth} from "../context/AuthContext";
@@ -12,7 +13,7 @@ type Pass={token:string;event_id:string;attendee:string;used:string;summary:{tit
 const db=supabase!;
 function Ticket({p}:{p:Pass}){
  const e=p.summary;
- return <article className="pass"><header>{e.logo&&<img src={e.logo} alt=""/>}<div><small>JAVLIN / {e.org}</small><h2>{e.title}</h2></div></header>
+ return <article className="pass" tabIndex={-1} aria-label={`Ticket for ${e.title}, ${p.attendee}`}><header>{e.logo&&<img src={e.logo} alt=""/>}<div><small>JAVLIN / {e.org}</small><h2>{e.title}</h2></div></header>
  <b>{p.attendee}</b><div>{e.start&&new Date(e.start).toLocaleString("en-IN")} · {e.venue}</div>
  {p.used?<strong>Checked in</strong>:<><QRCodeSVG value={p.token} size={210} marginSize={4}/><small>Single entry · Keep this code private</small></>}</article>
 }
@@ -31,6 +32,14 @@ function OwnedPasses({holder,event}:{holder:string;event?:EventRecord}){
  const [list,set]=useState<Pass[]>(),[error,say]=useState(""),[busy,wait]=useState(false),[rev,reload]=useState(0);
  const [checkOnly,check]=useState(false);
  const pending=useRef(false);
+ const issued=useRef(false);
+ useEffect(()=>{
+   if (!issued.current || !list?.length) return;
+   issued.current=false;
+   const pass=document.querySelector<HTMLElement>(".event-focus .pass");
+   pass?.focus({preventScroll:true});
+   pass?.scrollIntoView({block:"center",behavior:"instant"});
+ },[list]);
  const uploads=useRef(new WeakMap<File,string>());
  const active=useRef(false);
  useEffect(()=>{
@@ -50,11 +59,10 @@ function OwnedPasses({holder,event}:{holder:string;event?:EventRecord}){
  if(!event)return <div className="pass-grid">{list.length?list.map(p=><Ticket key={p.token} p={p}/>):<Link href="/events">Explore free events →</Link>}</div>;
  const ticket=list.find(p=>p.event_id===event.id);
  if(ticket)return <Ticket p={ticket}/>;
- return <form className="pass-form" onSubmit={async e=>{
-   e.preventDefault();
+ return <EventRegistrationForm questions={event.questions??[]} busy={busy} checking={checkOnly}
+   error={error} clearError={()=>say("")} register={async form=>{
    if(pending.current)return;
    pending.current=true;
-   const form=new FormData(e.currentTarget);
    wait(true);
    say("");
    let confirming=checkOnly;
@@ -76,7 +84,7 @@ function OwnedPasses({holder,event}:{holder:string;event?:EventRecord}){
              path=holder+"/"+event.id+"/"+crypto.randomUUID();
              const result=await db.storage.from("event-docs").upload(path,value,{cacheControl:"0"});
              if(result.error){
-               say("Upload failed. Check your connection and use a PDF, JPG or PNG up to 5 MB.");
+               say("Upload failed. Check your connection and try again. Your answers are still here.");
                return;
              }
              uploads.current.set(value,path);
@@ -101,7 +109,7 @@ function OwnedPasses({holder,event}:{holder:string;event?:EventRecord}){
        .abortSignal(AbortSignal.timeout?.(15000) ?? new AbortController().signal);
      if(result.error)throw Error();
      check(false);
-     if(result.data.length)set(result.data as Pass[]);
+     if(result.data.length){issued.current=true;set(result.data as Pass[]);}
      else say("No ticket found yet. Your answers are still here. Try again.");
    }catch{
      check(confirming);
@@ -111,11 +119,7 @@ function OwnedPasses({holder,event}:{holder:string;event?:EventRecord}){
      pending.current=false;
      wait(false);
    }
- }}>
- <h3>Free admission</h3><label>Full name<input disabled={busy||checkOnly} required name="name" autoComplete="name" maxLength={100} pattern=".*\S.*"/></label>
- {event.questions?.map((q,i)=><label key={i}>{q.label}{!q.required&&" (optional)"}<input disabled={busy||checkOnly} name={"q"+i} type={q.type} required={q.required} maxLength={1500} accept=".jpg,.jpeg,.png,.pdf"/>{q.type==="file"&&"PDF, JPG or PNG · 5 MB max"}</label>)}
- <small>JAVLIN admins can review your details and uploads for event entry.</small>
- <button className="btn-primary" disabled={busy}>{checkOnly?(busy?"Checking…":"Check ticket"):busy?"Issuing…":"Get free ticket"}</button><p role="alert">{error}</p></form>;
+ }}/>;
 }
 export function Gate({events}:{events:EventRecord[]}){
  const [id,select]=useState(""),[running,start]=useState(false),[note,say]=useState(""),[rev,refresh]=useState(0);

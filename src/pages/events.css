@@ -113,3 +113,18 @@
 }
 
 .events-hub .event-rail-placeholder > div { height: 44px; border-radius: 9px; }
+
+.ticket-entry .ticket-heading h2 {display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:20px;font-weight:750;line-height:1.2}
+.ticket-heading span,.ticket-field small,.ticket-review dt {color:var(--jv-secondary);font-weight:500;font-size:14px}
+.ticket-heading progress {display:block;width:100%;margin-top:8px;height:7px;accent-color:var(--jv-action)}
+.ticket-field label,.ticket-field small {display:block}
+.ticket-field label {font-weight:650}
+.ticket-entry [hidden] {display:none}
+.ticket-field input[type=file] {overflow:hidden;text-overflow:ellipsis}
+.ticket-field input::file-selector-button {color:var(--jv-action);font:inherit;font-weight:600;background:transparent;border:0;padding:0 6px 0 0}
+.ticket-actions {display:flex;align-items:center;gap:12px}
+.ticket-actions .btn-primary {flex:1;white-space:normal}
+.ticket-entry .ticket-review>div {display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;align-items:center;padding-block:7px;border-block-end:1px solid var(--jv-divider)}
+.ticket-review dd {white-space:pre-wrap;grid-column:1;margin:0;font-weight:600}
+.ticket-review button {grid-area:1/2/3;min-width:44px}
+.ticket-entry :is(h2,[role=alert]) {scroll-margin-block:84px 128px}
