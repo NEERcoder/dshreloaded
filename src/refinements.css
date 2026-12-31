@@ -195,7 +195,7 @@
 #root .account-priorities .badge-overflow {margin-top:6px}
 #root .dash-v2 .dash__inner {gap:10px}
 #root .dash-v2 .dash__inner>.flex:first-child {min-height:38px}
-#root .dash-v2 .dash__inner>.flex:first-child a {min-height:36px;padding:7px 12px}
+#root .dash-v2 .dash__inner>.flex:first-child a {min-height:44px;padding:7px 12px}
 #root .dash-v2 .dv-card--requests .dv-empty-row {min-height:64px}
 #root .opp-facts .opp-eligibility:last-child:nth-child(odd) {grid-column:1/-1}
 #root .org-mark:has(img[src$="/organization-logos/mars.png"]) {background:#90152b!important}
@@ -228,7 +228,7 @@
   padding:8px 14px;min-height:44px;white-space:normal;text-align:center;
 }
 #root .account-strip :is(.account-switch,.account-links>*,.account-stats a),
-#root .student-shortcuts a,#root .dash-v2__title + a {min-height:44px}
+#root .student-shortcuts a {min-height:44px}
 #root .account-stats a {align-content:center}
 #root .account-switch {margin-block:-3px}
 #root .trend-toggle,#root .trend-controls .link-pill,
@@ -256,3 +256,13 @@
   #root .student-shortcuts a {flex-direction:row;gap:6px}
   #root .student-shortcuts svg {display:block;flex:none}
 }
+
+/* Keep the desktop and phone controls easy to reach with touch or a mouse. */
+#root .desk-mail,#root .dashboard-panels :is(.dv-card__link,.dash-quick-add,.dv-seg__btn),
+#root .launch-footer :is(button,a) {min-width:44px;min-height:44px}
+#root .dashboard-panels :is(.dv-empty-row,.dv-quest) .dash-btn,
+#root .preview-category .discover-strip article>div>div a,
+#root .home-overview__section-heading a,#root .home-overview__empty a {min-height:44px}
+#root .home-overview__empty a {display:inline-flex;align-items:center}
+#root .topic-search {padding-block:0}
+#root .topic-search input {min-height:44px}

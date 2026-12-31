@@ -19,7 +19,7 @@ import ListCtaButton from "./ListCtaButton";
  * it opens the drawer exactly as before.
  */
 const CONTROL_CLASS =
-  "nav-control inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-2 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
+  "nav-control inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-2 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
 
 type NavbarProps = {
   sidebarOpen?: boolean;
