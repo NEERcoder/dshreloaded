@@ -9,11 +9,14 @@ import { extname, resolve, sep } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 
 const root = resolve("dist");
+let releaseDashboard;
+const dashboardBundle = new Promise(resolve => {releaseDashboard=resolve;});
 const server = createServer(async (request, response) => {
   const path = new URL(request.url, "http://localhost").pathname;
   const file = resolve(root, extname(path) ? "." + path : "index.html");
   if (!file.startsWith(root + sep)) return response.writeHead(403).end();
   try {
+    if (path.startsWith("/assets/DashboardPage-") && path.endsWith(".js")) await dashboardBundle;
     const content = await readFile(file);
     const types = {".js":"text/javascript",".css":"text/css",".html":"text/html",".woff2":"font/woff2",".svg":"image/svg+xml"};
     response.writeHead(200, {"Content-Type":types[extname(file)] || "application/octet-stream",
@@ -94,7 +97,7 @@ function fixtures(){
     const url=new URL(input.url||input,location.href);
     if(url.hostname!=="mock.supabase.co") throw Error("No external requests allowed");
     const table=url.pathname.split("/").pop();
-    window.reads.push([table,url.search,options.method || "GET"]);
+    window.reads.push([table,url.search,options.method || "GET",options.cache]);
     await new Promise(resolve=>setTimeout(resolve,60));
     let data=[];
     if(["token","recover","signup"].includes(table)){
@@ -207,6 +210,7 @@ try {
     await visit("/events");
     await until('document.querySelector(".event-tile a")');
     await pause(300);
+    assert.deepEqual(await evaluate('[...document.querySelectorAll(".event-tile img[alt$=poster]")].slice(0,2).map(i=>i.loading)'),["eager","lazy"]);
     const list=await evaluate('document.querySelector(".feed-scroll").getBoundingClientRect().height');
     assert.ok(list>100,"No visible event list at "+width);
     const position=await evaluate(`(()=>{
@@ -266,6 +270,7 @@ try {
   console.log("PASS direct event link");
 
   const ticketRead=await evaluate('window.reads.find(([table])=>table==="event_passes")');
+  assert.equal(ticketRead[3],"no-store");
   const params=new URLSearchParams(ticketRead[1]);
   assert.equal(params.get("holder"),"eq.eeeeeeee-1111-4222-8333-000000000099");
   assert.equal(params.get("event_id"),"eq.eeeeeeee-1111-4222-8333-000000000002");
@@ -323,13 +328,40 @@ try {
 
   await visit("/");
   await until('document.querySelector(".trend-card a[href*=event]") && document.querySelector(".discover-strip a[href*=event]")');
+  // This build has no Firebase key. Guests should never load either optional SDK.
+  assert.deepEqual(await evaluate('performance.getEntriesByType("resource").filter(r=>/firebase|messaging|analytics/i.test(r.name)).map(r=>r.name)'),[]);
+  assert.deepEqual(await evaluate('[...document.querySelectorAll(".trend-card .trend__poster img")].slice(0,2).map(i=>i.loading)'),["eager","lazy"]);
   const home=await evaluate("window.reads");
   assert.equal(home.filter(([table])=>table==="events").length,1,JSON.stringify(home));
   assert.equal(home.filter(([table,,method])=>table==="opportunities" && method==="HEAD").length,0);
+  const homepageQueries=table=>home.filter(([t])=>t===table).map(([,search])=>new URLSearchParams(search));
+  const previews=homepageQueries("opportunities");
+  assert.equal(previews.length,5);
+  assert.ok(previews.every(q=>q.has("or") && q.get("limit")===(q.has("featured")?"20":"12")));
+  const [directory]=homepageQueries("colleges");
+  assert.equal(directory.get("limit"),"12");
+  assert.equal(directory.get("select"),"id,slug,name,campus,location");
   console.log("PASS one shared event feed and no hidden section counts on Home");
 
-  await visit("/dashboard");
+  await cmd("Emulation.setDeviceMetricsOverride",{width:1280,height:800,deviceScaleFactor:1,mobile:false});
+  try {
+    await visit("/dashboard");
+    await until('document.querySelector("main [role=status]")?.textContent.includes("Loading page") && document.querySelector("footer")');
+    assert.ok(await evaluate('document.querySelector("footer").getBoundingClientRect().top >= innerHeight'));
+    console.log("PASS footer stays below the fold while the desktop dashboard downloads");
+  } finally { releaseDashboard(); }
   await until('document.querySelector(".dv-card--requests")?.textContent.includes("Peer 1")');
+  const checkDashboardReads = async () => {
+    const reads=await evaluate('window.reads.filter(([table])=>table==="user").length');
+    // Includes the auth provider, preferences and navigation as well as the dashboard.
+    assert.ok(reads>0 && reads<=5,"Expected at most 5 session checks, got "+reads);
+    console.log("PASS fresh dashboard session checks",reads);
+  };
+  await checkDashboardReads();
+  const collegeFields = await evaluate('window.reads.find(([table])=>table==="colleges")[1]');
+  const profileDirectory = new URLSearchParams(collegeFields);
+  assert.equal(profileDirectory.has("limit"),false);
+  assert.equal(profileDirectory.get("select"),"id,slug,name,campus,location,popular_courses,categories,college_type");
   for(const index of [0,1,2]){
     await evaluate('document.querySelectorAll(".dv-card--requests [role=tab]")['+index+'].click()');
     await until('document.querySelector(".dv-card--requests").textContent.includes("Peer '+(index+1)+'")');
@@ -343,6 +375,19 @@ try {
   assert.equal(batches.length,1);
   assert.equal(new URLSearchParams(batches[0][1]).get("id").split(",").length,6);
   console.log("PASS six saves in one read with original order and unavailable row");
+  for (const width of [320,360,390,768,1280]){
+    await cmd("Emulation.setDeviceMetricsOverride",{width,height:800,deviceScaleFactor:1,mobile:width<600});
+    await until('document.querySelector(".account-phone")');
+    const undersized=await evaluate(`(()=>{
+      const phone=document.querySelector(".account-phone"),box=phone.getBoundingClientRect();
+      const card=phone.closest(".account-strip").getBoundingClientRect();
+      const clipped=box.x<card.x || box.right>card.right+1 || phone.scrollWidth>phone.clientWidth+1;
+      const targets=[...document.querySelectorAll(".account-phone,.student-shortcuts a,.account-links>*,.account-switch,.account-stats a,.dash-v2__title+a,.dv-seg__btn,.dash-quick-add,.dv-card__link,.nav-control,.desk-mail,.home-rail nav a")].filter(t=>t.getClientRects().length);
+      return [clipped,document.documentElement.scrollWidth>innerWidth+1,targets.filter(t=>t.offsetHeight<44||t.offsetWidth<44).map(t=>t.className)];
+    })()`);
+    assert.deepEqual(undersized,[false,false,[]],"Dashboard "+width+" "+JSON.stringify(undersized));
+  }
+  console.log("PASS dashboard mobile-number prompt and shortcuts at 320, 360, 390, 768 and 1280px");
   await cmd("Emulation.setDeviceMetricsOverride",{width:360,height:800,deviceScaleFactor:1,mobile:true});
   await visit("/admin/assessments");
   await until('document.querySelector(".ax-paper-row .ax-primary")');
@@ -384,6 +429,7 @@ try {
   await visit("/dashboard?widget-test");
   await until('document.body.innerText.includes("couldn’t load assessment updates")');
   await until('document.querySelector(".dv-card--requests")?.textContent.includes("Peer 1")');
+  await checkDashboardReads();
   await evaluate('setTimeout(()=>document.querySelector("section[role=alert] button").click(),30)');
   await until('document.body.innerText.includes("Test interview")');
   assert.equal(await evaluate('window.reads.filter(([t])=>t==="student_connections").length'),1);

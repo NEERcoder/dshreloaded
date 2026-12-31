@@ -111,3 +111,5 @@
   .event-tile .listing-poster-zoom { align-self: center; }
   .event-tile .btn-primary { padding: 7px 10px; font-size: 13px; }
 }
+
+.events-hub .event-rail-placeholder > div { height: 44px; border-radius: 9px; }

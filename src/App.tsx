@@ -95,7 +95,8 @@ function HomeFeed() {
  */
 function RouteContent({ path }: { path: string }) {
   const inShell = useContext(SectionShellContext);
-  const loading = <div className="container-px mx-auto max-w-5xl py-10 text-base text-ink-700" role="status">Loading page…</div>;
+  // The desktop footer is already mounted while the dashboard bundle downloads.
+  const loading = <div className={`container-px mx-auto max-w-5xl py-10 text-base text-ink-700${path === "/dashboard" ? " min-h-screen" : ""}`} role="status">Loading page…</div>;
   let page: React.ReactNode;
 
   if (path === "/assessments" || path === "/admin/assessments" || path.startsWith("/assessment/")) page = <AssessmentPage key={path} path={path} />;

@@ -18,8 +18,8 @@ type Listing = {
   keywords: string; kind: string; benefit?: string | null; tone?: string; deadline: number | null;
 };
 
-function ListingCard({ item, saved, toggle, compact = false, onBroken }: {
-  item: Listing; saved: boolean; toggle: (id: string) => void; compact?: boolean;
+function ListingCard({ item, saved, toggle, compact = false, priority = false, onBroken }: {
+  item: Listing; saved: boolean; toggle: (id: string) => void; compact?: boolean; priority?: boolean;
   onBroken?: (href: string) => void;
 }) {
   const now = useDeadlineNow(item.deadline);
@@ -29,7 +29,7 @@ function ListingCard({ item, saved, toggle, compact = false, onBroken }: {
       <Link className="trend-card__link" href={item.href} onClick={compact ? undefined : rememberTrendingCard}>
         {!compact && item.image && (
           <div className="trend__poster">
-            <img src={item.image} alt="" decoding="async" loading="lazy"
+            <img src={item.image} alt="" decoding="async" loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"}
               onError={() => onBroken?.(item.href)} />
           </div>
         )}
@@ -119,10 +119,13 @@ function PosterStrip({ items, loading, expanded, overflow, onOverflow, onBroken,
     <div className="trend" data-swipe-ignore>
       <div id="trending-list" ref={track} className={`trend__row no-scrollbar${expanded ? " is-expanded" : ""}`}
         aria-busy={loading}>
-        {loading ? Array.from({ length: 5 }, (_, i) =>
-          <div key={i} className="trend__poster skeleton-shimmer" aria-hidden="true" />
-        ) : items.map((item) => (
-          <ListingCard key={item.href} item={item} saved={saves.isSaved(item.id)}
+        {loading ? Array.from({ length: 6 }, (_, i) =>
+          <div key={i} className="trend-placeholder" aria-hidden="true">
+            <div className="trend__poster skeleton-shimmer" />
+            <div className="trend-placeholder__copy"><i/><i/><i/></div>
+          </div>
+        ) : items.map((item,index) => (
+          <ListingCard key={item.href} item={item} priority={index===0} saved={saves.isSaved(item.id)}
             toggle={saves.toggle} onBroken={onBroken} />
         ))}
       </div>

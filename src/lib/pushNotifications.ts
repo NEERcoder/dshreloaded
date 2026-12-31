@@ -1,9 +1,6 @@
 import { supabase, isSupabaseConfigured } from "./supabase";
 import {
   getFirebaseMessaging,
-  getToken,
-  deleteToken,
-  onMessage,
   FIREBASE_VAPID_KEY,
 } from "./firebase";
 
@@ -138,7 +135,7 @@ export async function registerPushSubscription(): Promise<PushActionResult> {
 
   let token: string;
   try {
-    token = await getToken(messaging, {
+    token = await messaging.getToken(messaging.instance, {
       vapidKey: FIREBASE_VAPID_KEY,
       serviceWorkerRegistration: registration,
     });
@@ -221,7 +218,7 @@ export async function removePushSubscription(): Promise<PushActionResult> {
     const messaging = await getFirebaseMessaging();
     if (messaging) {
       try {
-        token = await getToken(messaging, { vapidKey: FIREBASE_VAPID_KEY });
+        token = await messaging.getToken(messaging.instance, { vapidKey: FIREBASE_VAPID_KEY });
       } catch {
         token = null;
       }
@@ -240,7 +237,7 @@ export async function removePushSubscription(): Promise<PushActionResult> {
   const messaging = await getFirebaseMessaging();
   if (messaging) {
     try {
-      await deleteToken(messaging);
+      await messaging.deleteToken(messaging.instance);
     } catch {
       // Token may already be gone; the row removal above is what matters.
     }
@@ -288,7 +285,7 @@ export async function listenForForegroundMessages(
 ): Promise<() => void> {
   const messaging = await getFirebaseMessaging();
   if (!messaging) return () => {};
-  const unsubscribe = onMessage(messaging, (payload) => {
+  const unsubscribe = messaging.onMessage(messaging.instance, (payload) => {
     const data = (payload.data ?? {}) as Record<string, string>;
     const route =
       typeof data.route === "string" && /^\/[A-Za-z0-9\-/_]*$/.test(data.route) && !data.route.startsWith("//")

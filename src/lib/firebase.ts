@@ -1,16 +1,4 @@
-import { initializeApp, getApps, getApp, type FirebaseApp } from "firebase/app";
-import {
-  getAnalytics,
-  isSupported as analyticsIsSupported,
-} from "firebase/analytics";
-import {
-  getMessaging,
-  getToken,
-  deleteToken,
-  onMessage,
-  isSupported as messagingIsSupported,
-  type Messaging,
-} from "firebase/messaging";
+import type { FirebaseApp } from "firebase/app";
 
 // Browser-facing configuration only. The API key and VAPID key come strictly
 // from VITE_* environment variables; never hard-code them in source.
@@ -28,59 +16,45 @@ const firebaseConfig = {
 
 export const FIREBASE_VAPID_KEY = (env.VITE_FIREBASE_VAPID_KEY as string | undefined) ?? "";
 
-let app: FirebaseApp | null = null;
 
-/** Single initialization point for the whole app; null outside a browser. */
-export function getFirebaseApp(): FirebaseApp | null {
-  if (typeof window === "undefined") return null;
-  if (!firebaseConfig.apiKey) return null;
-  if (!app) {
-    app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
-  }
-  return app;
+// Only the two optional SDKs use Firebase. Share one in-flight initialization
+// when foreground delivery and notification registration start together.
+async function loadApp(): Promise<FirebaseApp> {
+  const {getApps, getApp, initializeApp} = await import("firebase/app");
+  return getApps().length ? getApp() : initializeApp(firebaseConfig);
 }
 
 let analyticsStarted = false;
-
-/** Fire-and-forget analytics bootstrap; unsupported environments stay silent. */
 export function initFirebaseAnalytics(): void {
-  if (analyticsStarted || typeof window === "undefined") return;
+  if (analyticsStarted || typeof window === "undefined" ||
+      !firebaseConfig.apiKey || !firebaseConfig.measurementId) return;
   analyticsStarted = true;
-  void (async () => {
+  const start = async () => {
     try {
-      const supported = await analyticsIsSupported();
-      const firebaseApp = getFirebaseApp();
-      if (supported && firebaseApp && firebaseConfig.measurementId) {
-        getAnalytics(firebaseApp);
-      }
+      const [app, analytics] = await Promise.all([loadApp(), import("firebase/analytics")]);
+      if (await analytics.isSupported()) analytics.getAnalytics(app);
     } catch {
-      // Analytics is optional; a failure must never affect the app.
+      // The site stays usable when analytics is unavailable.
     }
-  })();
+  };
+  if ("requestIdleCallback" in window) window.requestIdleCallback(start, {timeout: 2500});
+  else setTimeout(start, 1000);
 }
 
-let messagingInstance: Messaging | null = null;
-let messagingChecked = false;
-
-/** Messaging only where the browser actually supports web push. */
-export async function getFirebaseMessaging(): Promise<Messaging | null> {
-  if (typeof window === "undefined") return null;
-  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+async function loadMessaging() {
+  const [app, sdk] = await Promise.all([loadApp(), import("firebase/messaging")]);
+  if (!await sdk.isSupported()) return null;
+  return {instance: sdk.getMessaging(app), getToken: sdk.getToken,
+    deleteToken: sdk.deleteToken, onMessage: sdk.onMessage};
+}
+let pending: ReturnType<typeof loadMessaging> | undefined;
+export async function getFirebaseMessaging() {
+  if (!firebaseConfig.apiKey || typeof window === "undefined" ||
+      !("serviceWorker" in navigator) || !("PushManager" in window) ||
+      !("Notification" in window)) return null;
+  pending ??= loadMessaging().catch(() => {
+    pending = undefined;
     return null;
-  }
-  if (messagingChecked) return messagingInstance;
-  messagingChecked = true;
-  try {
-    const supported = await messagingIsSupported();
-    const firebaseApp = getFirebaseApp();
-    if (supported && firebaseApp) {
-      messagingInstance = getMessaging(firebaseApp);
-    }
-  } catch {
-    messagingInstance = null;
-  }
-  return messagingInstance;
+  });
+  return pending;
 }
-
-export { getToken, deleteToken, onMessage };
-export type { Messaging };

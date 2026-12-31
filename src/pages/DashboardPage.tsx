@@ -7,6 +7,7 @@ import SectionBoundary from "../components/SectionBoundary";
 import PageShell from "../components/PageShell";
 import Icon from "../components/Icon";
 import PackIcon, { type IconName } from "../components/ui/Icon";
+import { supabase } from "../lib/supabase";
 import { useAuth } from "../context/AuthContext";
 import { Link, useLocation } from "../lib/router";
 import {updateIdentity} from "../components/AccountMenu";
@@ -217,6 +218,7 @@ function AccountDashboard() {
     setRecordsError(null);
     setSkillsError(null);
     const uid = user?.id;
+    const viewerCheck = supabase?.auth.getUser();
     const [
       collegesResult,
       profileResult,
@@ -229,15 +231,15 @@ function AccountDashboard() {
       applicationsResult,
       badgesResult,
     ] = await Promise.all([
-      getColleges(),
-      getCurrentUserProfile(),
-      getMyCompetitionTeams(),
-      getDashboardConnections(),
+      getColleges("profile"),
+      getCurrentUserProfile(viewerCheck),
+      getMyCompetitionTeams(viewerCheck),
+      getDashboardConnections(viewerCheck),
       uid ? getStudentRecords(uid) : Promise.resolve({ data: [], error: "No active session.", configured: false }),
       uid ? getStudentSkills(uid) : Promise.resolve({ data: [], error: "No active session.", configured: false }),
       uid ? getStudentExperience(uid) : Promise.resolve({ data: [], error: "No active session.", configured: false }),
       getMyCompetitionRegistrations(),
-      listMyApplications(),
+      listMyApplications(viewerCheck),
       getActiveBadges(),
     ]);
 
@@ -612,10 +614,7 @@ function AccountDashboard() {
       <PageShell title="Dashboard | JAVLIN" backgroundPreset="explore">
         <div className="dash">
           <div className="dash__inner">
-            <div className="dash-boot" role="status" aria-live="polite">
-              <span className="dash-boot__spinner" aria-hidden="true" />
-              Loading your dashboard…
-            </div>
+            <DashboardLoading/>
           </div>
         </div>
       </PageShell>
@@ -642,10 +641,7 @@ function AccountDashboard() {
         <input hidden ref={avatarInputRef} id={avatarInputId} type="file" accept="image/png,image/jpeg,image/webp" onChange={handleAvatarChange} />
         <div className="dash__inner">
           {dataLoading && !profile && !loadError ? (
-            <div className="dash-boot" role="status" aria-live="polite">
-              <span className="dash-boot__spinner" aria-hidden="true" />
-              Loading your dashboard…
-            </div>
+            <DashboardLoading/>
           ) : loadError ? (
             <div className="dash-card">
               <div className="dash-empty dash-empty--error" role="alert">
@@ -743,7 +739,7 @@ function AccountDashboard() {
                 </div>
                 {visibilityError && <p role="alert">{visibilityError}</p>}
                 {avatarError && !cropSource && <p role="alert">{avatarError}</p>}
-                {!profile.phone && <button className="dash-btn dash-btn--secondary" onClick={startEdit}>Add required mobile number</button>}
+                {!profile.phone && <button className="dash-btn dash-btn--secondary account-phone" onClick={startEdit}>Add required mobile number</button>}
               </section>
 
               <nav className="student-shortcuts" aria-label="Student tools">
@@ -1210,4 +1206,16 @@ function AccountDashboard() {
       ) : null}
     </PageShell>
   );
+}
+
+function DashboardLoading() {
+  return <div className="dash-boot" role="status">
+    <span className="sr-only">Loading your dashboard…</span>
+    <div className="dashboard-placeholder" aria-hidden="true">
+      <div className="dashboard-placeholder__heading"/>
+      <div className="dashboard-placeholder__profile"><i/><i/><i/></div>
+      <div className="dashboard-placeholder__tools"/>
+      <div/><div/>
+    </div>
+  </div>;
 }

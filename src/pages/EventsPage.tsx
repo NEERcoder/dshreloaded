@@ -40,7 +40,7 @@ function isOpenForAll(event: EventRecord): boolean {
   );
 }
 
-function EventCard({ event, selected = false }: { event: EventRecord; selected?: boolean }) {
+function EventCard({ event, selected = false, priority = false }: { event: EventRecord; selected?: boolean; priority?: boolean }) {
   const closed = eventRegistrationClosed(event);
   const range = dateRange(event);
   const tickets = sanitizeExternalUrl(event.ticketUrl);
@@ -57,7 +57,8 @@ function EventCard({ event, selected = false }: { event: EventRecord; selected?:
           <img
             src={event.imageUrl}
             alt={`${event.title} poster`}
-            loading={selected ? "eager" : "lazy"}
+            loading={selected || priority ? "eager" : "lazy"}
+            fetchPriority={selected || priority ? "high" : "auto"}
             decoding="async"
             className="h-full w-full object-contain"
           />
@@ -218,7 +219,10 @@ export default function EventsPage() {
             </>}
           </div>
 
-          <div className="feed-layout mt-2" data-cities={cities.length > 0}>
+          <div className="feed-layout mt-2" data-cities={loading || cities.length > 0}>
+            {loading && <div className="location-rail event-rail-placeholder" aria-hidden="true">
+              <div className="skeleton-shimmer"/>
+            </div>}
             {cities.length > 0 && <aside className="location-rail" aria-label="Event locations">
                   <h4 className="rail-title"><Icon name="map-pin"/> Location</h4>
                   <ul className="mt-1 space-y-1.5">
@@ -290,8 +294,8 @@ export default function EventsPage() {
                 </div>
               ) : (
                 <div className="event-grid">
-                  {visible.map((event) => (
-                    <EventCard key={event.id} event={event} />
+                  {visible.map((event,index) => (
+                    <EventCard key={event.id} event={event} priority={index===0} />
                   ))}
                 </div>
               )}

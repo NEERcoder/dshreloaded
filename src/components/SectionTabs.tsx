@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import Icon from "./Icon";
 import PackIcon from "./ui/Icon";
 import { Link, useLocation } from "../lib/router";
@@ -31,7 +31,7 @@ export default function SectionTabs() {
 
   // The bar is pinned on phones, so publish its real height and let the shell
   // start its content exactly below it instead of guessing a fixed offset.
-  useEffect(() => {
+  useLayoutEffect(() => {
     const bar = barRef.current;
     if (!bar) return;
     const root = document.documentElement;
@@ -127,7 +127,7 @@ export default function SectionTabs() {
             })}
           </div>
         </nav>
-        {search?.placeholder ? (
+        {search && active ? (
           <form
             className="section-search"
             role="search"
@@ -142,7 +142,7 @@ export default function SectionTabs() {
               type="search"
               inputMode="search"
               autoComplete="off"
-              placeholder={search.placeholder}
+              placeholder={search.placeholder ?? (path === "/" ? "Search all of JAVLIN" : "Search " + active.label.toLowerCase())}
               value={search.term}
               onChange={(event) => search.setTerm(event.target.value)}
             />

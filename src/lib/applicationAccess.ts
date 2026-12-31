@@ -18,7 +18,7 @@
  *   - explicit columns, never select("*"); never throw; a missing migration is reported
  *     as `setupMissing`, not a raw database error.
  */
-import { supabase, isSupabaseConfigured } from "./supabase";
+import { supabase, isSupabaseConfigured, type ViewerCheck } from "./supabase";
 import {
   draftsToRpc,
   normalizeQa,
@@ -196,9 +196,9 @@ export function mapApplication(row: Record<string, unknown>): ApplicationRecord 
 }
 
 /** The signed-in student's own applications (RLS returns only theirs; the filter is belt-and-braces). */
-export async function listMyApplications(): Promise<AppResult<ApplicationRecord[]>> {
+export async function listMyApplications(viewerCheck?: ViewerCheck): Promise<AppResult<ApplicationRecord[]>> {
   if (!supabase || !isSupabaseConfigured) return offline([]);
-  const { data: u, error: authError } = await supabase.auth.getUser();
+  const { data: u, error: authError } = await (viewerCheck ?? supabase.auth.getUser());
   if (authError) return fail([], authError);
   if (!u.user) return notReady([], "Sign in to see your applications.");
   const { data, error } = await supabase
