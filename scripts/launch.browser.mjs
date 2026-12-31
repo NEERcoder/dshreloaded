@@ -356,6 +356,20 @@ try {
   assert.equal(new URLSearchParams(batches[0][1]).get("id").split(",").length,6);
   console.log("PASS six saves in one read with original order and unavailable row");
   await cmd("Emulation.setDeviceMetricsOverride",{width:360,height:800,deviceScaleFactor:1,mobile:true});
+  for (const width of [320,360,390,768,1280]){
+    await cmd("Emulation.setDeviceMetricsOverride",{width,height:800,deviceScaleFactor:1,mobile:width<600});
+    await until('document.querySelector(".account-phone")');
+    const undersized=await evaluate(`(()=>{
+      const phone=document.querySelector(".account-phone"),box=phone.getBoundingClientRect();
+      const card=phone.closest(".account-strip").getBoundingClientRect();
+      const clipped=box.x<card.x || box.right>card.right+1 || phone.scrollWidth>phone.clientWidth+1;
+      const targets=[...document.querySelectorAll(".account-phone,.student-shortcuts a,.account-links>*,.account-switch,.account-stats a")];
+      return [clipped,document.documentElement.scrollWidth>innerWidth+1,targets.filter(t=>t.offsetHeight<44||t.offsetWidth<44).map(t=>t.className)];
+    })()`);
+    assert.deepEqual(undersized,[false,false,[]],"Dashboard "+width+" "+JSON.stringify(undersized));
+  }
+  console.log("PASS dashboard mobile-number prompt and shortcuts at 320, 360, 390, 768 and 1280px");
+  await cmd("Emulation.setDeviceMetricsOverride",{width:360,height:800,deviceScaleFactor:1,mobile:true});
   await visit("/admin/assessments");
   await until('document.querySelector(".ax-paper-row .ax-primary")');
   await evaluate('document.querySelector(".ax-paper-row .ax-primary").click()');

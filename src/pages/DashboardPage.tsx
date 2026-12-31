@@ -737,7 +737,7 @@ function AccountDashboard() {
                 </div>
                 {visibilityError && <p role="alert">{visibilityError}</p>}
                 {avatarError && !cropSource && <p role="alert">{avatarError}</p>}
-                {!profile.phone && <button className="dash-btn dash-btn--secondary" onClick={startEdit}>Add required mobile number</button>}
+                {!profile.phone && <button className="dash-btn dash-btn--secondary account-phone" onClick={startEdit}>Add required mobile number</button>}
               </section>
 
               <nav className="student-shortcuts" aria-label="Student tools">
