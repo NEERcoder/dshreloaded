@@ -2,7 +2,7 @@ import "./events.css";
 import Passes from "./Passes";
 import {expandTrendingDetail} from "../lib/trendingTransition";
 import { EXTERNAL_LINK_PROPS, ORGANIZER_FORM_URL } from "../lib/organizerCta";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Icon from "../components/Icon";
 import PageShell from "../components/PageShell";
 import OrganizationMark from "../components/OrganizationMark";
@@ -41,6 +41,14 @@ function isOpenForAll(event: EventRecord): boolean {
 }
 
 function EventCard({ event, selected = false, priority = false }: { event: EventRecord; selected?: boolean; priority?: boolean }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  // Event details change only the query string, so RouteFocus sees the same path.
+  useEffect(() => {
+    const active = document.activeElement;
+    if (selected && (!active || active===document.body || active.tagName==="MAIN")) {
+      heading.current?.focus({preventScroll:true});
+    }
+  }, [selected, event.id]);
   const closed = eventRegistrationClosed(event);
   const range = dateRange(event);
   const tickets = sanitizeExternalUrl(event.ticketUrl);
@@ -73,7 +81,7 @@ function EventCard({ event, selected = false, priority = false }: { event: Event
           <Icon name="calendar" className="h-3.5 w-3.5 shrink-0" />
           {range ?? "Dates to be announced"}
         </p>
-        {selected ? <h1 className="card-title">{event.title}</h1> : <h3 className="card-title">{event.title}</h3>}
+        {selected ? <h1 className="card-title" ref={heading} tabIndex={-1}>{event.title}</h1> : <h3 className="card-title">{event.title}</h3>}
         <p className="flex items-start gap-1.5 text-[12px] font-semibold text-ink-600">
           <Icon name="map-pin" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span className="min-w-0 break-words">
@@ -82,7 +90,7 @@ function EventCard({ event, selected = false, priority = false }: { event: Event
         </p>
         {event.reward && <strong className="event-reward"><Icon name="banknote" className="inline h-5 w-5" /> {event.reward}</strong>}
         {closed && <span className="chip chip-quiet self-start">Registration closed</span>}
-        {!closed && !selected && <Link className="btn-primary" href={"/events?event="+event.id}>Details &amp; free ticket</Link>}
+        {!closed && !selected && <Link className="btn-primary" href={"/events?event="+event.id} aria-label={`Details & free ticket for ${event.title}`}>Details &amp; free ticket</Link>}
       </div>
       {selected && (
         <div className="event-body">

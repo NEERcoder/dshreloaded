@@ -227,6 +227,7 @@ try {
     })()`);
     assert.ok(position.top>0);
     await until('document.querySelector(".event-focus .pass-form button")');
+    assert.ok(await evaluate('document.activeElement.matches(".event-focus h1")'));
     await until('window.transitions.every(t=>t.finished)');
     assert.equal(await evaluate('!!document.querySelector(".shell-locked")'),false);
     assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'));
@@ -362,6 +363,14 @@ try {
   const profileDirectory = new URLSearchParams(collegeFields);
   assert.equal(profileDirectory.has("limit"),false);
   assert.equal(profileDirectory.get("select"),"id,slug,name,campus,location,popular_courses,categories,college_type");
+  await evaluate('document.querySelector("[role=tab][aria-selected=true]").focus()');
+  for (const [key,tab] of [["ArrowLeft","connected"],["ArrowRight","received"],["End","connected"],["Home","received"],["ArrowRight","sent"]]) {
+    await cmd("Input.dispatchKeyEvent",{type:"keyDown",key});
+    await cmd("Input.dispatchKeyEvent",{type:"keyUp",key});
+    await until('document.activeElement.id==="connection-tab-'+tab+'"');
+    assert.ok(await evaluate('document.activeElement.matches("[aria-selected=true]") && [...document.querySelectorAll(".dv-seg button")].filter(b=>b.tabIndex===0).length===1 && document.querySelector("#connection-results").getAttribute("aria-labelledby")===document.activeElement.id'));
+  }
+  console.log("PASS keyboard switching and linked connection panels");
   for(const index of [0,1,2]){
     await evaluate('document.querySelectorAll(".dv-card--requests [role=tab]")['+index+'].click()');
     await until('document.querySelector(".dv-card--requests").textContent.includes("Peer '+(index+1)+'")');
