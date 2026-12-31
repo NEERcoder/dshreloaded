@@ -64,7 +64,8 @@ async function until(condition){
 function fixtures(){
   const id=i=>"eeeeeeee-1111-4222-8333-"+String(i).padStart(12,"0");
   const user={id:id(99),aud:"authenticated",role:"authenticated",email:"student@example.test",user_metadata:{},app_metadata:{}};
-  localStorage.setItem("sb-mock-auth-token",JSON.stringify({user,access_token:"test-only",refresh_token:"fake",expires_at:Date.now()/1000+7200,token_type:"bearer"}));
+  if(["/signup","/login","/reset-password"].includes(location.pathname)) localStorage.removeItem("sb-mock-auth-token");
+  else localStorage.setItem("sb-mock-auth-token",JSON.stringify({user,access_token:"test-only",refresh_token:"fake",expires_at:Date.now()/1000+7200,token_type:"bearer"}));
   const events=Array.from({length:16},(_,i)=>({
     id:id(i),image_url:"/brand/javlin-symbol.png",title:"Campus festival "+i,city:"City "+(i%4),organizer:"Student Society",status:"published",featured:true,
     description:"Workshop and discussion for students.",eligibility:"Open to all",venue:"Campus",starts_at:"2099-03-15T09:00:00Z",
@@ -96,8 +97,37 @@ function fixtures(){
     window.reads.push([table,url.search,options.method || "GET"]);
     await new Promise(resolve=>setTimeout(resolve,60));
     let data=[];
+    if(["token","recover","signup"].includes(table)){
+      if(window.authReply) return Response.json({message:window.authReply},{status:400});
+      return Response.json(table==="signup"?user:{});
+    }
     if(table==="user")data=user;
-    if(table==="is_admin")data=false;
+    if(table==="is_admin")data=location.pathname==="/admin";
+    if(table==="admin_users" && location.pathname==="/admin")data=[{id:id(320),user_id:user.id,role:"admin"}];
+    if(url.pathname.startsWith("/storage/v1/object/event-docs/")){
+      window.uploads=(window.uploads||0)+1;
+      return Response.json({Key:url.pathname.split("/object/")[1]});
+    }
+    if(table==="event_gate"){
+      window.registration=JSON.parse(options.body);
+      window.ticket={event_id:window.registration.ev,attendee:window.registration.person,
+        token:id(890),summary:{title:"Mock event",org:"Society",venue:"Campus"}};
+      // Simulate a commit followed by a lost response and an offline read.
+      window.cannotConfirm=true;
+      return Response.json({message:"Connection lost"},{status:503});
+    }
+    if(table==="event_passes" && window.ticket){
+      if(window.cannotConfirm)return Response.json({message:"Unavailable"},{status:503});
+      data=[window.ticket];
+    }
+    if(table==="event_passes" && location.pathname==="/admin"){
+      if(url.searchParams.get("select")==="answers") data=[{answers:[{label:"College",type:"text",value:"Sample College"}]}];
+      else {
+        const from=Number(url.searchParams.get("offset"));
+        const limit=Number(url.searchParams.get("limit"));
+        data=Array.from({length:51},(_,i)=>({holder:id(400+i),attendee:"Student "+i,used:null})).slice(from,from+limit);
+      }
+    }
     if(table==="saved_listings")data=[6,5,4,3,2,1].map(i=>({opportunity_id:id(i)}));
     if(table==="opportunities" && url.searchParams.get("id")?.startsWith("in.")){
       data=[1,2,3,5,6].map(i=>({id:id(i),title:"Listing "+i,organization:"Example Club"}));
@@ -118,6 +148,23 @@ function fixtures(){
     return new Response(options.method==="HEAD"?null:JSON.stringify(data),{headers});
   };
 }
+async function authForm(page, reply) {
+  await visit(page==="reset"?"/reset-password":"/"+page);
+  await until('document.getElementById("'+page+'-email")');
+  await evaluate(`(()=>{
+    window.authReply=${JSON.stringify(reply)};
+    const fill=(el,value)=>{
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(el,value);
+      el.dispatchEvent(new Event("input",{bubbles:true}));
+    };
+    const email=document.getElementById("${page}-email");
+    fill(email,"student@example.test");
+    const pass=document.getElementById("${page}-password");
+    if(pass) fill(pass,"example-only");
+    email.form.requestSubmit();
+  })()`);
+}
+
 async function visit(path){
   const {loaderId}=await cmd("Page.navigate",{url:origin+path});
   assert.ok(loaderId);
@@ -191,6 +238,62 @@ try {
   assert.equal(await evaluate('window.reads.filter(([table])=>table==="events").length'),1);
   console.log("PASS direct event link");
 
+  const ticketRead=await evaluate('window.reads.find(([table])=>table==="event_passes")');
+  const params=new URLSearchParams(ticketRead[1]);
+  assert.equal(params.get("holder"),"eq.eeeeeeee-1111-4222-8333-000000000099");
+  assert.equal(params.get("event_id"),"eq.eeeeeeee-1111-4222-8333-000000000002");
+  assert.equal(params.get("select"),"token,event_id,attendee,used,summary");
+  await evaluate(`(()=>{
+    const form=document.querySelector("form.pass-form");
+    form.elements.name.value="Example Student";
+    form.elements.q0.value="Sample College";
+    form.elements.q1.value="student@example.test";
+    const files=new DataTransfer();
+    files.items.add(new File(["%PDF-1.7"],"attachment.pdf",{type:"application/pdf"}));
+    form.elements.q2.files=files.files;
+    form.requestSubmit(); form.requestSubmit();
+  })()`);
+  await until('document.querySelector("form.pass-form button")?.textContent==="Check ticket"');
+  assert.equal(await evaluate('document.querySelector("form.pass-form [name=q0]").value'),"Sample College");
+  assert.equal(await evaluate("window.registration.fields[0]"),"Sample College");
+  assert.match(await evaluate("window.registration.fields[2]"),/^eeeeeeee-1111-4222-8333-000000000099\/eeeeeeee-1111-4222-8333-000000000002\//);
+  await evaluate('window.cannotConfirm=false; document.querySelector("form.pass-form button").click()');
+  await until('document.querySelector(".event-focus .pass svg")');
+  assert.equal(await evaluate('window.reads.filter(([table])=>table==="event_gate").length'),1);
+  assert.equal(await evaluate("window.uploads"),1);
+  console.log("PASS lost registration response recovered without a second submission or upload");
+
+  await visit("/admin");
+  await until('document.querySelector(".jv-admin")');
+  await evaluate('location.hash="events"');
+  await until('document.querySelector(".pass-form select[aria-label]")?.options.length>1');
+  const chooseEvent=i=>evaluate(`(()=>{
+    const el=document.querySelector(".pass-form select[aria-label]");
+    el.selectedIndex=${i}; el.dispatchEvent(new Event("change",{bubbles:true}));
+  })()`);
+  await chooseEvent(1);
+  await until('document.querySelector(".pass-form details")');
+  const queries=async()=> (await evaluate('window.reads.filter(([table])=>table==="event_passes")')).map(([,q])=>new URLSearchParams(q));
+  assert.equal((await queries()).length,0);
+  await evaluate('document.querySelector(".pass-form details summary").click()');
+  await until('document.querySelectorAll(".pass-form details details").length===50');
+  const [roster]=await queries();
+  assert.equal(roster.get("select"),"holder,attendee,used");
+  assert.equal(roster.get("limit"),"51");
+  await evaluate('document.querySelector(".pass-form details button").click()');
+  await until('document.querySelectorAll(".pass-form details details").length===51');
+  assert.equal((await queries()).length,2);
+  await evaluate('document.querySelector(".pass-form details details summary").click()');
+  await until('document.querySelector(".pass-form").innerText.includes("Sample College")');
+  const answer=(await queries())[2];
+  assert.equal(answer.get("select"),"answers");
+  assert.equal(answer.get("event_id"),roster.get("event_id"));
+  assert.equal(answer.get("holder"),"eq.eeeeeeee-1111-4222-8333-000000000400");
+  await chooseEvent(2);
+  await until('!document.querySelector(".pass-form details details")');
+  assert.equal((await queries()).length,3);
+  console.log("PASS scoped student tickets, paginated admin list and on-demand answers without QR tokens");
+
   await visit("/");
   await until('document.querySelector(".trend-card a[href*=event]") && document.querySelector(".discover-strip a[href*=event]")');
   const home=await evaluate("window.reads");
@@ -213,6 +316,25 @@ try {
   assert.equal(batches.length,1);
   assert.equal(new URLSearchParams(batches[0][1]).get("id").split(",").length,6);
   console.log("PASS six saves in one read with original order and unavailable row");
+  await cmd("Emulation.setDeviceMetricsOverride",{width:360,height:800,deviceScaleFactor:1,mobile:true});
+  let first;
+  for (const message of ["Invalid login credentials","Email not confirmed","User not found"]) {
+    await authForm("login",message);
+    await until('document.querySelector("form [role=alert]")');
+    const state=await evaluate('document.querySelector("#login-email").form.innerText');
+    assert.match(state,/Resend confirmation email/);
+    first ??= state;
+    assert.equal(state,first);
+  }
+  for(const message of ["","User not found"]) {
+    await authForm("reset",message);
+    await until('document.body.innerText.includes("If an account exists for")');
+  }
+  for(const message of ["","User already registered"]){
+    await authForm("signup",message);
+    await until('document.body.innerText.includes("Check your email") && !document.querySelector("#signup-email")');
+  }
+  console.log("PASS matching sign-in, recovery and pending signup screens");
 } finally {
   const closed=new Promise(resolve=>browser.once("close",resolve));
   browser.kill();
