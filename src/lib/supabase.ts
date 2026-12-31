@@ -7,6 +7,11 @@ export const isSupabaseConfigured = Boolean(supabaseUrl && supabaseAnonKey);
 
 export const supabase = isSupabaseConfigured
   ? createClient(supabaseUrl!, supabaseAnonKey!, {
+      // Cloudflare only serves the static shell. Profile, session and private
+      // Storage responses arrive directly from Supabase on a separate origin.
+      global: {
+        fetch: (input, init) => fetch(input, {...init, cache: "no-store"}),
+      },
       auth: {
         persistSession: true,
         autoRefreshToken: true,

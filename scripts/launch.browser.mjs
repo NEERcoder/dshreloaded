@@ -94,7 +94,7 @@ function fixtures(){
     const url=new URL(input.url||input,location.href);
     if(url.hostname!=="mock.supabase.co") throw Error("No external requests allowed");
     const table=url.pathname.split("/").pop();
-    window.reads.push([table,url.search,options.method || "GET"]);
+    window.reads.push([table,url.search,options.method || "GET",options.cache]);
     await new Promise(resolve=>setTimeout(resolve,60));
     let data=[];
     if(["token","recover","signup"].includes(table)){
@@ -266,6 +266,7 @@ try {
   console.log("PASS direct event link");
 
   const ticketRead=await evaluate('window.reads.find(([table])=>table==="event_passes")');
+  assert.equal(ticketRead[3],"no-store");
   const params=new URLSearchParams(ticketRead[1]);
   assert.equal(params.get("holder"),"eq.eeeeeeee-1111-4222-8333-000000000099");
   assert.equal(params.get("event_id"),"eq.eeeeeeee-1111-4222-8333-000000000002");
