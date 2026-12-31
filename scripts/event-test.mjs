@@ -48,5 +48,20 @@ await db.exec("update events set status='archived'; update events set status='dr
 assert.deepEqual(await passes(),admitted)
 assert.match(await scan(),/^Already used/)
 assert.equal((await db.query("select * from student_notifications")).rows.length,1)
+// Offline recovery rehearsal. All data above is synthetic. A database image
+// includes the file references only. It cannot verify object storage or Drive.
+const backup=await db.dumpDataDir("none")
 await db.close()
+const start=performance.now()
+const restored=new PGlite({loadDataDir:backup})
+try {
+  const recovered=await restored.query("select token,attendee,answers,used from event_passes")
+  assert.deepEqual(recovered.rows,admitted)
+  const result=await restored.query("select event_gate(event_id,null,null,token) result from event_passes")
+  assert.match(result.rows[0].result,/^Already used/)
+  assert.equal((await restored.query("select * from student_notifications")).rows.length,1)
+  console.log("PASS synthetic ticket restore and replay check in "+Math.round(performance.now()-start)+" ms")
+} finally {
+  await restored.close()
+}
 console.log('pass')
