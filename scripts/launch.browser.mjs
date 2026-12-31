@@ -9,11 +9,14 @@ import { extname, resolve, sep } from "node:path";
 import { setTimeout as pause } from "node:timers/promises";
 
 const root = resolve("dist");
+let releaseDashboard;
+const dashboardBundle = new Promise(resolve => {releaseDashboard=resolve;});
 const server = createServer(async (request, response) => {
   const path = new URL(request.url, "http://localhost").pathname;
   const file = resolve(root, extname(path) ? "." + path : "index.html");
   if (!file.startsWith(root + sep)) return response.writeHead(403).end();
   try {
+    if (path.startsWith("/assets/DashboardPage-") && path.endsWith(".js")) await dashboardBundle;
     const content = await readFile(file);
     const types = {".js":"text/javascript",".css":"text/css",".html":"text/html",".woff2":"font/woff2",".svg":"image/svg+xml"};
     response.writeHead(200, {"Content-Type":types[extname(file)] || "application/octet-stream",
@@ -340,7 +343,13 @@ try {
   assert.equal(directory.get("select"),"id,slug,name,campus,location");
   console.log("PASS one shared event feed and no hidden section counts on Home");
 
-  await visit("/dashboard");
+  await cmd("Emulation.setDeviceMetricsOverride",{width:1280,height:800,deviceScaleFactor:1,mobile:false});
+  try {
+    await visit("/dashboard");
+    await until('document.querySelector("main [role=status]")?.textContent.includes("Loading page") && document.querySelector("footer")');
+    assert.ok(await evaluate('document.querySelector("footer").getBoundingClientRect().top >= innerHeight'));
+    console.log("PASS footer stays below the fold while the desktop dashboard downloads");
+  } finally { releaseDashboard(); }
   await until('document.querySelector(".dv-card--requests")?.textContent.includes("Peer 1")');
   const checkDashboardReads = async () => {
     const reads=await evaluate('window.reads.filter(([table])=>table==="user").length');
