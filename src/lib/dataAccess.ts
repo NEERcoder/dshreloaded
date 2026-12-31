@@ -397,10 +397,12 @@ const mapProfile = (row: Record<string, unknown>): ProfileRecord => ({
 export async function getColleges(scope: "directory" | "preview" | "profile" = "directory"): Promise<DataResult<CollegeRecord[]>> {
   if (supabase) {
     try {
-      const fields = scope === "preview" ? "id,slug,name,campus,location"
-        : scope === "profile" ? "id,slug,name,campus,location,popular_courses,categories,college_type" : "*";
-      const query = supabase.from("colleges").select(fields).order("name");
-      const result = await (scope === "preview" ? query.limit(12) : query);
+      const colleges = supabase.from("colleges");
+      const result = scope === "preview"
+        ? await colleges.select("id,slug,name,campus,location").order("name").limit(12)
+        : scope === "profile"
+          ? await colleges.select("id,slug,name,campus,location,popular_courses,categories,college_type").order("name")
+          : await colleges.select("*").order("name");
       if (result.error) return failure([], result.error);
       return remoteSuccess((result.data || []).map(mapCollege));
     } catch (error) {

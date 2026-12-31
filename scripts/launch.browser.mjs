@@ -342,6 +342,10 @@ try {
 
   await visit("/dashboard");
   await until('document.querySelector(".dv-card--requests")?.textContent.includes("Peer 1")');
+  const collegeFields = await evaluate('window.reads.find(([table])=>table==="colleges")[1]');
+  const profileDirectory = new URLSearchParams(collegeFields);
+  assert.equal(profileDirectory.has("limit"),false);
+  assert.equal(profileDirectory.get("select"),"id,slug,name,campus,location,popular_courses,categories,college_type");
   for(const index of [0,1,2]){
     await evaluate('document.querySelectorAll(".dv-card--requests [role=tab]")['+index+'].click()');
     await until('document.querySelector(".dv-card--requests").textContent.includes("Peer '+(index+1)+'")');
