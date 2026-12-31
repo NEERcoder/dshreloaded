@@ -4682,7 +4682,7 @@
 @media(max-width:760px){
   .dashboard-panels .dash-acc__list { grid-template-columns:repeat(3,minmax(0,1fr)); }
   .dash-add-row { flex-wrap:wrap; justify-content:center; }
-  .dashboard-panels .dash-add-row .dash-acc__head { display:flex; flex-direction:column; flex-basis:100%; gap:2px; padding:4px 1px; min-height:40px; }
+  .dashboard-panels .dash-add-row .dash-acc__head { display:flex; flex-direction:column; flex-basis:100%; gap:2px; padding:4px 1px; min-height:44px; }
   .dashboard-panels .dash-acc__label { font-size:clamp(10px,2.8vw,13px); }
   .dashboard-panels .dash-add-row .dash-acc__chevron { position:absolute; right:10%; bottom:5px; }
   .dashboard-panels .dash-add-row .dash-acc__head { position:relative; }
