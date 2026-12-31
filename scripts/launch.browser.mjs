@@ -102,7 +102,16 @@ function fixtures(){
       return Response.json(table==="signup"?user:{});
     }
     if(table==="user")data=user;
-    if(table==="is_admin")data=false;
+    if(table==="is_admin")data=location.pathname==="/admin";
+    if(table==="admin_users" && location.pathname==="/admin")data=[{id:id(320),user_id:user.id,role:"admin"}];
+    if(table==="event_passes" && location.pathname==="/admin"){
+      if(url.searchParams.get("select")==="answers") data=[{answers:[{label:"College",type:"text",value:"Sample College"}]}];
+      else {
+        const from=Number(url.searchParams.get("offset"));
+        const limit=Number(url.searchParams.get("limit"));
+        data=Array.from({length:51},(_,i)=>({holder:id(400+i),attendee:"Student "+i,used:null})).slice(from,from+limit);
+      }
+    }
     if(table==="saved_listings")data=[6,5,4,3,2,1].map(i=>({opportunity_id:id(i)}));
     if(table==="opportunities" && url.searchParams.get("id")?.startsWith("in.")){
       data=[1,2,3,5,6].map(i=>({id:id(i),title:"Listing "+i,organization:"Example Club"}));
@@ -212,6 +221,42 @@ try {
   assert.equal(await evaluate('document.querySelector(".event-focus h1").textContent'),"Campus festival 2");
   assert.equal(await evaluate('window.reads.filter(([table])=>table==="events").length'),1);
   console.log("PASS direct event link");
+
+  const ticketRead=await evaluate('window.reads.find(([table])=>table==="event_passes")');
+  const params=new URLSearchParams(ticketRead[1]);
+  assert.equal(params.get("holder"),"eq.eeeeeeee-1111-4222-8333-000000000099");
+  assert.equal(params.get("event_id"),"eq.eeeeeeee-1111-4222-8333-000000000002");
+  assert.equal(params.get("select"),"token,event_id,attendee,used,summary");
+  await visit("/admin");
+  await until('document.querySelector(".jv-admin")');
+  await evaluate('location.hash="events"');
+  await until('document.querySelector(".pass-form select[aria-label]")?.options.length>1');
+  const chooseEvent=i=>evaluate(`(()=>{
+    const el=document.querySelector(".pass-form select[aria-label]");
+    el.selectedIndex=${i}; el.dispatchEvent(new Event("change",{bubbles:true}));
+  })()`);
+  await chooseEvent(1);
+  await until('document.querySelector(".pass-form details")');
+  const queries=async()=> (await evaluate('window.reads.filter(([table])=>table==="event_passes")')).map(([,q])=>new URLSearchParams(q));
+  assert.equal((await queries()).length,0);
+  await evaluate('document.querySelector(".pass-form details summary").click()');
+  await until('document.querySelectorAll(".pass-form details details").length===50');
+  const [roster]=await queries();
+  assert.equal(roster.get("select"),"holder,attendee,used");
+  assert.equal(roster.get("limit"),"51");
+  await evaluate('document.querySelector(".pass-form details button").click()');
+  await until('document.querySelectorAll(".pass-form details details").length===51');
+  assert.equal((await queries()).length,2);
+  await evaluate('document.querySelector(".pass-form details details summary").click()');
+  await until('document.querySelector(".pass-form").innerText.includes("Sample College")');
+  const answer=(await queries())[2];
+  assert.equal(answer.get("select"),"answers");
+  assert.equal(answer.get("event_id"),roster.get("event_id"));
+  assert.equal(answer.get("holder"),"eq.eeeeeeee-1111-4222-8333-000000000400");
+  await chooseEvent(2);
+  await until('!document.querySelector(".pass-form details details")');
+  assert.equal((await queries()).length,3);
+  console.log("PASS scoped student tickets, paginated admin list and on-demand answers without QR tokens");
 
   await visit("/");
   await until('document.querySelector(".trend-card a[href*=event]") && document.querySelector(".discover-strip a[href*=event]")');
