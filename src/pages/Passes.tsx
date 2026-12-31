@@ -28,6 +28,14 @@ function readTickets(holder:string,eventId?:string){
 }
 function OwnedPasses({holder,event}:{holder:string;event?:EventRecord}){
  const [list,set]=useState<Pass[]>(),[error,say]=useState(""),[busy,wait]=useState(false),[rev,reload]=useState(0);
+ const [checkOnly,check]=useState(false);
+ const pending=useRef(false);
+ const uploads=useRef(new WeakMap<File,string>());
+ const active=useRef(false);
+ useEffect(()=>{
+   active.current=true;
+   return ()=>{active.current=false};
+ },[]);
  useEffect(()=>{
    const controller=new AbortController();
    void readTickets(holder,event?.id).abortSignal(controller.signal).then(({error,data})=>{
@@ -42,26 +50,71 @@ function OwnedPasses({holder,event}:{holder:string;event?:EventRecord}){
  const ticket=list.find(p=>p.event_id===event.id);
  if(ticket)return <Ticket p={ticket}/>;
  return <form className="pass-form" onSubmit={async e=>{
- e.preventDefault();if(busy)return;const form=new FormData(e.currentTarget);wait(true);say("");
- try{
- const fields=[];
- for(const [i] of (event.questions||[]).entries()){
- const f=form.get("q"+i);
- if(f instanceof File && f.size){
- if(f.size>5242880)throw Error("Files must be under 5 MB.");
- const path=holder+"/"+event.id+"/"+crypto.randomUUID();
- const r=await db.storage.from("event-docs").upload(path,f);if(r.error)throw Error("Upload failed. Use a PDF, JPG or PNG up to 5 MB.");fields.push(path);
- }else fields.push(typeof f==="string"?f:"");
- }
- const r=await db.rpc("event_gate",{ev:event.id,person:form.get("name"),fields});
- if(r.error)throw Error(r.error.message==="Registration closed"?r.error.message:"Couldn’t confirm registration. Check My tickets before retrying.");
- set(undefined);reload(n=>n+1);
- }catch(e){say((e as Error).message)}finally{wait(false)}
+   e.preventDefault();
+   if(pending.current)return;
+   pending.current=true;
+   const form=new FormData(e.currentTarget);
+   wait(true);
+   say("");
+   let confirming=checkOnly;
+   try{
+     if(!checkOnly){
+       const values=(event.questions||[]).map((_,i)=>form.get("q"+i));
+       for(const value of values){
+         if(value instanceof File && value.size>5242880){
+           say("Each file must be 5 MB or smaller.");
+           return;
+         }
+       }
+       const fields:string[]=[];
+       for(const value of values){
+         if(!active.current)return;
+         if(value instanceof File && value.size){
+           let path=uploads.current.get(value);
+           if(!path){
+             path=holder+"/"+event.id+"/"+crypto.randomUUID();
+             const result=await db.storage.from("event-docs").upload(path,value,{cacheControl:"0"});
+             if(result.error){
+               say("Upload failed. Check your connection and use a PDF, JPG or PNG up to 5 MB.");
+               return;
+             }
+             uploads.current.set(value,path);
+           }
+           fields.push(path);
+         }else fields.push(typeof value==="string"?value:"");
+       }
+       if(!active.current)return;
+       confirming=true;
+       const result=await db.rpc("event_gate",{ev:event.id,person:form.get("name"),fields})
+         .abortSignal(AbortSignal.timeout?.(20000) ?? new AbortController().signal);
+       if(result.error && result.status>=400 && result.status<500 && result.status!==408){
+         say(result.error.message==="Registration closed" ? "Registration closed."
+           : "Couldn’t register. Check your answers and try again.");
+         return;
+       }
+     }
+     // The write may have succeeded even if its response never arrived.
+     // Only read back the existing ticket. Never automatically replay a submission.
+     if(!active.current)return;
+     const result=await readTickets(holder,event.id)
+       .abortSignal(AbortSignal.timeout?.(15000) ?? new AbortController().signal);
+     if(result.error)throw Error();
+     check(false);
+     if(result.data.length)set(result.data as Pass[]);
+     else say("No ticket found yet. Your answers are still here. Try again.");
+   }catch{
+     check(confirming);
+     say(confirming ? "We couldn’t confirm your ticket. Check again when you’re online."
+       : "Couldn’t upload your file. Check your connection and try again.");
+   }finally{
+     pending.current=false;
+     wait(false);
+   }
  }}>
- <h3>Free admission</h3><label>Full name<input required name="name" autoComplete="name" maxLength={100} pattern=".*\S.*"/></label>
- {event.questions?.map((q,i)=><label key={i}>{q.label}{!q.required&&" (optional)"}<input name={"q"+i} type={q.type} required={q.required} maxLength={1500} accept=".jpg,.jpeg,.png,.pdf"/>{q.type==="file"&&"PDF, JPG or PNG · 5 MB max"}</label>)}
+ <h3>Free admission</h3><label>Full name<input disabled={busy||checkOnly} required name="name" autoComplete="name" maxLength={100} pattern=".*\S.*"/></label>
+ {event.questions?.map((q,i)=><label key={i}>{q.label}{!q.required&&" (optional)"}<input disabled={busy||checkOnly} name={"q"+i} type={q.type} required={q.required} maxLength={1500} accept=".jpg,.jpeg,.png,.pdf"/>{q.type==="file"&&"PDF, JPG or PNG · 5 MB max"}</label>)}
  <small>JAVLIN admins can review your details and uploads for event entry.</small>
- <button className="btn-primary" disabled={busy}>{busy?"Issuing…":"Get free ticket"}</button><p role="alert">{error}</p></form>;
+ <button className="btn-primary" disabled={busy}>{checkOnly?(busy?"Checking…":"Check ticket"):busy?"Issuing…":"Get free ticket"}</button><p role="alert">{error}</p></form>;
 }
 export function Gate({events}:{events:EventRecord[]}){
  const [id,select]=useState(""),[running,start]=useState(false),[note,say]=useState(""),[rev,refresh]=useState(0);

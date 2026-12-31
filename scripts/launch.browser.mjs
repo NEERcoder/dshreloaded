@@ -104,6 +104,22 @@ function fixtures(){
     if(table==="user")data=user;
     if(table==="is_admin")data=location.pathname==="/admin";
     if(table==="admin_users" && location.pathname==="/admin")data=[{id:id(320),user_id:user.id,role:"admin"}];
+    if(url.pathname.startsWith("/storage/v1/object/event-docs/")){
+      window.uploads=(window.uploads||0)+1;
+      return Response.json({Key:url.pathname.split("/object/")[1]});
+    }
+    if(table==="event_gate"){
+      window.registration=JSON.parse(options.body);
+      window.ticket={event_id:window.registration.ev,attendee:window.registration.person,
+        token:id(890),summary:{title:"Mock event",org:"Society",venue:"Campus"}};
+      // Simulate a commit followed by a lost response and an offline read.
+      window.cannotConfirm=true;
+      return Response.json({message:"Connection lost"},{status:503});
+    }
+    if(table==="event_passes" && window.ticket){
+      if(window.cannotConfirm)return Response.json({message:"Unavailable"},{status:503});
+      data=[window.ticket];
+    }
     if(table==="event_passes" && location.pathname==="/admin"){
       if(url.searchParams.get("select")==="answers") data=[{answers:[{label:"College",type:"text",value:"Sample College"}]}];
       else {
@@ -227,6 +243,26 @@ try {
   assert.equal(params.get("holder"),"eq.eeeeeeee-1111-4222-8333-000000000099");
   assert.equal(params.get("event_id"),"eq.eeeeeeee-1111-4222-8333-000000000002");
   assert.equal(params.get("select"),"token,event_id,attendee,used,summary");
+  await evaluate(`(()=>{
+    const form=document.querySelector("form.pass-form");
+    form.elements.name.value="Example Student";
+    form.elements.q0.value="Sample College";
+    form.elements.q1.value="student@example.test";
+    const files=new DataTransfer();
+    files.items.add(new File(["%PDF-1.7"],"attachment.pdf",{type:"application/pdf"}));
+    form.elements.q2.files=files.files;
+    form.requestSubmit(); form.requestSubmit();
+  })()`);
+  await until('document.querySelector("form.pass-form button")?.textContent==="Check ticket"');
+  assert.equal(await evaluate('document.querySelector("form.pass-form [name=q0]").value'),"Sample College");
+  assert.equal(await evaluate("window.registration.fields[0]"),"Sample College");
+  assert.match(await evaluate("window.registration.fields[2]"),/^eeeeeeee-1111-4222-8333-000000000099\/eeeeeeee-1111-4222-8333-000000000002\//);
+  await evaluate('window.cannotConfirm=false; document.querySelector("form.pass-form button").click()');
+  await until('document.querySelector(".event-focus .pass svg")');
+  assert.equal(await evaluate('window.reads.filter(([table])=>table==="event_gate").length'),1);
+  assert.equal(await evaluate("window.uploads"),1);
+  console.log("PASS lost registration response recovered without a second submission or upload");
+
   await visit("/admin");
   await until('document.querySelector(".jv-admin")');
   await evaluate('location.hash="events"');
