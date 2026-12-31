@@ -207,6 +207,7 @@ try {
     await visit("/events");
     await until('document.querySelector(".event-tile a")');
     await pause(300);
+    assert.deepEqual(await evaluate('[...document.querySelectorAll(".event-tile img[alt$=poster]")].slice(0,2).map(i=>i.loading)'),["eager","lazy"]);
     const list=await evaluate('document.querySelector(".feed-scroll").getBoundingClientRect().height');
     assert.ok(list>100,"No visible event list at "+width);
     const position=await evaluate(`(()=>{
@@ -326,6 +327,7 @@ try {
   await until('document.querySelector(".trend-card a[href*=event]") && document.querySelector(".discover-strip a[href*=event]")');
   // This build has no Firebase key. Guests should never load either optional SDK.
   assert.deepEqual(await evaluate('performance.getEntriesByType("resource").filter(r=>/firebase|messaging|analytics/i.test(r.name)).map(r=>r.name)'),[]);
+  assert.deepEqual(await evaluate('[...document.querySelectorAll(".trend-card .trend__poster img")].slice(0,2).map(i=>i.loading)'),["eager","lazy"]);
   const home=await evaluate("window.reads");
   assert.equal(home.filter(([table])=>table==="events").length,1,JSON.stringify(home));
   assert.equal(home.filter(([table,,method])=>table==="opportunities" && method==="HEAD").length,0);

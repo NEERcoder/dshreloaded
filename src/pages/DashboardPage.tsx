@@ -612,10 +612,7 @@ function AccountDashboard() {
       <PageShell title="Dashboard | JAVLIN" backgroundPreset="explore">
         <div className="dash">
           <div className="dash__inner">
-            <div className="dash-boot" role="status" aria-live="polite">
-              <span className="dash-boot__spinner" aria-hidden="true" />
-              Loading your dashboard…
-            </div>
+            <DashboardLoading/>
           </div>
         </div>
       </PageShell>
@@ -642,10 +639,7 @@ function AccountDashboard() {
         <input hidden ref={avatarInputRef} id={avatarInputId} type="file" accept="image/png,image/jpeg,image/webp" onChange={handleAvatarChange} />
         <div className="dash__inner">
           {dataLoading && !profile && !loadError ? (
-            <div className="dash-boot" role="status" aria-live="polite">
-              <span className="dash-boot__spinner" aria-hidden="true" />
-              Loading your dashboard…
-            </div>
+            <DashboardLoading/>
           ) : loadError ? (
             <div className="dash-card">
               <div className="dash-empty dash-empty--error" role="alert">
@@ -1210,4 +1204,16 @@ function AccountDashboard() {
       ) : null}
     </PageShell>
   );
+}
+
+function DashboardLoading() {
+  return <div className="dash-boot" role="status">
+    <span className="sr-only">Loading your dashboard…</span>
+    <div className="dashboard-placeholder" aria-hidden="true">
+      <div className="dashboard-placeholder__heading"/>
+      <div className="dashboard-placeholder__profile"><i/><i/><i/></div>
+      <div className="dashboard-placeholder__tools"/>
+      <div/><div/>
+    </div>
+  </div>;
 }

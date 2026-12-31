@@ -91,7 +91,7 @@ function Category({tab}:{tab:number}){
       <div><Link href={category.href} aria-label={"View all "+category.label}>View all <Icon name="arrow" className="-rotate-45"/></Link>
       </div>
     </div>
-    <div className="discover-strip" key={tab} ref={rail} data-swipe-ignore aria-label={category.label} role="region">
+    <div className="discover-strip" aria-busy={rows===undefined} key={tab} ref={rail} data-swipe-ignore aria-label={category.label} role="region">
       {rows===undefined?<p role="status">Loading {category.label.toLowerCase()}…</p>:
         rows===null?<p role="alert">Couldn’t load previews. <button onClick={()=>save(undefined)}>Try again</button></p>:
         !rows.length?<p>No open {category.label.toLowerCase()} right now.</p>:

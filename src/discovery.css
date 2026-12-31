@@ -420,3 +420,11 @@
 .trend-play:hover {background:#1057cd}
 .trend-play svg {width:19px;height:19px}
 .trend-controls .link-pill {min-height:38px}
+
+/* Reserve the poster, its caption and the first preview row while data loads. */
+.trend-placeholder {min-width:0;background:#fff;border-radius:15px;overflow:hidden}
+.trend-placeholder .trend__poster {border-radius:0}
+.trend-placeholder__copy {height:155px;padding:14px 11px}
+.trend-placeholder__copy i:first-child {width:45%}
+.trend-placeholder__copy i:last-child {width:72%}
+.preview-category .discover-strip[aria-busy=true] {min-height:136px}

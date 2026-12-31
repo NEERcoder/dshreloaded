@@ -4696,3 +4696,18 @@
 }
 .dashboard-panels .dv-card--comps a.dash-pill::before { flex:none; }
 .dashboard-panels .dv-card--comps a.dash-pill:hover { text-decoration:underline; }
+
+/* Keep the footer below the viewport throughout auth and profile reads. */
+.dash .dash-boot {min-height:calc(100svh - 64px);align-items:flex-start}
+.dashboard-placeholder{width:100%;display:grid;gap:16px;grid-template-columns:1fr 1fr}
+.dashboard-placeholder>div{height:160px;background:#fff;border-radius:16px}
+.dashboard-placeholder .dashboard-placeholder__heading{height:40px;background:transparent}
+.dashboard-placeholder .dashboard-placeholder__profile{grid-column:1/-1;height:158px;padding:18px}
+.dashboard-placeholder__profile i,.trend-placeholder__copy i{display:block;height:13px;margin-bottom:10px;background:#e9eff6;border-radius:6px}
+.dashboard-placeholder__profile i:first-child{height:42px;width:42px;border-radius:50%}
+.dashboard-placeholder__profile i:nth-child(2){width:40%}
+.dashboard-placeholder .dashboard-placeholder__tools{grid-column:1/-1;height:44px}
+@media(max-width:767px){
+  .dashboard-placeholder{grid-template-columns:1fr}
+  .dashboard-placeholder .dashboard-placeholder__profile{height:236px}
+}
