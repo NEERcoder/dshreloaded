@@ -1,3 +1,4 @@
+import {readDraft, forgetDraft} from "../lib/tabDraft";
 import {EntryById} from "../components/opportunities/EntryButton";
 import {lazy as loadAssessment,Suspense as AssessmentBoundary} from "react";
 const AssessmentUpdates=loadAssessment(()=>import("../assessments/Links"));
@@ -286,12 +287,14 @@ function AccountDashboard() {
       setLoadError(profileResult.error);
     } else if (profileResult.data) {
       const p = profileResult.data;
+      if (uid) forgetDraft(uid, "profile");
       setProfile(p);
       setForm(formFromProfile(p));
       setEditing(false);
     } else {
       setProfile(null);
-      setForm(blankDashboardForm);
+      const basics = uid ? readDraft(uid, "profile") : null;
+      setForm({...blankDashboardForm,...basics});
       setEditing(true);
     }
     setDataLoading(false);
@@ -365,6 +368,7 @@ function AccountDashboard() {
       return;
     }
 
+    forgetDraft(result.data.userId,"profile");
     if (!profile) setCreated(true);
     setPendingPhoto(null);
     setAvatarError(null);
@@ -656,7 +660,7 @@ function AccountDashboard() {
             <ProfileCreated isPublic={profile.isPublic} busy={visibilitySaving} error={visibilityError}
               toggle={toggleVisibility} finish={()=>setCreated(false)} />
           ) : !profile || editing ? (
-            <ProfileEditor profile={profile} form={form} setForm={setForm} colleges={colleges}
+            <ProfileEditor owner={user.id} profile={profile} form={form} setForm={setForm} colleges={colleges}
               photo={avatarSrc} photoError={avatarError}
               choosePhoto={pickPhoto} discardPhoto={pendingPhoto ? ()=>setPendingPhoto(null) : undefined}
               saving={saving} saveError={saveError} onSubmit={save} onCancel={cancelEdit}/>

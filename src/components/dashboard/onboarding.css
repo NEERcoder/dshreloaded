@@ -112,3 +112,10 @@
 .student-visibility button:hover {background:#eaf2ff}
 .student-visibility p[role=alert] {width:100%;color:#a12230}
 .dash .profile-college {display:flex;align-items:center;gap:4px;overflow-wrap:anywhere;color:#183e74;font-size:14px;font-weight:650;line-height:1.3;margin-top:5px}
+
+.setup-later {margin-top:16px;border-top:1px solid var(--setup-line);color:var(--setup-muted)}
+.setup-later :is(summary,button) {min-height:44px;color:var(--setup-blue);font-size:15px;font-weight:650;cursor:pointer;padding:10px 2px}
+.setup-later p {line-height:1.5;font-size:15px}
+.setup-later div {display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between}
+.setup-later button:last-child {color:var(--setup-muted)}
+.setup-later [role=alert] {color:#942539}

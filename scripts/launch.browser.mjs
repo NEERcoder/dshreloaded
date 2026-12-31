@@ -176,7 +176,7 @@ function fixtures(){
     if(table==="events")data=url.searchParams.has("id")?events.filter(e=>"eq."+e.id===url.searchParams.get("id")):events;
     if(table==="student_chat")data=0;
     if(table==="colleges")data=[{id:id(96),name:"College",slug:"college",location:"Delhi",categories:[]}];
-    if(table==="get_own_profile")data=[{id:id(97),user_id:user.id,gender:"other",course:"BA",year_of_study:2,full_name:"Example Student",is_public:true}];
+    if(table==="get_own_profile")data=location.search.includes("new-user")?[]:[{id:id(97),user_id:user.id,gender:"other",course:"BA",year_of_study:2,full_name:"Example Student",is_public:true}];
     const headers={"content-type":"application/json","content-range":"*/0"};
     return new Response(options.method==="HEAD"?null:JSON.stringify(data),{headers});
   };
@@ -468,6 +468,22 @@ try {
   }
   console.log("PASS dashboard mobile-number prompt and shortcuts at 320, 360, 390, 768 and 1280px");
   await cmd("Emulation.setDeviceMetricsOverride",{width:360,height:800,deviceScaleFactor:1,mobile:true});
+  await visit("/dashboard?new-user");
+  await until('document.querySelector("#setup-name")');
+  await evaluate('document.querySelector(".setup-primary").click()');
+  await until('document.activeElement.id==="setup-name" && document.activeElement.getAttribute("aria-describedby")==="setup-error"');
+  await cmd("Input.insertText",{text:"Example Student"});
+  await evaluate('document.querySelector(".setup-primary").click()');
+  await until('document.querySelector("#setup-college")');
+  await evaluate('document.querySelector(".setup-later summary").click();document.querySelector(".setup-later button").click()');
+  await until('location.pathname==="/"');
+  await visit("/dashboard?new-user&resume");
+  await until('document.querySelector("#setup-college")');
+  await evaluate('document.querySelector(".setup-secondary").click()');
+  await until('document.querySelector("#setup-name")?.value==="Example Student"');
+  await evaluate('document.querySelector(".setup-later summary").click();document.querySelector(".setup-later button:last-child").click()');
+  await until('location.pathname==="/" && !Object.keys(sessionStorage).some(k=>k.startsWith("javlin.form."))');
+  console.log("PASS new profile error focus, finish later, resume correct step and discard");
   await visit("/admin/assessments");
   await until('document.querySelector(".ax-paper-row .ax-primary")');
   await evaluate('document.querySelector(".ax-paper-row .ax-primary").click()');
