@@ -102,8 +102,8 @@ function fixtures(){
       return Response.json(table==="signup"?user:{});
     }
     if(table==="user")data=user;
-    if(table==="is_admin")data=location.pathname==="/admin";
-    if(table==="admin_users" && location.pathname==="/admin")data=[{id:id(320),user_id:user.id,role:"admin"}];
+    if(table==="is_admin")data=location.pathname.startsWith("/admin");
+    if(table==="admin_users" && location.pathname.startsWith("/admin"))data=[{id:id(320),user_id:user.id,role:"admin"}];
     if(url.pathname.startsWith("/storage/v1/object/event-docs/")){
       window.uploads=(window.uploads||0)+1;
       return Response.json({Key:url.pathname.split("/object/")[1]});
@@ -127,6 +127,33 @@ function fixtures(){
         const limit=Number(url.searchParams.get("limit"));
         data=Array.from({length:51},(_,i)=>({holder:id(400+i),attendee:"Student "+i,used:null})).slice(from,from+limit);
       }
+    }
+    if(table==="assessment_student" && location.search==="?widget-test"){
+      data=window.failedWidget?[{id:id(600),title:"Test interview"}]:[null];
+      window.failedWidget=true;
+    }
+    if(table==="assessment_admin"){
+      const {p_op,p_data}=JSON.parse(options.body);
+      window.adminReads??=[];
+      window.adminReads.push([p_op,p_data]);
+      const paper={id:id(600),title:"Mock assessment",kind:"interview",published:true,active:0,
+        attempts:1,opens:"2026-01-01",closes:"2026-01-02",count:1,settings:{},
+        questions:[{id:id(601),type:"video",text:"What did you learn?",points:10}]};
+      const review={id:id(602),name:"Mock candidate",submitted:"2026-01-01",started:"2026-01-01",
+        strikes:0,events:[],media:window.checked?["video-0"]:[],marks:{},answers:{}};
+      if(p_op==="list")data={papers:[paper],targets:[]};
+      if(p_op==="get")data=paper;
+      if(p_op==="roster"){
+        if(window.offlineRoster)return Response.json({message:"Unavailable"},{status:400});
+        data=[review];
+      }
+      if(p_op==="review")data=review;
+    }
+    if(table==="assessment-media"){
+      if(options.body.get("action")!=="recover" || options.body.get("attempt")!==id(602))
+        return Response.json({error:"Wrong attempt"},{status:400});
+      window.checked=true;
+      return Response.json({recovered:["video-0"],remaining:0});
     }
     if(table==="saved_listings")data=[6,5,4,3,2,1].map(i=>({opportunity_id:id(i)}));
     if(table==="opportunities" && url.searchParams.get("id")?.startsWith("in.")){
@@ -317,6 +344,61 @@ try {
   assert.equal(new URLSearchParams(batches[0][1]).get("id").split(",").length,6);
   console.log("PASS six saves in one read with original order and unavailable row");
   await cmd("Emulation.setDeviceMetricsOverride",{width:360,height:800,deviceScaleFactor:1,mobile:true});
+  await visit("/admin/assessments");
+  await until('document.querySelector(".ax-paper-row .ax-primary")');
+  await evaluate('document.querySelector(".ax-paper-row .ax-primary").click()');
+  await until('document.querySelector("button.ax-row.ax-card")');
+  const rosterReads=async()=>evaluate('window.adminReads.filter(([op])=>op==="roster").map(([,q])=>q.search)');
+  await evaluate(`(()=>{
+    const input=document.querySelector("input[aria-label^='Search attempts']");
+    window.offlineRoster=true;
+    for(const text of ["M","Mo","Mock"]){
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(input,text);
+      input.dispatchEvent(new Event("input",{bubbles:true}));
+    }
+  })()`);
+  await until('document.querySelector(".ax [role=alert] button")');
+  assert.deepEqual(await rosterReads(),["","Mock"]);
+  await evaluate('window.offlineRoster=false; document.querySelector(".ax [role=alert] button").click()');
+  await until('document.querySelector("button.ax-row.ax-card")');
+  assert.equal(await evaluate('document.querySelector("input[type=search]").value'),"Mock");
+  await evaluate('document.querySelector("button.ax-row.ax-card").click()');
+  await until('document.querySelector(".ax-card textarea")');
+  await evaluate(`(()=>{
+    const set=(el,value)=>{
+      Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el),"value").set.call(el,value);
+      el.dispatchEvent(new Event("input",{bubbles:true}));
+    };
+    set(document.querySelector(".ax-review input"),"7");
+    set(document.querySelector(".ax-card textarea"),"Unsaved notes");
+  })()`);
+  await evaluate('document.querySelector(".ax-card button[aria-busy]").click()');
+  await until('document.body.innerText.includes("Recovered 1 file.") && document.body.innerText.includes("video-0")');
+  assert.equal(await evaluate('document.querySelector(".ax-card textarea").value'),"Unsaved notes");
+  assert.equal(await evaluate('document.querySelector(".ax-review input").value'),"7");
+  assert.equal(await evaluate('window.reads.filter(([table])=>table==="assessment-media").length'),1);
+  assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'));
+  assert.deepEqual(await rosterReads(),["","Mock","Mock"]);
+  console.log("PASS one debounced roster search, retry and zero roster reads while grading");
+  console.log("PASS admin recovers one recording at 360px without losing unsaved marks or notes");
+  await visit("/dashboard?widget-test");
+  await until('document.body.innerText.includes("couldn’t load assessment updates")');
+  await until('document.querySelector(".dv-card--requests")?.textContent.includes("Peer 1")');
+  await evaluate('setTimeout(()=>document.querySelector("section[role=alert] button").click(),30)');
+  await until('document.body.innerText.includes("Test interview")');
+  assert.equal(await evaluate('window.reads.filter(([t])=>t==="student_connections").length'),1);
+  console.log("PASS a failed assessment widget can retry without unmounting the dashboard");
+
+  await cmd("Network.enable");
+  await cmd("Network.setCacheDisabled",{cacheDisabled:true});
+  await cmd("Network.setBlockedURLs",{urls:["*/assets/EventsPage-*.js"]});
+  await visit("/events");
+  await until('document.body.innerText.includes("couldn’t load this page")');
+  assert.ok(await evaluate('document.querySelector("section[role=alert]").innerText.includes("Reload page")'));
+  await cmd("Network.setBlockedURLs",{urls:[]});
+  await evaluate('setTimeout(()=>document.querySelector("section[role=alert] button").click(),30)');
+  await until('document.querySelector(".event-tile a")');
+  console.log("PASS failed page bundle has a working reload action");
   let first;
   for (const message of ["Invalid login credentials","Email not confirmed","User not found"]) {
     await authForm("login",message);

@@ -3,6 +3,7 @@ import {lazy as loadAssessment,Suspense as AssessmentBoundary} from "react";
 const AssessmentUpdates=loadAssessment(()=>import("../assessments/Links"));
 import { getSavedListingDetails, type SavedListingView } from "../lib/savedListingDetails";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ChangeEvent } from "react";
+import SectionBoundary from "../components/SectionBoundary";
 import PageShell from "../components/PageShell";
 import Icon from "../components/Icon";
 import PackIcon, { type IconName } from "../components/ui/Icon";
@@ -667,7 +668,7 @@ function AccountDashboard() {
             <>
               <div className="flex flex-wrap items-center justify-between gap-2"><h1 className="dash-v2__title">Dashboard</h1><Link href="/assessments" className="btn-primary text-xs">My assessments →</Link></div>
 
-              {user && <AssessmentBoundary fallback={null}><AssessmentUpdates/></AssessmentBoundary>}
+              {user && <SectionBoundary area="assessment updates"><AssessmentBoundary fallback={null}><AssessmentUpdates/></AssessmentBoundary></SectionBoundary>}
               {bannerBadge ? (
                 <section className="dash-unlock is-pop" aria-live="polite" aria-label="New badge unlocked">
                   <span className="dash-unlock__icon-wrap" aria-hidden="true">

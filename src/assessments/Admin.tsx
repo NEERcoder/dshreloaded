@@ -9,6 +9,7 @@ import {
   labels,
   media,
   needsStorage,
+  readRoster,
   settings,
   stamp,
   type Kind,
@@ -758,7 +759,7 @@ function Clip({ slot, attempt }: { slot: string; attempt: string }) {
   }
   if (!url)
     return (
-      <button onClick={() => void show()}>
+      <button disabled={msg==="Loading…"} onClick={() => void show()}>
         {slot} · {msg || "View"}
       </button>
     );
@@ -781,23 +782,75 @@ function Results({ p, back }: { p: Paper; back: () => void }) {
     [query, search] = useState(""),
     [offset, page] = useState(0),
     [msg, tell] = useState(""),
-    [busy, wait] = useState(false);
+    [busy, wait] = useState(false),
+    [checking, setChecking] = useState(false);
   const id = p.id;
+  const reviewing = !!r;
+  const [rosterState, setRosterState] = useState<"loading"|"ready"|"error">("loading");
+  const [revision, reload] = useState(0);
   useEffect(() => {
-    let ok = true;
-    const load = () =>
-      admin<Review[]>("roster", { id, offset, search: query })
-        .then((x) => {
-          if (ok) set(x);
-        })
-        .catch((e) => tell(explain(e)));
-    void load();
-    const timer = setInterval(load, 30000);
-    return () => {
-      ok = false;
-      clearInterval(timer);
+    // An open review owns its own edits. It never needs roster polling.
+    if (reviewing) return;
+    let disposed=false;
+    let timer: number;
+    let controller: AbortController | undefined;
+    set([]);
+    setRosterState("loading");
+    const load=async()=>{
+      if (document.hidden || disposed || controller) return;
+      const request=new AbortController();
+      controller=request;
+      const timeout=window.setTimeout(()=>request.abort(),12000);
+      try {
+        const result=await readRoster({id,offset,search:query}, request.signal);
+        if(disposed || controller!==request)return;
+        set(result);
+        setRosterState("ready");
+      } catch {
+        if(!disposed && controller===request)setRosterState("error");
+      } finally {
+        clearTimeout(timeout);
+        if(!disposed && controller===request){
+          controller=undefined;
+          timer=window.setTimeout(load,30000);
+        }
+      }
     };
-  }, [id, query, offset, r]);
+    const stop=()=>{
+      clearTimeout(timer);
+      controller?.abort();
+      controller=undefined;
+    };
+    const visibility=()=>{
+      stop();
+      if(!document.hidden)void load();
+    };
+    document.addEventListener("visibilitychange",visibility);
+    timer=window.setTimeout(load,query?300:0);
+    return ()=>{
+      disposed=true;
+      stop();
+      document.removeEventListener("visibilitychange",visibility);
+    };
+  },[id,query,offset,reviewing,revision]);
+  async function checkUploads(attempt: string) {
+    setChecking(true);
+    try {
+      const result: {recovered: string[]; remaining: number} = await media("recover", attempt);
+      // Re-read the confirmed list even if a previous response was lost.
+      // Keep the reviewer's unsaved marks, notes and decision intact.
+      const current = await admin<Review>("review", {id, attempt});
+      view(previous => previous?.id===attempt ? {...previous, media:current.media} : previous);
+      const count = result.recovered.length;
+      tell([
+        count ? `Recovered ${count} ${count===1?"file":"files"}.` : "",
+        result.remaining ? `${result.remaining} still unconfirmed. Try again after the upload finishes.` : "",
+        !count && !result.remaining ? "No pending uploads found for this attempt." : "",
+      ].filter(Boolean).join(" "));
+    } finally {
+      setChecking(false);
+    }
+  }
   async function run(fn: () => Promise<void>) {
     wait(true);
     tell("");
@@ -812,7 +865,7 @@ function Results({ p, back }: { p: Paper; back: () => void }) {
   return (
     <>
       <div className="ax-row">
-        <button onClick={r ? () => view(undefined) : back}>
+        <button disabled={busy} onClick={r ? () => {tell(""); view(undefined)} : back}>
           ← {r ? "Attempts" : "Overview"}
         </button>
         {!r && !p.released && (
@@ -835,7 +888,7 @@ function Results({ p, back }: { p: Paper; back: () => void }) {
         )}
       </div>
       <h2>{p.title}</h2>
-      {msg && <p className="ax-note">{msg}</p>}
+      {msg && <p role="status" className="ax-note">{msg}</p>}
       {r ? (
         <section className="ax-card">
           <h2>{name}</h2>
@@ -851,6 +904,12 @@ function Results({ p, back }: { p: Paper; back: () => void }) {
               </p>
             ))}
           </details>
+          {needsStorage(p) && <div className="ax-actions">
+            <button type="button" disabled={busy} aria-busy={checking}
+              onClick={() => void run(() => checkUploads(r.id))}>
+              {checking ? "Checking Drive…" : "Check pending uploads"}
+            </button>
+          </div>}
           {r.media.length === 0 && (
             <p className="ax-note">No saved media is available for this attempt.</p>
           )}
@@ -982,6 +1041,7 @@ function Results({ p, back }: { p: Paper; back: () => void }) {
         <>
           <input
             type="search"
+            aria-label="Search attempts by student name or attempt ID"
             placeholder="Student name or attempt ID"
             value={query}
             onChange={(e) => {
@@ -989,7 +1049,12 @@ function Results({ p, back }: { p: Paper; back: () => void }) {
               page(0);
             }}
           />
-          {!rows.length && <p className="ax-card">No matching attempts yet.</p>}
+          {rosterState==="loading" && <p role="status">Loading attempts…</p>}
+          {rosterState==="error" && <div role="alert" className="ax-row">
+            <span>Couldn’t refresh attempts. Check your connection.</span>
+            <button onClick={()=>reload(n=>n+1)}>Retry</button>
+          </div>}
+          {rosterState==="ready" && !rows.length && <p className="ax-card">No matching attempts yet.</p>}
           {rows.map((x) => (
             <button
               key={x.id}

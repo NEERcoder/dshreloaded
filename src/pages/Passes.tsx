@@ -5,6 +5,7 @@ import {useAuth} from "../context/AuthContext";
 import {Link} from "../lib/router";
 import type {EventRecord} from "../lib/eventsAccess";
 import EventResponses from "../components/admin/EventResponses";
+import SectionBoundary from "../components/SectionBoundary";
 import PageShell from "../components/PageShell";
 export type Question={label:string,type:string,required:boolean};
 type Pass={token:string;event_id:string;attendee:string;used:string;summary:{title:string;org:string;logo:string;venue:string;start:string}};
@@ -156,6 +157,6 @@ export function Gate({events}:{events:EventRecord[]}){
    ? <button className="btn-primary" onClick={()=>{say("");start(!running)}}>{running?"Stop camera":"Scan one ticket"}</button>
    : <p>Check-in is off. You can still review existing registrations.</p>}
  {canScan&&running&&<video muted playsInline ref={video}/>}<strong role="status" style={{color:note.startsWith("Admit")?"green":"#ad1632"}}>{note}</strong>
- <EventResponses key={id} eventId={id} revision={rev}/></>}
+ <SectionBoundary key={id} area="registration responses"><EventResponses eventId={id} revision={rev}/></SectionBoundary></>}
  </section>
 }
