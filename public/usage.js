@@ -24,6 +24,12 @@
   gtag("config",destination,{...page,send_page_view:false,allow_google_signals:false,
     allow_ad_personalization_signals:false,client_storage:"none",client_id:crypto.randomUUID()});
   gtag("event","page_view",{...page,send_to:destination});
+  if (group==="events") {
+    window.addEventListener("message",event=>{
+      if (event.source!==parent || event.origin!==site || event.data!=="event_registration_complete") return;
+      gtag("event","event_registration_complete",{...page,send_to:destination});
+    });
+  }
   const tag=document.createElement("script");
   tag.async=true;
   tag.referrerPolicy="no-referrer";

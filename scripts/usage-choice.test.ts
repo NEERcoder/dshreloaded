@@ -53,3 +53,40 @@ test("The measurement allowlist fails closed for private, unknown and unsanitise
   assert.equal(publicSection("/events"),"events");
   assert.equal(publicSection("/opportunities/internships"),"internships");
 });
+
+import {beginTicketCount,installTicketCounter} from "../src/lib/ticketMetric.ts";
+test("A confirmation counts once with continuous consent, never after withdrawal or navigation",()=>{
+  const original=Object.getOwnPropertyDescriptor(globalThis,"localStorage");
+  const storage=new Map<string,string>();
+  Object.defineProperty(globalThis,"localStorage",{configurable:true,value:{
+    getItem:(k:string)=>storage.get(k)??null,setItem:(k:string,v:string)=>storage.set(k,v)
+  }});
+  let n=0;
+  let stop=installTicketCounter(()=>{n++;});
+  try{
+    chooseUsage("decline");
+    assert.equal(beginTicketCount(),undefined);
+    chooseUsage("allow");
+    const confirm=beginTicketCount();
+    assert.equal(n,0);
+    confirm?.();confirm?.();
+    assert.equal(n,1);
+    const pending=beginTicketCount();
+    chooseUsage("decline");
+    pending?.();
+    chooseUsage("allow");
+    pending?.();
+    assert.equal(n,1);
+    stop();
+    chooseUsage("allow");
+    assert.equal(beginTicketCount(),undefined);
+    stop=installTicketCounter(()=>{throw Error("Blocked");});
+    pending?.();
+    assert.doesNotThrow(()=>beginTicketCount()?.());
+    assert.equal(n,1);
+  }finally{
+    stop();
+    if(original)Object.defineProperty(globalThis,"localStorage",original);
+    else Reflect.deleteProperty(globalThis,"localStorage");
+  }
+});

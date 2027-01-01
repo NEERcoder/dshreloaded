@@ -1,3 +1,4 @@
+import {beginTicketCount} from "../lib/ticketMetric";
 import {forgetDraft} from "../lib/tabDraft";
 import {useState,useEffect,useRef} from "react";
 import EventRegistrationForm from "../components/EventRegistrationForm";
@@ -34,11 +35,14 @@ function OwnedPasses({holder,event}:{holder:string;event?:EventRecord}){
  const [checkOnly,check]=useState(false);
  const pending=useRef(false);
  const issued=useRef(false);
+ const count=useRef<ReturnType<typeof beginTicketCount>>();
  useEffect(()=>{
    if (!list?.length) return;
    for (const item of list) forgetDraft(holder,`event-${item.event_id}`);
    if (!issued.current) return;
    issued.current=false;
+   count.current?.();
+   count.current=undefined;
    const pass=document.querySelector<HTMLElement>(".event-focus .pass");
    pass?.focus({preventScroll:true});
    pass?.scrollIntoView({block:"center",behavior:"instant"});
@@ -71,6 +75,7 @@ function OwnedPasses({holder,event}:{holder:string;event?:EventRecord}){
    let confirming=checkOnly;
    try{
      if(!checkOnly){
+       count.current=beginTicketCount();
        const values=(event.questions||[]).map((_,i)=>form.get("q"+i));
        for(const value of values){
          if(value instanceof File && value.size>5242880){
@@ -112,7 +117,7 @@ function OwnedPasses({holder,event}:{holder:string;event?:EventRecord}){
        .abortSignal(AbortSignal.timeout?.(15000) ?? new AbortController().signal);
      if(result.error)throw Error();
      check(false);
-     if(result.data.length){issued.current=true;set(result.data as Pass[]);}
+     if(result.data.some(item=>item.event_id===event.id && item.token)){issued.current=true;set(result.data as Pass[]);}
      else say("No ticket found yet. Your answers are still here. Try again.");
    }catch{
      check(confirming);

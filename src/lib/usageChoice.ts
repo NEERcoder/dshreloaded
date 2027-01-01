@@ -9,6 +9,8 @@ export function readChoice():Choice {
 }
 
 let choice=readChoice();
+let revision=0;
+export const choiceRevision=()=>revision;
 const listeners=new Set<()=>void>();
 export const usageChoice=()=>choice;
 export function subscribeChoice(listener:()=>void) {
@@ -18,6 +20,7 @@ export function subscribeChoice(listener:()=>void) {
 function update(next:Choice) {
   if (choice===next) return;
   choice=next;
+  revision++;
   listeners.forEach(listener=>listener());
 }
 

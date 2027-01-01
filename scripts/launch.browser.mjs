@@ -397,7 +397,11 @@ try {
   await until('document.querySelector(".event-tile")');
   assert.deepEqual(await evaluate('[document.querySelector("#events-search").value,document.querySelectorAll(".event-tile").length,window.reads.filter(([t])=>t==="events").length]'),["festival 14",1,3]);
   console.log("PASS event retry makes fresh reads and keeps the current search");
+  await visit("/privacy");
+  await until('document.querySelector(".usage-choice button:last-child")');
+  await evaluate('document.querySelector(".usage-choice button:last-child").click()');
   await visit("/events?event=eeeeeeee-1111-4222-8333-000000000002");
+  await until("window.testReports.length===1");
   await until('document.querySelector(".event-focus .pass-form")');
   assert.equal(await evaluate('document.querySelector(".event-focus h1").textContent'),"Campus festival 2");
   assert.equal(await evaluate('window.reads.filter(([table])=>table==="events").length'),1);
@@ -424,6 +428,7 @@ try {
   await until('document.querySelector("form.pass-form button")?.textContent==="Check ticket"');
   assert.equal(await evaluate('document.querySelector("form.pass-form [name=q0]").value'),"Sample College");
   assert.equal(await evaluate("window.registration.fields[0]"),"Sample College");
+  assert.equal(await evaluate("window.testReports.at(-1).events.length"),1);
   assert.match(await evaluate("window.registration.fields[2]"),/^eeeeeeee-1111-4222-8333-000000000099\/eeeeeeee-1111-4222-8333-000000000002\//);
   await evaluate('window.cannotConfirm=false; document.querySelector("form.pass-form button").click()');
   await until('document.querySelector(".event-focus .pass svg")');
@@ -432,6 +437,20 @@ try {
   console.log("PASS lost registration response recovered without a second submission or upload");
 
   assert.equal(await evaluate('document.activeElement.classList.contains("pass")'),true);
+  await until("window.testReports.at(-1).events.length===2");
+  const afterConfirmation=await evaluate("window.testReports.at(-1).events");
+  assert.deepEqual(afterConfirmation.map(e=>e[0]),["page_view","event_registration_complete"]);
+  assert.deepEqual(Object.keys(afterConfirmation[1][1]).sort(),["page_location","page_referrer","page_title","send_to"]);
+  assert.doesNotMatch(JSON.stringify(afterConfirmation),/example|eeeeeeee|student|attachment|mock event|sample college|ticket|token/i);
+  await evaluate(`document.querySelector('a[href="/tickets"]').click()`);
+  await until('location.pathname==="/tickets" && document.querySelector(".pass svg")');
+  await evaluate('history.back()');
+  await until('document.querySelector(".event-focus .pass svg") && window.testReports.length>=3');
+  assert.deepEqual(await evaluate("window.testReports.at(-1).events.map(e=>e[0])"),["page_view"]);
+  await evaluate(`localStorage.removeItem("javlin.usage.v1");
+    window.dispatchEvent(new StorageEvent("storage",{key:"javlin.usage.v1"}))`);
+  await until('!document.querySelector("iframe[sandbox]")');
+  console.log("PASS ticket confirmation counted once after recovery, no personal fields, no replay on revisit");
   await cmd("Emulation.setDeviceMetricsOverride",{width:320,height:710,deviceScaleFactor:1,mobile:true});
   const longEvent="/events?event=eeeeeeee-1111-4222-8333-000000000002&long=1";
   await visit(longEvent);
@@ -498,6 +517,7 @@ try {
   assert.equal(await evaluate('window.registration.fields[4]'),"");
   await evaluate('window.cannotConfirm=false; document.querySelector(".ticket-entry [type=submit]").click()');
   await until('document.querySelector(".event-focus .pass svg") && !Object.keys(sessionStorage).some(k=>k.startsWith("javlin.form."))');
+  assert.deepEqual(await evaluate("window.testReports"),[]);
   console.log("PASS opt-in ticket draft restores name and college only, cleared on confirmation");
   console.log("PASS ticket validation, focus, review, Back, file retention and one upload at 320px");
 
