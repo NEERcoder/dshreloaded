@@ -173,6 +173,7 @@ function fixtures(){
     if(table==="profiles" && url.searchParams.get("user_id")?.startsWith("in.")){
       data=[1,2,3].map(i=>({user_id:id(i),full_name:"Peer "+i,is_public:true}));
     }
+    if(table==="homepage_animations")data=[{id:id(55),title:"Sample decoration",enabled:true,file_url:"/brand/javlin-nav.webp"}];
     if(table==="events")data=url.searchParams.has("id")?events.filter(e=>"eq."+e.id===url.searchParams.get("id")):events;
     if(table==="student_chat")data=0;
     if(table==="colleges")data=[{id:id(96),name:"College",slug:"college",location:"Delhi",categories:[]}];
@@ -395,8 +396,18 @@ try {
   console.log("PASS scoped student tickets, paginated admin list and on-demand answers without QR tokens");
 
   await cmd("Emulation.setDeviceMetricsOverride",{width:1280,height:800,deviceScaleFactor:1,mobile:false});
+  await cmd("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
   await visit("/");
   await until('document.querySelector(".trend-card a[href*=event]") && document.querySelector(".discover-strip a[href*=event]")');
+  assert.equal(await evaluate('window.reads.filter(([table])=>table==="homepage_animations").length'),0);
+  await cmd("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"no-preference"}]});
+  await until('document.querySelector("img[title=\"Sample decoration\"]")');
+  await cmd("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
+  await until('!document.querySelector("img[title=\"Sample decoration\"]")');
+  await cmd("Emulation.setEmulatedMedia",{features:[]});
+  await until('document.querySelector("img[title=\"Sample decoration\"]")?.complete');
+  assert.equal(await evaluate('window.reads.filter(([table])=>table==="homepage_animations").length'),1);
+  console.log("PASS reduced motion at load and on preference change without refetching");
   const mail=await evaluate(`(()=>{
     const box=document.querySelector(".desk-mail").getBoundingClientRect();
     return {x:box.x+box.width/2,y:box.y+box.height/2};
