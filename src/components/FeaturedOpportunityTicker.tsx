@@ -89,7 +89,7 @@ function PosterStrip({ items, loading, expanded, overflow, onOverflow, onBroken,
     let hovering = false;
     const schedule = () => {
       window.clearTimeout(timer);
-      if (!visible || touching || hovering || document.hidden || row.matches(":focus-within")) return;
+      if (!visible || touching || hovering || document.hidden || row.parentElement?.matches(":focus-within")) return;
       timer = window.setTimeout(() => {
         if (!document.querySelector('dialog[open], [aria-modal="true"], .mobile-section-bar [aria-expanded="true"]')) step(1);
         schedule();
@@ -109,8 +109,8 @@ function PosterStrip({ items, loading, expanded, overflow, onOverflow, onBroken,
     window.addEventListener("pointerup", end, opts);
     window.addEventListener("pointercancel", end, opts);
     row.addEventListener("scroll", schedule, opts);
-    row.addEventListener("focusin", schedule, opts);
-    row.addEventListener("focusout", () => queueMicrotask(schedule), opts);
+    row.parentElement?.addEventListener("focusin", schedule, opts);
+    row.parentElement?.addEventListener("focusout", () => queueMicrotask(schedule), opts);
     document.addEventListener("visibilitychange", schedule, opts);
     return () => { window.clearTimeout(timer); observer.disconnect(); events.abort(); };
   }, [loading, overflow, expanded, paused, items.length]);

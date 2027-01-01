@@ -401,11 +401,11 @@ try {
   await until('document.querySelector(".trend-card a[href*=event]") && document.querySelector(".discover-strip a[href*=event]")');
   assert.equal(await evaluate('window.reads.filter(([table])=>table==="homepage_animations").length'),0);
   await cmd("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"no-preference"}]});
-  await until('document.querySelector("img[title=\"Sample decoration\"]")');
+  await until('document.querySelector(`img[title="Sample decoration"]`)');
   await cmd("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
-  await until('!document.querySelector("img[title=\"Sample decoration\"]")');
+  await until('!document.querySelector(`img[title="Sample decoration"]`)');
   await cmd("Emulation.setEmulatedMedia",{features:[]});
-  await until('document.querySelector("img[title=\"Sample decoration\"]")?.complete');
+  await until('document.querySelector(`img[title="Sample decoration"]`)?.complete');
   assert.equal(await evaluate('window.reads.filter(([table])=>table==="homepage_animations").length'),1);
   console.log("PASS reduced motion at load and on preference change without refetching");
   const mail=await evaluate(`(()=>{
