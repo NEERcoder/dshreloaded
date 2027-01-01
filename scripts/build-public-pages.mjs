@@ -27,6 +27,7 @@ const list = entries => entries.length ? "<ul>"+entries.map(e=>"<li>"+e+"</li>")
 const route = o => "/opportunities/"+o.id;
 const campus = c => "/explore/"+c.slug;
 const catalogue = {
+  "/join":"Join JAVLIN", "/terms":"Terms and conditions", "/privacy":"Privacy policy",
   "/explore":"College directory", "/colleges":"Colleges in India", "/college-reviews":"College reviews",
   "/college-videos":"College videos", "/mentors":"Meet mentors",
   "/opportunities/internships":"Internships", "/opportunities/competitions":"Competitions",
@@ -137,7 +138,7 @@ async function buildPages() {
       "<h2>Student reviews of "+safe(c.name)+"</h2>"+
       (score ? para(score.ratingValue+" out of 5 from "+score.ratingCount+" student rating"+(score.ratingCount===1?"":"s"))+
         feedback.slice(0,4).map(r=>"<blockquote>"+safe(r.review)+"</blockquote>").join("") : para("No ratings yet. Be the first to review "+c.name+"."))+
-      link(campus(c)+"#write-review","Write a review")+
+      '<div id="write-review">'+link(campus(c)+"#write-review","Write a review of "+c.name)+'</div>'+
       toc("Campus videos",videos.filter(v=>v.college_id===c.id).map(v=>link("/college-videos?q="+encodeURIComponent(v.title),v.title)));
     const html=render(campus(c),collegeMeta(college,feedback.length),c.name,body,data,photos[0]);
     await writeFile("dist"+campus(c)+".html",html);
@@ -191,7 +192,7 @@ async function buildPages() {
       return path==="/opportunities/research" && o.category==="research" ||
         path==="/opportunities/certifications" && o.category==="certification";
     });
-    body+=toc("Open opportunities",items.slice(0,home?12:100).map(o=>link(route(o),o.title)+" · "+safe(o.organization)));
+    body+=toc("Open opportunities",(home ? items.slice(0,12) : items).map(o=>link(route(o),o.title)+" · "+safe(o.organization)));
     if(path==="/colleges" || path==="/explore") body+=toc("Colleges by name",collegeLinks);
     if(path==="/college-reviews") body+=toc("Review a college",colleges.map(c=>link(campus(c),c.name+" reviews")));
     if(path==="/events") body+=toc("Student events",events.map(e=>link(checkedDetailPath("events",e.id),e.title)+" · "+safe(e.organizer)));
@@ -204,7 +205,7 @@ async function buildPages() {
   await sitemap("sitemap-pages.xml",hubs);
   await sitemap("sitemap-opportunities.xml",offers);
   await writeFile("dist/sitemap.xml",xml+"<sitemapindex"+ns+">\n"+maps.join("\n")+"\n</sitemapindex>\n");
-  console.log("Built "+hubs.length+" public routes, "+collegeEntries.length+" college pages and sitemaps, "+offers.length+" open opportunities.");
+  console.log("Built "+hubs.length+" public routes, "+collegeEntries.length+" college pages and sitemaps, "+offers.length+" open opportunities, "+eventRows.length+" events and "+news.length+" Pulse stories.");
 }
 
 if(env.VITE_SUPABASE_URL && env.VITE_SUPABASE_ANON_KEY) await buildPages();

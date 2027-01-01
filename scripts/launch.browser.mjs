@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
+import { existsSync } from "node:fs";
 import { readFile, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { extname, resolve, sep } from "node:path";
@@ -13,13 +14,20 @@ let releaseDashboard;
 const dashboardBundle = new Promise(resolve => {releaseDashboard=resolve;});
 const server = createServer(async (request, response) => {
   const path = new URL(request.url, "http://localhost").pathname;
-  const file = resolve(root, extname(path) ? "." + path : "index.html");
+  // Exercise real pre-rendered detail pages, the app shell and the 404 fallback.
+  let file = resolve(root, path==="/" ? "index.html" : "."+path+(extname(path)?"":".html"));
+  let status=200;
+  if (!extname(path) && !existsSync(file)) {
+    const client=/^\/(?:assessment|teams|apply|circle|join|certificate)\/[^/]+$/.test(path);
+    file=resolve(root,client ? "app-shell.html" : "404.html");
+    if (!client) status=404;
+  }
   if (!file.startsWith(root + sep)) return response.writeHead(403).end();
   try {
     if (path.startsWith("/assets/DashboardPage-") && path.endsWith(".js")) await dashboardBundle;
     const content = await readFile(file);
     const types = {".js":"text/javascript",".css":"text/css",".html":"text/html",".woff2":"font/woff2",".svg":"image/svg+xml"};
-    response.writeHead(200, {"Content-Type":types[extname(file)] || "application/octet-stream",
+    response.writeHead(status, {"Content-Type":types[extname(file)] || "application/octet-stream",
       "Content-Security-Policy":"default-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self'"});
     response.end(content);
   } catch { response.writeHead(404).end(); }
@@ -321,8 +329,11 @@ try {
   await until('document.querySelector(".pulse-empty")?.textContent.includes("unavailable")');
   assert.equal(await evaluate('document.querySelector("meta[name=robots]").content.includes("noindex")'),true);
   console.log("PASS older and legacy Pulse links, current feed reuse and unavailable stories");
+  const absent=await fetch(origin+"/no-such-page");
+  assert.equal(absent.status,404);
+  assert.ok((await absent.text()).includes("Page not found"));
   await visit("/no-such-page");
-  await until('document.querySelector(".missing-page h1")');
+  await until('document.querySelector(".skip-javlin") && document.querySelector(".missing-page h1")');
   assert.equal(await evaluate('document.querySelector("meta[name=robots]").content.includes("noindex")'),true);
   await evaluate('document.querySelector(".missing-page a:last-child").click()');
   await until('document.querySelector(".event-tile a")');

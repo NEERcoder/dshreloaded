@@ -78,3 +78,44 @@ test("Social cards use an existing 1200 by 630 brand image and exactly one previ
   assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[1200,630]);
   assert.match(read("index.html"),/property="og:image" content="https:\/\/javlin\.space\/brand\/javlin-share.png"/);
 });
+
+test("Each public page is reachable from home and its internal links and assets exist",()=>{
+  const locs=s=>Array.from(s.matchAll(/<loc>([^<]+)<\/loc>/g),m=>m[1].slice(root.length));
+  const expected=new Set(locs(read("sitemap.xml")).flatMap(file=>locs(read(file))));
+  let links=0,assets=0;
+  const pending=new Set([""]);
+  for (const path of pending) {
+    const html=read((path || "index")+".html");
+    const canonical=root+path;
+    assert.equal(html.match(/rel="canonical"/g)?.length,1,path);
+    const description=html.match(/name="description"\s+content="([^"]+)"/)?.[1];
+    assert.ok(description,canonical);
+    assert.ok(html.includes('property="og:description" content="'+description+'"'),canonical);
+    for(const [,href,label] of html.matchAll(/<a href="([^"]*)">([^<]*)<\/a>/g)) {
+      assert.ok(label.trim()&&!/^(here|click here|more)$/i.test(label),path+" link "+href);
+      const dest=new URL(href,canonical);
+      assert.equal(dest.origin+"/",root);
+      const next=dest.pathname.slice(1);
+      assert.ok(expected.has(next),path+" points to "+href);
+      if(dest.hash)assert.ok(read((next||"index")+".html").includes('id="'+dest.hash.slice(1)+'"'),href);
+      pending.add(next);
+      links++;
+    }
+    for (const [,asset] of html.matchAll(/(?:src|href)="(\/(?:assets|campuses|brand)\/[^"]+)"/g)) {
+      assert.ok(existsSync("dist"+asset),asset);
+      assets++;
+    }
+    const meta=html.match(/property="og:image" content="([^"]+)"/)?.[1];
+    if (meta?.startsWith(root))assert.ok(existsSync("dist/"+meta.slice(root.length)),meta);
+    assert.doesNotMatch(html,/token=private|<sample>/);
+    if (path.startsWith("pulse/")||path.startsWith("events/")) {
+      const section=path.split("/")[0];
+      assert.ok(read(section+".html").includes('href="/'+path+'"'),path+" missing from its section");
+      const hubTitle=read(section+".html").match(/<title>.*?<\/title>/)[0];
+      assert.ok(!html.includes(hubTitle),path);
+      if (section==="pulse")assert.ok(html.includes('property="og:type" content="article"'));
+    }
+  }
+  assert.deepEqual([...pending].sort(),[...expected].sort());
+  console.log("Crawled "+pending.size+" pages, "+links+" internal links and "+assets+" local asset references");
+});
