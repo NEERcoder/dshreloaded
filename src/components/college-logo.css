@@ -12,14 +12,14 @@ a>.jv-college-logo {margin-inline-end:8px}
 .jv-valid svg {height:100%; width:100%}
 .college-entry,.jv-setup .setup-entry {
   display:flex; width:100%; min-width:0; align-items:center; gap:9px; padding:4px 11px;
-  border:1px solid #8899b1; border-radius:12px; background:white; color:#425772;
+  border:1px solid var(--jv-control-line); border-radius:12px; background:white; color:#425772;
 }
-.college-entry[data-valid=true],.jv-setup .setup-entry[data-valid=true] {border-color:#5b9c81}
+.college-entry[data-valid=true],.jv-setup .setup-entry[data-valid=true] {border-color:var(--jv-control-good)}
 .college-entry:focus-within,.jv-setup .setup-entry:focus-within {border-color:#144fc0; box-shadow:0 0 0 3px #d8e6ff}
 .college-entry>svg,.setup-entry>svg {flex:none; position:static; transform:none}
 .college-entry input.college-input,.jv-setup .setup-entry :is(input,textarea,select) {
   color:#102944!important; background:transparent!important; font:inherit; font-size:16px!important;
-  line-height:1.45; width:0!important; flex:1; min-width:0; min-height:42px;
+  line-height:1.45; width:0!important; flex:1; min-width:0; min-height:var(--jv-control-height);
   padding:6px 0!important; border:0!important; border-radius:0!important; box-shadow:none!important;
   margin:0; outline:none!important; text-overflow:ellipsis;
 }

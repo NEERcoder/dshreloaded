@@ -20,6 +20,9 @@ import "./refinements.css";
 import "./journey.css";
 import "./tools.css";
 import { installFeedback } from "./lib/feedback";
+import {installControlHints} from "./lib/controlHints";
+const removeHints=installControlHints();
+if (import.meta.hot) import.meta.hot.dispose(removeHints);
 installFeedback();
 initFirebaseAnalytics();
 

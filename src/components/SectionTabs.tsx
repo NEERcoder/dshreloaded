@@ -150,7 +150,7 @@ export default function SectionTabs() {
               <button
                 type="button"
                 className="section-search__clear"
-                aria-label="Clear search"
+                data-hint="" aria-label="Clear search"
                 onClick={() => search.setTerm("")}
               >
                 <Icon name="close" className="h-4 w-4" aria-hidden="true" />

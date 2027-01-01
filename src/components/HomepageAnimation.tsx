@@ -18,8 +18,18 @@ export default function HomepageAnimation() {
   const { path } = useLocation();
   const [animation, setAnimation] = useState<HomepageAnimationRecord | null>(null);
   const [failed, setFailed] = useState(false);
+  const [allowed, setAllowed] = useState(false);
 
   useEffect(() => {
+    const media = matchMedia("(min-width: 1024px) and (prefers-reduced-motion: no-preference)");
+    const update = () => setAllowed(media.matches);
+    update();
+    media.addEventListener("change",update);
+    return () => media.removeEventListener("change",update);
+  }, []);
+
+  useEffect(() => {
+    if (!allowed || path!=="/") return;
     let cancelled = false;
     getActiveHomepageAnimation().then((result) => {
       if (cancelled) return;
@@ -28,9 +38,9 @@ export default function HomepageAnimation() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [allowed,path]);
 
-  if (!animation || failed || path !== "/") return null;
+  if (!allowed || !animation || failed || path !== "/") return null;
 
   return (
     <div className="hidden h-10 shrink-0 items-center lg:flex">

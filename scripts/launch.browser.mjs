@@ -74,6 +74,9 @@ function fixtures(){
     description:"Workshop and discussion for students.",eligibility:"Open to all",venue:"Campus",starts_at:"2099-03-15T09:00:00Z",
     questions:["College","Email","Photo"].map((label,k)=>({label,type:["text","email","file"][k],required:true}))
   }));
+  if(location.search.includes("long=1"))events[2].questions.push(
+    {label:"Course",type:"text",required:true},{label:"Extra note",type:"text",required:false}
+  );
   window.transitions=[];
   if(document.startViewTransition){
     const start=document.startViewTransition.bind(document);
@@ -170,10 +173,16 @@ function fixtures(){
     if(table==="profiles" && url.searchParams.get("user_id")?.startsWith("in.")){
       data=[1,2,3].map(i=>({user_id:id(i),full_name:"Peer "+i,is_public:true}));
     }
+    if(table==="homepage_animations")data=[{id:id(55),title:"Sample decoration",enabled:true,file_url:"/brand/javlin-nav.webp"}];
+    if(table==="events" && location.search.includes("retry-events")){
+      const n=window.reads.filter(([table])=>table==="events").length;
+      if(n===1) return Response.json({message:'relation "public.events" does not exist'},{status:404});
+      if(n===2) return Response.json({message:"Could not load events"},{status:400});
+    }
     if(table==="events")data=url.searchParams.has("id")?events.filter(e=>"eq."+e.id===url.searchParams.get("id")):events;
     if(table==="student_chat")data=0;
     if(table==="colleges")data=[{id:id(96),name:"College",slug:"college",location:"Delhi",categories:[]}];
-    if(table==="get_own_profile")data=[{id:id(97),user_id:user.id,gender:"other",course:"BA",year_of_study:2,full_name:"Example Student",is_public:true}];
+    if(table==="get_own_profile")data=location.search.includes("new-user")?[]:[{id:id(97),user_id:user.id,gender:"other",course:"BA",year_of_study:2,full_name:"Example Student",is_public:true}];
     const headers={"content-type":"application/json","content-range":"*/0"};
     return new Response(options.method==="HEAD"?null:JSON.stringify(data),{headers});
   };
@@ -193,6 +202,28 @@ async function authForm(page, reply) {
     if(pass) fill(pass,"example-only");
     email.form.requestSubmit();
   })()`);
+}
+
+// Check rendered solid colours (including nested panels) instead of class names.
+async function contrast(selector,property="color") {
+  const pair=await evaluate(`(()=>{
+    const el=document.querySelector(${JSON.stringify(selector)});
+    let bg;
+    for(let p=el;p;p=p.parentElement){
+      bg=getComputedStyle(p).backgroundColor;
+      if(bg!=="rgba(0, 0, 0, 0)")break;
+    }
+    return [getComputedStyle(el)[${JSON.stringify(property)}],bg];
+  })()`);
+  const light=pair.map(color=>{
+    assert.match(color,/^rgb\(/,selector+" "+color);
+    const [r,g,b]=color.match(/\d+/g).map(n=>n/255).map(x=>x<=0.04045?x/12.92:((x+.055)/1.055)**2.4);
+    return r*.2126+g*.7152+b*.0722;
+  });
+  const ratio=(Math.max(...light)+.05)/(Math.min(...light)+.05);
+  const required=property==="color"?4.5:3;
+  assert.ok(ratio>=required,selector+" "+property+" "+pair+" ratio "+ratio);
+  console.log("PASS contrast",selector,property,ratio.toFixed(2));
 }
 
 async function visit(path){
@@ -227,6 +258,7 @@ try {
     })()`);
     assert.ok(position.top>0);
     await until('document.querySelector(".event-focus .pass-form button")');
+    assert.ok(await evaluate('document.activeElement.matches(".event-focus h1")'));
     await until('window.transitions.every(t=>t.finished)');
     assert.equal(await evaluate('!!document.querySelector(".shell-locked")'),false);
     assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'));
@@ -263,6 +295,16 @@ try {
     await cmd("Emulation.setEmulatedMedia",{features:[]});
     console.log("PASS Back, focus, reduced motion and repeat visit",width);
   }
+  await visit("/events?retry-events");
+  await until('document.querySelector(".event-empty[role=alert]")?.textContent.includes("temporarily unavailable")');
+  await evaluate('document.querySelector("#events-search").focus()');
+  await cmd("Input.insertText",{text:"festival 14"});
+  await evaluate('document.querySelector(".event-empty button").click()');
+  await until('document.querySelector(".event-empty[role=alert]")?.textContent.includes("couldn’t load")');
+  await evaluate('document.querySelector(".event-empty button").click()');
+  await until('document.querySelector(".event-tile")');
+  assert.deepEqual(await evaluate('[document.querySelector("#events-search").value,document.querySelectorAll(".event-tile").length,window.reads.filter(([t])=>t==="events").length]'),["festival 14",1,3]);
+  console.log("PASS event retry makes fresh reads and keeps the current search");
   await visit("/events?event=eeeeeeee-1111-4222-8333-000000000002");
   await until('document.querySelector(".event-focus .pass-form")');
   assert.equal(await evaluate('document.querySelector(".event-focus h1").textContent'),"Campus festival 2");
@@ -295,6 +337,76 @@ try {
   assert.equal(await evaluate("window.uploads"),1);
   console.log("PASS lost registration response recovered without a second submission or upload");
 
+  assert.equal(await evaluate('document.activeElement.classList.contains("pass")'),true);
+  await cmd("Emulation.setDeviceMetricsOverride",{width:320,height:710,deviceScaleFactor:1,mobile:true});
+  const longEvent="/events?event=eeeeeeee-1111-4222-8333-000000000002&long=1";
+  await visit(longEvent);
+  await until('document.querySelector(".ticket-entry")');
+  assert.equal(await evaluate('Object.keys(sessionStorage).some(k=>k.startsWith("javlin.form."))'),false);
+  await contrast(".ticket-field input","borderTopColor");
+  await contrast(".ticket-field label");
+  await contrast(".ticket-entry button[type=submit]");
+  await contrast(".ticket-entry .draft-choice small");
+  const advance=()=>evaluate('document.querySelector(".ticket-entry [type=submit]").click()');
+  await advance();
+  await until('document.activeElement.name==="name" && document.activeElement.getAttribute("aria-invalid")==="true"');
+  await contrast(".ticket-field .field-problem");
+  await contrast(".ticket-field input","borderTopColor");
+  assert.ok(await evaluate('document.getElementById(document.activeElement.getAttribute("aria-describedby")).textContent.includes("Fill")'));
+  await evaluate(`(()=>{
+    const inputs=document.querySelector(".ticket-entry").elements;
+    inputs.name.value="Example Student";
+    inputs.q0.value="Example College";
+    inputs.q1.value="mistake";
+    const f=new DataTransfer();
+    f.items.add(new File(["%PDF-1.7"],"sample.pdf",{type:"application/pdf"}));
+    inputs.q2.files=f.files;
+  })()`);
+  await advance();
+  await until('document.activeElement.name==="q1"');
+  await evaluate('document.querySelector(".draft-choice input").click()');
+  await visit(longEvent+"&refresh=1");
+  await until('document.querySelector(".ticket-entry")');
+  assert.deepEqual(await evaluate(`(()=>{
+    const f=document.querySelector(".ticket-entry").elements;
+    return [f.name.value,f.q0.value,f.q1.value,f.q2.files.length];
+  })()`),["Example Student","Example College","",0]);
+  await evaluate(`(()=>{
+    const f=document.querySelector(".ticket-entry").elements;
+    f.q1.value="test@example.test";
+    const data=new DataTransfer();
+    data.items.add(new File(["%PDF-1.7"],"sample.pdf",{type:"application/pdf"}));
+    f.q2.files=data.files;
+  })()`);
+  await advance();
+  await until('document.querySelector(".ticket-heading progress").value===2');
+  await evaluate('document.querySelector("[name=q3]").value="Physics"');
+  await advance();
+  await until('document.querySelector(".ticket-review")?.textContent.includes("sample.pdf")');
+  assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'),true);
+  await evaluate('document.querySelector(".ticket-actions [type=button]").click()');
+  await until('document.querySelector("[name=q3]").offsetWidth>0');
+  assert.equal(await evaluate('document.querySelector("[name=q3]").value'),"Physics");
+  await advance();
+  await until('document.querySelector(".ticket-review")');
+  await evaluate('document.querySelector(".ticket-review button").click()');
+  await until('document.activeElement.name==="name"');
+  assert.equal(await evaluate('document.querySelector("[name=q2]").files[0].name'),"sample.pdf");
+  await advance();
+  await until('document.querySelector(".ticket-heading progress").value===2');
+  await advance();
+  await until('document.querySelector(".ticket-review")');
+  assert.equal(await evaluate('!!(window.uploads||window.registration)'),false);
+  await advance();
+  await until('document.querySelector(".ticket-entry [type=submit]")?.textContent==="Check ticket"');
+  assert.equal(await evaluate('window.uploads'),1);
+  assert.equal(await evaluate('window.registration.fields[3]'),"Physics");
+  assert.equal(await evaluate('window.registration.fields[4]'),"");
+  await evaluate('window.cannotConfirm=false; document.querySelector(".ticket-entry [type=submit]").click()');
+  await until('document.querySelector(".event-focus .pass svg") && !Object.keys(sessionStorage).some(k=>k.startsWith("javlin.form."))');
+  console.log("PASS opt-in ticket draft restores name and college only, cleared on confirmation");
+  console.log("PASS ticket validation, focus, review, Back, file retention and one upload at 320px");
+
   await visit("/admin");
   await until('document.querySelector(".jv-admin")');
   await evaluate('location.hash="events"');
@@ -326,8 +438,35 @@ try {
   assert.equal((await queries()).length,3);
   console.log("PASS scoped student tickets, paginated admin list and on-demand answers without QR tokens");
 
+  await cmd("Emulation.setDeviceMetricsOverride",{width:1280,height:800,deviceScaleFactor:1,mobile:false});
+  await cmd("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
   await visit("/");
   await until('document.querySelector(".trend-card a[href*=event]") && document.querySelector(".discover-strip a[href*=event]")');
+  assert.equal(await evaluate('window.reads.filter(([table])=>table==="homepage_animations").length'),0);
+  await cmd("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"no-preference"}]});
+  await until('document.querySelector(`img[title="Sample decoration"]`)');
+  await cmd("Emulation.setEmulatedMedia",{features:[{name:"prefers-reduced-motion",value:"reduce"}]});
+  await until('!document.querySelector(`img[title="Sample decoration"]`)');
+  await cmd("Emulation.setEmulatedMedia",{features:[]});
+  await until('document.querySelector(`img[title="Sample decoration"]`)?.complete');
+  assert.equal(await evaluate('window.reads.filter(([table])=>table==="homepage_animations").length'),1);
+  console.log("PASS reduced motion at load and on preference change without refetching");
+  const mail=await evaluate(`(()=>{
+    const box=document.querySelector(".desk-mail").getBoundingClientRect();
+    return {x:box.x+box.width/2,y:box.y+box.height/2};
+  })()`);
+  await cmd("Input.dispatchMouseEvent",{type:"mouseMoved",...mail});
+  await until('document.querySelector(".control-hint:not([hidden])")?.textContent==="Messages"');
+  await cmd("Input.dispatchKeyEvent",{type:"keyDown",key:"Escape"});
+  await until('document.querySelector(".control-hint").hidden');
+  await evaluate('document.querySelector(".desk-mail").focus()');
+  await cmd("Input.dispatchKeyEvent",{type:"keyDown",key:"Tab",code:"Tab",windowsVirtualKeyCode:9});
+  await cmd("Input.dispatchKeyEvent",{type:"keyUp",key:"Tab",code:"Tab",windowsVirtualKeyCode:9});
+  await until('document.activeElement.matches("[data-notice-bell]") && document.querySelector(".control-hint:not([hidden])")?.textContent.startsWith("Notifications")');
+  await cmd("Input.dispatchKeyEvent",{type:"keyDown",key:"Escape"});
+  assert.ok(await evaluate('document.querySelector(".control-hint").hidden && document.activeElement.matches("[data-notice-bell]")'));
+  console.log("PASS icon hints on pointer, keyboard focus and Escape without losing focus");
+
   // This build has no Firebase key. Guests should never load either optional SDK.
   assert.deepEqual(await evaluate('performance.getEntriesByType("resource").filter(r=>/firebase|messaging|analytics/i.test(r.name)).map(r=>r.name)'),[]);
   assert.deepEqual(await evaluate('[...document.querySelectorAll(".trend-card .trend__poster img")].slice(0,2).map(i=>i.loading)'),["eager","lazy"]);
@@ -362,6 +501,14 @@ try {
   const profileDirectory = new URLSearchParams(collegeFields);
   assert.equal(profileDirectory.has("limit"),false);
   assert.equal(profileDirectory.get("select"),"id,slug,name,campus,location,popular_courses,categories,college_type");
+  await evaluate('document.querySelector("[role=tab][aria-selected=true]").focus()');
+  for (const [key,tab] of [["ArrowLeft","connected"],["ArrowRight","received"],["End","connected"],["Home","received"],["ArrowRight","sent"]]) {
+    await cmd("Input.dispatchKeyEvent",{type:"keyDown",key});
+    await cmd("Input.dispatchKeyEvent",{type:"keyUp",key});
+    await until('document.activeElement.id==="connection-tab-'+tab+'"');
+    assert.ok(await evaluate('document.activeElement.matches("[aria-selected=true]") && [...document.querySelectorAll(".dv-seg button")].filter(b=>b.tabIndex===0).length===1 && document.querySelector("#connection-results").getAttribute("aria-labelledby")===document.activeElement.id'));
+  }
+  console.log("PASS keyboard switching and linked connection panels");
   for(const index of [0,1,2]){
     await evaluate('document.querySelectorAll(".dv-card--requests [role=tab]")['+index+'].click()');
     await until('document.querySelector(".dv-card--requests").textContent.includes("Peer '+(index+1)+'")');
@@ -392,6 +539,25 @@ try {
   }
   console.log("PASS dashboard mobile-number prompt and shortcuts at 320, 360, 390, 768 and 1280px");
   await cmd("Emulation.setDeviceMetricsOverride",{width:360,height:800,deviceScaleFactor:1,mobile:true});
+  await visit("/dashboard?new-user");
+  await until('document.querySelector("#setup-name")');
+  await evaluate('document.querySelector(".setup-primary").click()');
+  await until('document.activeElement.id==="setup-name" && document.activeElement.getAttribute("aria-describedby")==="setup-error"');
+  await contrast(".setup-entry","outlineColor");
+  await contrast("#setup-error");
+  await contrast(".setup-primary");
+  await cmd("Input.insertText",{text:"Example Student"});
+  await evaluate('document.querySelector(".setup-primary").click()');
+  await until('document.querySelector("#setup-college")');
+  await evaluate('document.querySelector(".setup-later summary").click();document.querySelector(".setup-later button").click()');
+  await until('location.pathname==="/"');
+  await visit("/dashboard?new-user&resume");
+  await until('document.querySelector("#setup-college")');
+  await evaluate('document.querySelector(".setup-secondary").click()');
+  await until('document.querySelector("#setup-name")?.value==="Example Student"');
+  await evaluate('document.querySelector(".setup-later summary").click();document.querySelector(".setup-later button:last-child").click()');
+  await until('location.pathname==="/" && !Object.keys(sessionStorage).some(k=>k.startsWith("javlin.form."))');
+  console.log("PASS new profile error focus, finish later, resume correct step and discard");
   await visit("/admin/assessments");
   await until('document.querySelector(".ax-paper-row .ax-primary")');
   await evaluate('document.querySelector(".ax-paper-row .ax-primary").click()');
@@ -452,6 +618,7 @@ try {
   for (const message of ["Invalid login credentials","Email not confirmed","User not found"]) {
     await authForm("login",message);
     await until('document.querySelector("form [role=alert]")');
+    if (!first) await contrast("#login-email","borderTopColor");
     const state=await evaluate('document.querySelector("#login-email").form.innerText');
     assert.match(state,/Resend confirmation email/);
     first ??= state;

@@ -1,3 +1,4 @@
+import {readDraft, forgetDraft} from "../lib/tabDraft";
 import {EntryById} from "../components/opportunities/EntryButton";
 import {lazy as loadAssessment,Suspense as AssessmentBoundary} from "react";
 const AssessmentUpdates=loadAssessment(()=>import("../assessments/Links"));
@@ -286,12 +287,14 @@ function AccountDashboard() {
       setLoadError(profileResult.error);
     } else if (profileResult.data) {
       const p = profileResult.data;
+      if (uid) forgetDraft(uid, "profile");
       setProfile(p);
       setForm(formFromProfile(p));
       setEditing(false);
     } else {
       setProfile(null);
-      setForm(blankDashboardForm);
+      const basics = uid ? readDraft(uid, "profile") : null;
+      setForm({...blankDashboardForm,...basics});
       setEditing(true);
     }
     setDataLoading(false);
@@ -365,6 +368,7 @@ function AccountDashboard() {
       return;
     }
 
+    forgetDraft(result.data.userId,"profile");
     if (!profile) setCreated(true);
     setPendingPhoto(null);
     setAvatarError(null);
@@ -656,7 +660,7 @@ function AccountDashboard() {
             <ProfileCreated isPublic={profile.isPublic} busy={visibilitySaving} error={visibilityError}
               toggle={toggleVisibility} finish={()=>setCreated(false)} />
           ) : !profile || editing ? (
-            <ProfileEditor profile={profile} form={form} setForm={setForm} colleges={colleges}
+            <ProfileEditor owner={user.id} profile={profile} form={form} setForm={setForm} colleges={colleges}
               photo={avatarSrc} photoError={avatarError}
               choosePhoto={pickPhoto} discardPhoto={pendingPhoto ? ()=>setPendingPhoto(null) : undefined}
               saving={saving} saveError={saveError} onSubmit={save} onCancel={cancelEdit}/>
@@ -808,6 +812,20 @@ function AccountDashboard() {
                           key={id}
                           type="button"
                           role="tab"
+                          id={`connection-tab-${id}`}
+                          aria-controls="connection-results"
+                          tabIndex={connectionTab === id ? 0 : -1}
+                          onKeyDown={event=>{
+                            const tabs = Array.from(event.currentTarget.parentElement!.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+                            const index = tabs.indexOf(event.currentTarget);
+                            const next = event.key==="Home" ? 0 : event.key==="End" ? tabs.length-1 :
+                              event.key==="ArrowRight" ? (index+1)%tabs.length :
+                              event.key==="ArrowLeft" ? (index+tabs.length-1)%tabs.length : -1;
+                            if (next<0 || event.altKey || event.metaKey || event.ctrlKey) return;
+                            event.preventDefault();
+                            tabs[next].focus();
+                            tabs[next].click();
+                          }}
                           aria-selected={connectionTab === id}
                           className={`dv-seg__btn${connectionTab === id ? " is-active" : ""}`}
                           onClick={() => setConnectionTab(id)}
@@ -816,6 +834,8 @@ function AccountDashboard() {
                         </button>
                       ))}
                     </div>
+                    <div id="connection-results" role="tabpanel" tabIndex={0}
+                      aria-labelledby={`connection-tab-${connectionTab}`}>
                     {connectionsError ? (
                       <div className="dash-empty dash-empty--error" role="alert">
                         <b>We couldn't load connections</b>
@@ -894,6 +914,7 @@ function AccountDashboard() {
                         })}
                       </ul>
                     )}
+                    </div>
                   </section>
                   <section className="dash-card dv-card dv-card--quests" aria-labelledby="dv-quests-title">
                     <div className="dash-card__head">

@@ -31,7 +31,7 @@ export default function SaveButton({ item, saved, onToggleSave }: Props) {
     <>
       <button type="button" className={`jv-save listing-bookmark${feedback && saved ? " just-saved" : ""}`}
         aria-pressed={saved} aria-label={saved ? `Remove ${item.title} from saved listings` : `Save ${item.title}`}
-        title={saved ? "Remove from Saved" : "Save"} onClick={toggle}>
+        data-hint={saved ? "Remove from Saved" : "Save"} onClick={toggle}>
         <Icon name="bookmark" fill={saved ? "currentColor" : "none"} className="h-[18px] w-[18px]" />
       </button>
       {feedback && createPortal(
