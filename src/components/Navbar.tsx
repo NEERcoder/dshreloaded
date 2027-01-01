@@ -122,7 +122,7 @@ export default function Navbar({ sidebarOpen = true, onToggleSidebar }: NavbarPr
             <button
               type="button"
               onClick={handleMenuClick}
-              aria-label={togglesSidebar ? (sidebarOpen ? "Hide menu" : "Show menu") : "Open navigation"}
+              data-hint="" aria-label={togglesSidebar ? (sidebarOpen ? "Hide menu" : "Show menu") : "Open navigation"}
               aria-expanded={togglesSidebar ? sidebarOpen : menuOpen}
               className={`${CONTROL_CLASS} max-sm:order-1 text-ink-900 hover:bg-brand-blue-soft`}
             >
@@ -136,7 +136,7 @@ export default function Navbar({ sidebarOpen = true, onToggleSidebar }: NavbarPr
             <CollegeSearch
               className="max-sm:hidden"
             />
-            <Link className="desk-mail" aria-label="Messages" href="/messages"><Icon name="message"/></Link>
+            <Link className="desk-mail" data-hint="" aria-label="Messages" href="/messages"><Icon name="message"/></Link>
             <NotificationBell className="shrink-0 px-1 max-sm:order-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue" />
           </div>
 
@@ -152,7 +152,7 @@ export default function Navbar({ sidebarOpen = true, onToggleSidebar }: NavbarPr
         <button
           type="button"
           onClick={handleMenuClick}
-          aria-label="Open navigation"
+          data-hint="" aria-label="Open navigation"
           aria-expanded={menuOpen}
           className="phone-topbar__btn"
         >

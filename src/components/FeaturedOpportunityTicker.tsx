@@ -132,7 +132,7 @@ function PosterStrip({ items, loading, expanded, overflow, onOverflow, onBroken,
       {!expanded && !loading && overflow && ([-1, 1] as const).map((direction) => (
         <button type="button" key={direction} className={`trending-arrow ${direction < 0 ? "is-prev" : "is-next"}`}
           onClick={() => step(direction)}
-          aria-label={`${direction < 0 ? "Previous" : "Next"} trending opportunities`}>
+          data-hint="" aria-label={`${direction < 0 ? "Previous" : "Next"} trending opportunities`}>
           <Icon name="chevron-down" strokeWidth={3} className={direction < 0 ? "rotate-90" : "-rotate-90"} />
         </button>
       ))}

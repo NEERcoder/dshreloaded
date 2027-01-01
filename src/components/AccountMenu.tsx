@@ -103,7 +103,7 @@ export default function AccountMenu({
         type="button"
        onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
-        aria-label={user ? "Account menu" : "Account"}
+        data-hint="" aria-label={user ? "Account menu" : "Account"}
         className={
           variant === "phone"
             ? "phone-topbar__btn"

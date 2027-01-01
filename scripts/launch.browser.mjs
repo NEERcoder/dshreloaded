@@ -394,8 +394,25 @@ try {
   assert.equal((await queries()).length,3);
   console.log("PASS scoped student tickets, paginated admin list and on-demand answers without QR tokens");
 
+  await cmd("Emulation.setDeviceMetricsOverride",{width:1280,height:800,deviceScaleFactor:1,mobile:false});
   await visit("/");
   await until('document.querySelector(".trend-card a[href*=event]") && document.querySelector(".discover-strip a[href*=event]")');
+  const mail=await evaluate(`(()=>{
+    const box=document.querySelector(".desk-mail").getBoundingClientRect();
+    return {x:box.x+box.width/2,y:box.y+box.height/2};
+  })()`);
+  await cmd("Input.dispatchMouseEvent",{type:"mouseMoved",...mail});
+  await until('document.querySelector(".control-hint:not([hidden])")?.textContent==="Messages"');
+  await cmd("Input.dispatchKeyEvent",{type:"keyDown",key:"Escape"});
+  await until('document.querySelector(".control-hint").hidden');
+  await evaluate('document.querySelector(".desk-mail").focus()');
+  await cmd("Input.dispatchKeyEvent",{type:"keyDown",key:"Tab",code:"Tab",windowsVirtualKeyCode:9});
+  await cmd("Input.dispatchKeyEvent",{type:"keyUp",key:"Tab",code:"Tab",windowsVirtualKeyCode:9});
+  await until('document.activeElement.matches("[data-notice-bell]") && document.querySelector(".control-hint:not([hidden])")?.textContent.startsWith("Notifications")');
+  await cmd("Input.dispatchKeyEvent",{type:"keyDown",key:"Escape"});
+  assert.ok(await evaluate('document.querySelector(".control-hint").hidden && document.activeElement.matches("[data-notice-bell]")'));
+  console.log("PASS icon hints on pointer, keyboard focus and Escape without losing focus");
+
   // This build has no Firebase key. Guests should never load either optional SDK.
   assert.deepEqual(await evaluate('performance.getEntriesByType("resource").filter(r=>/firebase|messaging|analytics/i.test(r.name)).map(r=>r.name)'),[]);
   assert.deepEqual(await evaluate('[...document.querySelectorAll(".trend-card .trend__poster img")].slice(0,2).map(i=>i.loading)'),["eager","lazy"]);

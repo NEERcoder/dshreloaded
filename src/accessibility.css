@@ -59,3 +59,10 @@ html:has(.jv-modal-layer[open]) {overflow:hidden}
 .review-discard {display:grid;gap:14px;padding:22px}
 .review-discard h2 {font-size:21px;font-weight:750}
 .review-discard button {min-height:44px;justify-content:center}
+
+.control-hint {
+  position:fixed;z-index:600;max-width:min(260px,calc(100vw - 12px));
+  padding:6px 10px;border-radius:7px;border:1px solid #93b9e9;
+  color:white;background:#0b2444;font:600 14px/1.4 var(--jv-display);
+  overflow-wrap:anywhere;box-shadow:0 3px 10px #071a3330;
+}
