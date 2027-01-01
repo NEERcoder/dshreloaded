@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { createServer } from "node:http";
+import { existsSync } from "node:fs";
 import { readFile, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { extname, resolve, sep } from "node:path";
@@ -13,13 +14,20 @@ let releaseDashboard;
 const dashboardBundle = new Promise(resolve => {releaseDashboard=resolve;});
 const server = createServer(async (request, response) => {
   const path = new URL(request.url, "http://localhost").pathname;
-  const file = resolve(root, extname(path) ? "." + path : "index.html");
+  // Exercise real pre-rendered detail pages, the app shell and the 404 fallback.
+  let file = resolve(root, path==="/" ? "index.html" : "."+path+(extname(path)?"":".html"));
+  let status=200;
+  if (!extname(path) && !existsSync(file)) {
+    const client=/^\/(?:assessment|teams|apply|circle|join|certificate)\/[^/]+$/.test(path);
+    file=resolve(root,client ? "app-shell.html" : "404.html");
+    if (!client) status=404;
+  }
   if (!file.startsWith(root + sep)) return response.writeHead(403).end();
   try {
     if (path.startsWith("/assets/DashboardPage-") && path.endsWith(".js")) await dashboardBundle;
     const content = await readFile(file);
     const types = {".js":"text/javascript",".css":"text/css",".html":"text/html",".woff2":"font/woff2",".svg":"image/svg+xml"};
-    response.writeHead(200, {"Content-Type":types[extname(file)] || "application/octet-stream",
+    response.writeHead(status, {"Content-Type":types[extname(file)] || "application/octet-stream",
       "Content-Security-Policy":"default-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self'"});
     response.end(content);
   } catch { response.writeHead(404).end(); }
@@ -180,6 +188,12 @@ function fixtures(){
       if(n===2) return Response.json({message:"Could not load events"},{status:400});
     }
     if(table==="events")data=url.searchParams.has("id")?events.filter(e=>"eq."+e.id===url.searchParams.get("id")):events;
+    if(table==="pulse_posts" && location.pathname.startsWith("/pulse")){
+      const requested=url.searchParams.get("id");
+      const story=i=>({id:id(i),title:"Campus news "+i,summary:"Council elections",content:"Registration opens in June.",
+        category:"announcement",published_at:"2026-12-01T10:00:00Z",updated_at:"2026-12-02T10:00:00Z"});
+      data=!requested?[story(3)]:requested==="eq."+id(55)?[story(55)]:[];
+    }
     if(table==="student_chat")data=0;
     if(table==="colleges")data=[{id:id(96),name:"College",slug:"college",location:"Delhi",categories:[]}];
     if(table==="get_own_profile")data=location.search.includes("new-user")?[]:[{id:id(97),user_id:user.id,gender:"other",course:"BA",year_of_study:2,full_name:"Example Student",is_public:true}];
@@ -257,6 +271,7 @@ try {
       return {top,href:link.href};
     })()`);
     assert.ok(position.top>0);
+    assert.match(new URL(position.href).pathname,/^\/events\/[a-f0-9-]{36}$/);
     await until('document.querySelector(".event-focus .pass-form button")');
     assert.ok(await evaluate('document.activeElement.matches(".event-focus h1")'));
     await until('window.transitions.every(t=>t.finished)');
@@ -295,6 +310,34 @@ try {
     await cmd("Emulation.setEmulatedMedia",{features:[]});
     console.log("PASS Back, focus, reduced motion and repeat visit",width);
   }
+  const oldStory="eeeeeeee-1111-4222-8333-000000000055";
+  await visit("/pulse/"+oldStory+"?ref=example");
+  await until('document.querySelector("dialog[open] #pulse-title")?.textContent==="Campus news 55"');
+  assert.equal(await evaluate('document.querySelector("link[rel=canonical]").href'),"https://javlin.space/pulse/"+oldStory);
+  assert.equal(await evaluate('JSON.parse(document.getElementById("jv-page-jsonld").textContent)["@type"]'),"Article");
+  const targeted=await evaluate('window.reads.filter(([table,search])=>table==="pulse_posts"&&new URLSearchParams(search).has("id"))');
+  assert.equal(targeted.length,1);
+  assert.equal(new URLSearchParams(targeted[0][1]).get("status"),"eq.published");
+  await evaluate('document.querySelector(".pulse-reader header button").click()');
+  await until('location.pathname==="/pulse" && !document.querySelector("dialog[open]")');
+  await evaluate('document.querySelector(".pulse-copy h2 a").click()');
+  await until('document.querySelector("dialog[open] #pulse-title")?.textContent==="Campus news 3"');
+  assert.equal(await evaluate('window.reads.filter(([table])=>table==="pulse_posts").length'),2);
+  await visit("/pulse?post="+oldStory);
+  await until('document.querySelector("dialog[open] #pulse-title")?.textContent==="Campus news 55"');
+  await visit("/pulse/"+oldStory.slice(0,-1)+"7");
+  await until('document.querySelector(".pulse-empty")?.textContent.includes("unavailable")');
+  assert.equal(await evaluate('document.querySelector("meta[name=robots]").content.includes("noindex")'),true);
+  console.log("PASS older and legacy Pulse links, current feed reuse and unavailable stories");
+  const absent=await fetch(origin+"/no-such-page");
+  assert.equal(absent.status,404);
+  assert.ok((await absent.text()).includes("Page not found"));
+  await visit("/no-such-page");
+  await until('document.querySelector(".skip-javlin") && document.querySelector(".missing-page h1")');
+  assert.equal(await evaluate('document.querySelector("meta[name=robots]").content.includes("noindex")'),true);
+  await evaluate('document.querySelector(".missing-page a:last-child").click()');
+  await until('document.querySelector(".event-tile a")');
+  console.log("PASS unknown address shows recovery links and Events opens");
   await visit("/events?retry-events");
   await until('document.querySelector(".event-empty[role=alert]")?.textContent.includes("temporarily unavailable")');
   await evaluate('document.querySelector("#events-search").focus()');
@@ -309,7 +352,9 @@ try {
   await until('document.querySelector(".event-focus .pass-form")');
   assert.equal(await evaluate('document.querySelector(".event-focus h1").textContent'),"Campus festival 2");
   assert.equal(await evaluate('window.reads.filter(([table])=>table==="events").length'),1);
-  console.log("PASS direct event link");
+  assert.equal(await evaluate('document.querySelector("link[rel=canonical]").href'),"https://javlin.space/events/eeeeeeee-1111-4222-8333-000000000002");
+  assert.match(await evaluate("document.title"),/Campus festival 2/);
+  console.log("PASS direct event link and canonical on legacy links");
 
   const ticketRead=await evaluate('window.reads.find(([table])=>table==="event_passes")');
   assert.equal(ticketRead[3],"no-store");

@@ -1,4 +1,5 @@
 import "./events.css";
+import {eventPage} from "../lib/seo";
 import Passes from "./Passes";
 import {expandTrendingDetail} from "../lib/trendingTransition";
 import { EXTERNAL_LINK_PROPS, ORGANIZER_FORM_URL } from "../lib/organizerCta";
@@ -90,7 +91,7 @@ function EventCard({ event, selected = false, priority = false }: { event: Event
         </p>
         {event.reward && <strong className="event-reward"><Icon name="banknote" className="inline h-5 w-5" /> {event.reward}</strong>}
         {closed && <span className="chip chip-quiet self-start">Registration closed</span>}
-        {!closed && !selected && <Link className="btn-primary" href={"/events?event="+event.id} aria-label={`Details & free ticket for ${event.title}`}>Details &amp; free ticket</Link>}
+        {!closed && !selected && <Link className="btn-primary" href={"/events/"+event.id} aria-label={`Details & free ticket for ${event.title}`}>Details &amp; free ticket</Link>}
       </div>
       {selected && (
         <div className="event-body">
@@ -154,8 +155,9 @@ export default function EventsPage() {
 
   if (selected) {
     return (
-      <PageShell title={currentEvent ? currentEvent.title + " | JAVLIN" : "College events | JAVLIN"}
-        description={currentEvent?.description || "Browse college events."} backgroundPreset="opportunities">
+      <PageShell {...(currentEvent ? eventPage(currentEvent) : {title:"College events | JAVLIN"})}
+        noIndex={currentEvent ? !!currentEvent.endsAt && Date.parse(currentEvent.endsAt)<=Date.now() : !!current}
+        backgroundPreset="opportunities">
         <section className="event-detail" data-swipe-ignore>
           <nav aria-label="Event links">
             <Link href="/events" data-return-list><Icon name="arrow-left" className="h-4 w-4" /> All events</Link>

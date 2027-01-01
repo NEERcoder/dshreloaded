@@ -125,7 +125,47 @@ export function opportunityMeta(o:{title:string; organization:string; category:s
 }
 
 export function publicImage(image?:string|null) {
-  if(image && /^https:\/\//i.test(image)) return image;
-  if (image?.startsWith("/campuses/")) return absoluteAssetUrl(image);
-  return absoluteAssetUrl(SITE_LOGO_PATH);
+  if (image && /^\/campuses\/[\w-]+\.webp$/i.test(image)) return absoluteAssetUrl(image);
+  if (image && /^https:\/\//i.test(image)) {
+    try {
+      const url=new URL(image);
+      // Signed storage links can expire or reveal access credentials to crawlers.
+      if (!url.username && !url.password && !/\/object\/sign\//i.test(url.pathname)
+        && !Array.from(url.searchParams.keys()).some(key=>/token|signature|credential|^sig$|^key$|api[-_]key/i.test(key))) {
+        url.hash="";
+        return url.href;
+      }
+    } catch { /* Use the public brand image when an editor supplied an invalid URL. */ }
+  }
+  return absoluteAssetUrl("/brand/javlin-share.png");
+}
+
+type PublicEvent = {id:string;title:string;organizer:string;city?:string|null;venue?:string|null;
+  description?:string|null;startsAt?:string|null;endsAt?:string|null;imageUrl?:string|null};
+
+export function eventPage(event:PublicEvent) {
+  const title=compact([event.title,event.organizer,SITE_NAME].filter(Boolean).join(" | "));
+  const description=snippet([event.title,event.city,event.organizer,event.description].filter(Boolean).join(" · "));
+  const url=canonicalUrl("/events/"+event.id);
+  const image=event.imageUrl;
+  // Only describe a physical event to search engines if a start and venue are known.
+  const mainEntity = event.startsAt && event.city && event.venue ? {
+    "@type":"Event", name:event.title, url, startDate:event.startsAt, endDate:event.endsAt || undefined,
+    image: image ? publicImage(image) : undefined, description,
+    location:{"@type":"Place",name:event.venue,address:{"@type":"PostalAddress",addressLocality:event.city}},
+    organizer:event.organizer ? {"@type":"Organization",name:event.organizer} : undefined,
+  } : undefined;
+  return {title,description,image,schema:{"@context":"https://schema.org","@type":"WebPage",name:title,url,description,mainEntity}};
+}
+
+type PublicStory={id:string;title:string;summary:string;content:string;publishedAt:string|null;updatedAt:string;imageUrl:string|null};
+export function storyPage(post: PublicStory) {
+  const title=compact(post.title+" | JAVLIN Pulse");
+  const description=snippet(post.summary?.trim() || post.content || post.title);
+  const url=canonicalUrl("/pulse/"+post.id);
+  const image=post.imageUrl;
+  return {title,description,image,schema:{"@context":"https://schema.org","@type":"Article",
+    headline:post.title,url,description,image:publicImage(image),
+    datePublished:post.publishedAt || undefined,dateModified:post.updatedAt || undefined,
+    publisher:{"@type":"Organization",name:SITE_NAME,url:SITE_URL+"/"}}};
 }

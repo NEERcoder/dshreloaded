@@ -4,7 +4,9 @@ import Icon from "../components/Icon";
 import "./pulse.css";
 
 import { Link, useLocation } from "../lib/router";
-import { getOpenTeamRoles, getPulsePosts, type PulsePostRecord } from "../lib/dataAccess";
+import { detailPath } from "../lib/detailRoute";
+import { canonicalUrl, storyPage } from "../lib/seo";
+import { getOpenTeamRoles, getPulsePosts, getPublishedStory, type PulsePostRecord } from "../lib/dataAccess";
 import { sanitizeExternalUrl } from "../lib/urlSafety";
 
 const NEWS_DESK_MAILTO = "mailto:hello@javlin.space?subject=Campus%20news%20for%20JAVLIN%20Pulse";
@@ -63,10 +65,11 @@ function Reader({post,close}: {post:PulsePostRecord;close:()=>void}) {
     return ()=>el.close();
   },[]);
   async function copyStory() {
+    const link=canonicalUrl("/pulse/"+post.id);
     try {
-      await navigator.clipboard.writeText(window.location.href);
+      await navigator.clipboard.writeText(link);
       setCopy("Link copied");
-    } catch { setCopy(window.location.href); }
+    } catch { setCopy(link); }
   }
   return <dialog ref={dialog} aria-labelledby="pulse-title" className="pulse-reader"
     onCancel={close} onClick={event=>{if(event.target===dialog.current)close();}}>
@@ -114,14 +117,29 @@ export default function PulsePage() {
     return ()=>{active=false;};
   },[attempt]);
 
-  const selectedId = new URLSearchParams(search).get("post");
-  const selected = posts.find(post=>post.id===selectedId);
+  const selectedId=detailPath("/pulse",search).split("/")[2];
+  const requested=!!new URLSearchParams(search).get("post");
+  const inFeed=posts.find(post=>post.id===selectedId);
+  const [story,setStory]=useState<{id:string;post:PulsePostRecord|null;failed:boolean}>();
+  const [retry,retryStory]=useState(0);
+  useEffect(()=>{
+    if (!selectedId || inFeed || loading) return;
+    let active=true;
+    setStory(undefined);
+    void getPublishedStory(selectedId).then(result=>{
+      if (active) setStory({id:selectedId,post:result.data,failed:!!result.error});
+    });
+    return ()=>{active=false;};
+  },[selectedId,inFeed,loading,retry]);
+  const resolved=story && story.id===selectedId ? story : undefined;
+  const selected=inFeed ?? resolved?.post;
+  const missing=requested && !selected && (!selectedId || !!resolved);
   const categories=[...new Set(posts.map(post=>post.category))].sort();
   const query=term.trim().toLowerCase();
   const matches=posts.filter(p=>(topic==="all" || p.category===topic)
     && [p.title,p.summary,p.content,categoryLabel(p.category)].join(" ").toLowerCase().includes(query));
 
-  return <PageShell title="Pulse | JAVLIN" description="Campus news, announcements and student stories.">
+  return <PageShell {...(selected ? storyPage(selected) : {title:"Pulse | JAVLIN"})} noIndex={missing}>
     <div className="pulse-page">
       <header className="pulse-top">
         <div className="pulse-word">
@@ -132,6 +150,11 @@ export default function PulsePage() {
         </div>
         <a href={NEWS_DESK_MAILTO}><Icon name="mail"/> Send a tip</a>
       </header>
+      {requested && !selected && <div className="pulse-empty" role="status">
+        {!missing ? "Opening story…" : resolved?.failed ?
+          <>This story couldn’t load. <button type="button" onClick={()=>retryStory(n=>n+1)}>Retry</button></> :
+          <>This story is unavailable. <Link href="/pulse">See the latest news</Link></>}
+      </div>}
       <div className="pulse-tools">
         <label>
           <Icon name="search"/>
@@ -152,7 +175,7 @@ export default function PulsePage() {
             <StoryImage post={post}/>
             <div className="pulse-copy">
               <StoryMeta post={post}/>
-              <h2><button type="button" onClick={()=>navigate("/pulse?post="+encodeURIComponent(post.id))}>{post.title}</button></h2>
+              <h2><Link href={"/pulse/"+encodeURIComponent(post.id)}>{post.title}</Link></h2>
               {(post.summary || post.content) && <p>{post.summary || post.content}</p>}
               <span className="pulse-read">Read story <Icon name="arrow"/></span>
             </div>

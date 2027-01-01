@@ -1,3 +1,4 @@
+import {sectionLocation} from "./detailRoute";
 import {carry} from "./carry";
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode, type MouseEvent } from "react";
 import { smoothScrollToElement } from "./motion";
@@ -28,7 +29,7 @@ export function RouterProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const canonical = canonicalizePath(window.location.pathname);
     if (canonical !== window.location.pathname) {
-      window.history.replaceState(null, "", canonical + window.location.search);
+      window.history.replaceState(null, "", canonical + window.location.search + window.location.hash);
     }
     setPath(canonical);
   }, []);
@@ -37,7 +38,7 @@ export function RouterProvider({ children }: { children: ReactNode }) {
     const onPopState = () => {
       const canonical = canonicalizePath(window.location.pathname);
       if (canonical !== window.location.pathname) {
-        window.history.replaceState(null, "", canonical + window.location.search);
+        window.history.replaceState(null, "", canonical + window.location.search + window.location.hash);
       }
       carry(path+search,canonical+window.location.search,()=>{setPath(canonical);setSearch(window.location.search)},true);
     };
@@ -64,7 +65,7 @@ export function RouterProvider({ children }: { children: ReactNode }) {
   }, [path, search]);
 
   return (
-    <RouterContext.Provider value={{ path, search, navigate }}>
+    <RouterContext.Provider value={{ ...sectionLocation(path,search), navigate }}>
       {children}
     </RouterContext.Provider>
   );

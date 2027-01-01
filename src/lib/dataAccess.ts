@@ -3185,6 +3185,15 @@ export async function getPulsePosts(limit = 12): Promise<DataResult<PulsePostRec
   return remoteSuccess((data ?? []).map((row) => mapPulsePost(row as Record<string, unknown>)));
 }
 
+// A link can outlive the first page of news. Keep the same publication check for admins.
+export async function getPublishedStory(id:string):Promise<DataResult<PulsePostRecord|null>> {
+  if (!supabase) return failure(null, "News unavailable");
+  const {data,error}=await supabase.from("pulse_posts").select(PULSE_POST_COLUMNS)
+    .eq("status","published").eq("id",id).limit(1);
+  if (error) return failure(null,error);
+  return remoteSuccess(data?.[0] ? mapPulsePost(data[0]) : null);
+}
+
 /** Admin list: sees drafts too, because is_admin() widens the policy. */
 export async function getAdminPulsePosts(): Promise<DataResult<PulsePostRecord[]>> {
   if (!supabase) return remoteSuccess([]);

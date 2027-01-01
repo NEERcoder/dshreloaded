@@ -43,22 +43,31 @@
   X-Robots-Tag: noindex, nofollow
   Cache-Control: private, no-store
 /tickets
+  X-Robots-Tag: noindex, nofollow
   Cache-Control: private, no-store
 /messages
+  X-Robots-Tag: noindex, nofollow
   Cache-Control: private, no-store
 /certificates
+  X-Robots-Tag: noindex, nofollow
   Cache-Control: private, no-store
 /login
+  X-Robots-Tag: noindex, nofollow
   Cache-Control: private, no-store
 /signin
+  X-Robots-Tag: noindex, nofollow
   Cache-Control: private, no-store
 /signup
+  X-Robots-Tag: noindex, nofollow
   Cache-Control: private, no-store
 /register
+  X-Robots-Tag: noindex, nofollow
   Cache-Control: private, no-store
 /reset-password
+  X-Robots-Tag: noindex, nofollow
   Cache-Control: private, no-store
 /mark
+  X-Robots-Tag: noindex, nofollow
   Cache-Control: private, no-store
 
 # Only Vite's content-hashed output lives here. Shells and worker URLs are mutable.
@@ -78,3 +87,10 @@
   Cache-Control: no-cache
 /events
   Cache-Control: no-cache
+
+/app-shell
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: private, no-store
+/certificate/*
+  X-Robots-Tag: noindex, nofollow
+  Cache-Control: private, no-store

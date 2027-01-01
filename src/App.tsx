@@ -1,14 +1,14 @@
 ﻿import { lazy, Suspense, useContext, useEffect, useState } from "react";
 import SectionBoundary from "./components/SectionBoundary";
 import { RouteFocus, SkipLink } from "./components/NavigationAccess";
-import { RouterProvider, useLocation } from "./lib/router";
+import { Link, RouterProvider, useLocation } from "./lib/router";
 import { CursorProvider } from "./context/CursorContext";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { markRedirectPath } from "./lib/markRedirect";
 import PageTransition from "./components/PageTransition";
 import { NotificationProvider } from "./components/NotificationBell";
 import PushForeground from "./components/PushForeground";
-import { SectionShellContext } from "./components/PageShell";
+import PageShell, { SectionShellContext } from "./components/PageShell";
 import {
   isFeedScrollRoot,
   selectedEventId,
@@ -108,10 +108,8 @@ function RouteContent({ path }: { path: string }) {
   else if (path.startsWith("/circle/")) page = <StudentProfilePage key={path} userId={path.replace("/circle/", "").replace(/\/$/, "")} />;
   else if (path === "/mark") page = <MarkRedirect />;
   else if (path === "/pulse") page = <PulsePage />;
-  // The Events destination also matches future detail paths; those nested paths
-  // deliberately do not show the primary section row.
-  else if (path === "/events" || path.startsWith("/events/")) page = <EventsPage />;
-  else if (path === "/hackathons" || path.startsWith("/hackathons/"))
+  else if (path === "/events") page = <EventsPage />;
+  else if (path === "/hackathons")
     page = <OpportunitySectionPage section="hackathons" />;
   else if (path === "/college-reviews") page = <CollegeReviewsPage />;
   else if (["/explore", "/colleges", "/college-videos", "/mentors"].includes(path)) page = <ExplorePage key={path} path={path} />;
@@ -151,7 +149,19 @@ function RouteContent({ path }: { path: string }) {
     page = <InternshipApplyPage key={id} internshipId={id} />;
   } else if (path === "/applications") page = <MyApplicationsPage />;
   else if (path === "/resumes") page = <ResumesPage />;
-  else page = <HomeFeed />;
+  else if (path === "/") page = <HomeFeed />;
+  else page = (
+    <PageShell title="Page not found | JAVLIN" description="Find a college, browse events or return home." noIndex>
+      <section className="missing-page">
+        <p>404</p>
+        <h1>Page not found</h1>
+        <p>This link may be out of date. Try one of these pages.</p>
+        <nav aria-label="Find a page">
+          <Link href="/">Home</Link><Link href="/explore">Find a college</Link><Link href="/events">Events</Link>
+        </nav>
+      </section>
+    </PageShell>
+  );
 
   return (
     <Suspense fallback={inShell ? loading : <main id="main-content" tabIndex={-1}>{loading}</main>}>

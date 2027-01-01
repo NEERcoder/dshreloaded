@@ -175,7 +175,7 @@ export default function FeaturedOpportunityTicker({ searchTerm = "" }: { searchT
             const start = deadlineInstant(event.startsAt, null);
             items.push({ id: "event:" + event.id, kind: "Event", benefit: event.reward || event.ticketPrice || (start ? formatDeadlineInIst(start) : undefined),
               tone: "event", deadline: deadlineInstant(null, event.registrationDeadline), title: event.title, organization: event.organizer, image: event.imageUrl,
-              href: `/events?event=${encodeURIComponent(event.id)}`, keywords: searchKey(["event", event.city, event.category, event.mode, event.venue, event.description, event.eligibility].join(" ")) });
+              href: `/events/${encodeURIComponent(event.id)}`, keywords: searchKey(["event", event.city, event.category, event.mode, event.venue, event.description, event.eligibility].join(" ")) });
           }
         }
         // Keep featured events and competitions first without disturbing their publishing order.

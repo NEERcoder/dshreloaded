@@ -1,1 +1,16 @@
-/* /index.html 200
+# Public aliases point to a single canonical page. Keep static rules first.
+/aim / 301
+/opportunities /opportunities/internships 301
+/internships /opportunities/internships 301
+/competitions /opportunities/competitions 301
+/certifications /opportunities/certifications 301
+/research /opportunities/research 301
+/terms-and-conditions /terms 301
+/privacy-policy /privacy 301
+# Only these client-only routes use the non-indexed app shell.
+/assessment/:id /app-shell.html 200
+/teams/:id /app-shell.html 200
+/apply/:id /app-shell.html 200
+/circle/:id /app-shell.html 200
+/join/:id /app-shell.html 200
+/certificate/:id /app-shell.html 200
