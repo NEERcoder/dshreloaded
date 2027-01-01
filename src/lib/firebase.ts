@@ -17,28 +17,11 @@ const firebaseConfig = {
 export const FIREBASE_VAPID_KEY = (env.VITE_FIREBASE_VAPID_KEY as string | undefined) ?? "";
 
 
-// Only the two optional SDKs use Firebase. Share one in-flight initialization
+// Messaging is independent of optional analytics. Share one initialization
 // when foreground delivery and notification registration start together.
 async function loadApp(): Promise<FirebaseApp> {
   const {getApps, getApp, initializeApp} = await import("firebase/app");
   return getApps().length ? getApp() : initializeApp(firebaseConfig);
-}
-
-let analyticsStarted = false;
-export function initFirebaseAnalytics(): void {
-  if (analyticsStarted || typeof window === "undefined" ||
-      !firebaseConfig.apiKey || !firebaseConfig.measurementId) return;
-  analyticsStarted = true;
-  const start = async () => {
-    try {
-      const [app, analytics] = await Promise.all([loadApp(), import("firebase/analytics")]);
-      if (await analytics.isSupported()) analytics.getAnalytics(app);
-    } catch {
-      // The site stays usable when analytics is unavailable.
-    }
-  };
-  if ("requestIdleCallback" in window) window.requestIdleCallback(start, {timeout: 2500});
-  else setTimeout(start, 1000);
 }
 
 async function loadMessaging() {

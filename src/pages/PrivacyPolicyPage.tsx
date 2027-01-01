@@ -1,3 +1,4 @@
+import UsageChoice from "../components/UsageChoice";
 import PageShell from "../components/PageShell";
 import Icon from "../components/Icon";
 import { Link } from "../lib/router";
@@ -47,6 +48,7 @@ export default function PrivacyPolicyPage() {
           </Link>
         </div>
 
+        <UsageChoice onPolicy />
         <article className="policy-copy">
           <header className="border-b border-surface-border pb-6">
             <h1 className="mt-3 text-3xl sm:text-4xl font-extrabold tracking-tight text-ink-900">
@@ -235,9 +237,7 @@ export default function PrivacyPolicyPage() {
             <Section n={9} title="Cookies and local storage">
               <p>
                 Your sign-in session is kept in your browser&apos;s local storage so you stay logged in
-                between visits. The application code does not include advertising or third-party
-                analytics/tracking scripts. If analytics are added at the hosting layer, this section
-                must be updated: <Ph>[VERIFY ACTIVE SERVICE PROVIDERS]</Ph>.
+                between visits. You can choose whether to allow optional analytics in this browser.
               </p>
             </Section>
 

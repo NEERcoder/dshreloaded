@@ -1,7 +1,6 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
-import { initFirebaseAnalytics } from "./lib/firebase";
 import "@fontsource/fira-sans/latin-400.css";
 import "@fontsource/fira-sans/latin-500.css";
 import "@fontsource/fira-sans/latin-600.css";
@@ -24,7 +23,6 @@ import {installControlHints} from "./lib/controlHints";
 const removeHints=installControlHints();
 if (import.meta.hot) import.meta.hot.dispose(removeHints);
 installFeedback();
-initFirebaseAnalytics();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

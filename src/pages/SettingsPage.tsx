@@ -1,3 +1,4 @@
+import UsageChoice from "../components/UsageChoice";
 import SoundSwitch from "../components/SoundSwitch";
 import { useEffect, useState } from "react";
 import PageShell from "../components/PageShell";
@@ -145,6 +146,7 @@ export default function SettingsPage() {
             <PushNotificationSettings />
             </>
           )}
+          <UsageChoice />
         </div>
       </section>
     </PageShell>

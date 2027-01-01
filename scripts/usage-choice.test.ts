@@ -1,0 +1,43 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {readChoice,usageChoice,chooseUsage,subscribeChoice,choiceKey} from "../src/lib/usageChoice.ts";
+
+test("The base page, generated HTML and startup never load Google tracking scripts",()=>{
+  for(const path of ["index.html","dist/index.html","dist/404.html","dist/login.html","src/main.tsx","src/lib/firebase.ts"]){
+    assert.doesNotMatch(readFileSync(path,"utf8"),/googletagmanager|gtag\(|dataLayer|firebase\/analytics|getAnalytics\(/i,path);
+  }
+  assert.doesNotMatch(readFileSync("public/_headers","utf8"),/sha256-SADd6/);
+});
+
+test("Only explicit opt-in enables analytics. Failed storage and unknown values stay off",()=>{
+  const original=Object.getOwnPropertyDescriptor(globalThis,"localStorage");
+  const data=new Map<string,string>();
+  let blocked=false;
+  const storage={
+    getItem:(k:string)=>data.get(k)??null,
+    setItem:(k:string,v:string)=>{if(blocked)throw Error("full");data.set(k,v);},
+    removeItem:(k:string)=>data.delete(k),
+  };
+  const seen:string[]=[];
+  const stop=subscribeChoice(()=>seen.push(usageChoice()));
+  try{
+    Object.defineProperty(globalThis,"localStorage",{configurable:true,value:storage});
+    assert.equal(readChoice(),"unset");
+    data.set(choiceKey,"unknown");
+    assert.equal(readChoice(),"unset");
+    chooseUsage("allow");chooseUsage("allow");
+    assert.equal(readChoice(),"allow");
+    chooseUsage("decline");
+    assert.equal(readChoice(),"decline");
+    blocked=true;
+    chooseUsage("allow");
+    assert.equal(usageChoice(),"unavailable");
+    assert.equal(readChoice(),"unset");
+    assert.deepEqual(seen,["allow","decline","unavailable"]);
+  }finally{
+    stop();
+    if(original)Object.defineProperty(globalThis,"localStorage",original);
+    else Reflect.deleteProperty(globalThis,"localStorage");
+  }
+});

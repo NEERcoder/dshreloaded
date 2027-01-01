@@ -37,6 +37,7 @@ test("Cloudflare caches hashed bundles, revalidates the shell and excludes accou
 test("Firebase SDK imports stay out of the critical path for guests",()=>{
   const src=readFileSync("src/lib/firebase.ts","utf8");
   assert.doesNotMatch(src,/^import (?!type\b).*from "firebase\//m);
-  for (const sdk of ["app","messaging","analytics"])assert.ok(src.includes('import("firebase/'+sdk+'")'));
+  assert.doesNotMatch(src,/firebase\/analytics|initFirebaseAnalytics/);
+  for (const sdk of ["app","messaging"])assert.ok(src.includes('import("firebase/'+sdk+'")'));
   assert.match(src,/pending \?\?= loadMessaging/);
 });

@@ -52,6 +52,7 @@ export default function HomeOverview() {
         {!searching && <div className="home-overview__lower">
           <HomePulsePreview />
         </div>}
+        <Link className="home-privacy" href="/privacy">Privacy &amp; analytics</Link>
       </div>
     </div>
   );
