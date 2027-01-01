@@ -125,9 +125,19 @@ export function opportunityMeta(o:{title:string; organization:string; category:s
 }
 
 export function publicImage(image?:string|null) {
-  if(image && /^https:\/\//i.test(image)) return image;
-  if (image?.startsWith("/campuses/")) return absoluteAssetUrl(image);
-  return absoluteAssetUrl(SITE_LOGO_PATH);
+  if (image && /^\/campuses\/[\w-]+\.webp$/i.test(image)) return absoluteAssetUrl(image);
+  if (image && /^https:\/\//i.test(image)) {
+    try {
+      const url=new URL(image);
+      // Signed storage links can expire or reveal access credentials to crawlers.
+      if (!url.username && !url.password && !/\/object\/sign\//i.test(url.pathname)
+        && !Array.from(url.searchParams.keys()).some(key=>/token|signature|credential|^sig$|^key$|api[-_]key/i.test(key))) {
+        url.hash="";
+        return url.href;
+      }
+    } catch { /* Use the public brand image when an editor supplied an invalid URL. */ }
+  }
+  return absoluteAssetUrl("/brand/javlin-share.png");
 }
 
 type PublicEvent = {id:string;title:string;organizer:string;city?:string|null;venue?:string|null;

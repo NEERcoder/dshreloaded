@@ -29,6 +29,12 @@ test("Every sitemap URL resolves to one indexable canonical page, without an acc
       assert.ok(html.includes('rel="canonical" href="'+url+'"'),url);
       assert.ok(html.includes('property="og:url" content="'+url+'"'));
       assert.ok(html.includes('name="robots" content="index,follow'));
+      const tag=key=>[...html.matchAll(/<meta (?:property|name)="([^"]+)" content="([^"]*)"\s*\/>/g)]
+        .filter(m=>m[1]===key).map(m=>m[2]);
+      assert.equal(tag("og:image").length,1,url);
+      assert.deepEqual(tag("twitter:image"),tag("og:image"),url);
+      assert.deepEqual(tag("twitter:card"),["summary_large_image"],url);
+      assert.ok(tag("og:image:alt")[0],url);
       assert.match(html,/<h1>[^<]+<\/h1>/);
       const page=JSON.parse(html.match(/id="jv-page-jsonld"[^>]*>(.+?)<\/script>/)[1]);
       assert.equal(page.url,url);
@@ -65,4 +71,10 @@ test("Unknown paths use the Pages 404, while private deep links keep a non-index
     assert.ok(redirects.includes("/"+route+"/:id /app-shell.html 200"),route);
   for(const route of ["messages","tickets","certificates","certificate/*","signup","reset-password","login"])
     assert.ok(read("_headers").includes("/"+route+"\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: private, no-store"),route);
+});
+
+test("Social cards use an existing 1200 by 630 brand image and exactly one preview per page",()=>{
+  const png=readFileSync("dist/brand/javlin-share.png");
+  assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[1200,630]);
+  assert.match(read("index.html"),/property="og:image" content="https:\/\/javlin\.space\/brand\/javlin-share.png"/);
 });

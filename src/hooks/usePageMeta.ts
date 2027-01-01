@@ -67,15 +67,18 @@ export function usePageMeta({
     upsertMeta("name", "robots", noIndex || (!routeMeta && !schema) ? "noindex,follow" : "index,follow,max-image-preview:large");
     upsertMeta("property","og:image",imageUrl);
     upsertMeta("name","twitter:image",imageUrl);
+    const alt=imageUrl===publicImage() ? "JAVLIN internships, competitions and college reviews" : finalTitle;
+    upsertMeta("property","og:image:alt",alt);
+    upsertMeta("name","twitter:image:alt",alt);
     document.title = finalTitle;
     upsertMeta("name", "description", finalDescription);
     upsertMeta("property", "og:title", finalTitle);
     upsertMeta("property", "og:description", finalDescription);
     // Never include query or fragment: recovery links can carry credentials there.
     upsertMeta("property", "og:url", url);
-    upsertMeta("property", "og:type", "website");
+    upsertMeta("property", "og:type", schema && "@type" in schema && schema["@type"]==="Article" ? "article" : "website");
     upsertMeta("property", "og:site_name", "JAVLIN");
-    upsertMeta("name", "twitter:card", image ? "summary_large_image" : "summary");
+    upsertMeta("name", "twitter:card", "summary_large_image");
     upsertMeta("name", "twitter:title", finalTitle);
     upsertMeta("name", "twitter:description", finalDescription);
     upsertMeta("name", "theme-color", THEME_COLOR);

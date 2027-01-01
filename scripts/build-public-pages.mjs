@@ -40,13 +40,14 @@ function render(path,meta,heading,body,schema,cover) {
   const url = canonicalUrl(path);
   const {title,description}=meta;
   const img=publicImage(cover);
+  const alt=img===publicImage() ? "JAVLIN internships, competitions and college reviews" : title;
   const tags = {
+    "og:image:alt":alt,"twitter:image:alt":alt,"twitter:image":img,"og:type":schema?.["@type"]==="Article" ? "article" : "website",
     description,"og:title":title,"og:url":url,"og:description":description,"og:image":img,
-    "twitter:card":cover ? "summary_large_image" : "summary","twitter:title":title,
+    "twitter:card":"summary_large_image","twitter:title":title,
   };
   const head = '<meta name="robots" content="index,follow,max-image-preview:large" />\n'+
     '<meta name="twitter:description" content="'+safe(description)+'" />\n'+
-    '<meta name="twitter:image" content="'+safe(img)+'" />\n'+
     '<script type="application/ld+json" id="jv-page-jsonld" data-url="'+safe(url)+'">'+serializeJsonLd(schema)+'</script>';
   const main = '<main class="public-view">'+link("/","JAVLIN")+"<h1>"+safe(heading)+"</h1>"+body+nav+"</main>";
   return base
