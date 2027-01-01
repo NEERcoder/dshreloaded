@@ -264,32 +264,12 @@ export default function EventsPage() {
             <div className="feed-scroll min-w-0">
               {loading ? (
                 <SkeletonOpportunityGrid count={6} />
-              ) : result?.status === "unavailable" ? (
-                <div className="card border-dashed p-6 text-center bg-white sm:p-10">
-                  <Icon name="calendar" className="mx-auto h-8 w-8 text-ink-400" />
-                  <p className="mt-3 text-base font-bold text-ink-900">
-                    College events are temporarily unavailable
-                  </p>
-                  <p className="mx-auto mt-1 max-w-xl text-sm text-ink-500">
-                    Try again later or explore competitions and hackathons.
-                  </p>
-                  <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-                    <Link href="/opportunities/competitions" className="btn-outline-blue text-[13px]">
-                      Open competitions
-                    </Link>
-                    <Link href="/hackathons" className="btn-outline-blue text-[13px]">
-                      Hackathons
-                    </Link>
-                    <Link href="/field" className="btn-ghost text-[13px]">
-                      Campus teams &amp; FIELD
-                    </Link>
-                  </div>
-                </div>
-              ) : result?.status === "error" ? (
-                <div className="card border-dashed p-6 text-center bg-white sm:p-10">
-                  <Icon name="alert-triangle" className="mx-auto h-8 w-8 text-brand-red-ink" />
-                  <p className="mt-3 text-base font-bold text-ink-900">Events could not be loaded</p>
-                  <button type="button" className="btn-outline-blue mt-3" onClick={() => setResult(null)}>Try again</button>
+              ) : result?.status !== "ok" ? (
+                <div className="event-empty" role="alert">
+                  <Icon name="alert-triangle" className="h-7 w-7" />
+                  <h2>{result?.status==="unavailable" ? "Events are temporarily unavailable" : "We couldn’t load events"}</h2>
+                  <p>Try again without clearing your search or filters.</p>
+                  <button type="button" className="btn-primary" onClick={()=>setResult(null)}>Try again</button>
                 </div>
               ) : visible.length === 0 ? (
                 <div className="event-empty">

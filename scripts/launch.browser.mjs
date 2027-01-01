@@ -174,6 +174,11 @@ function fixtures(){
       data=[1,2,3].map(i=>({user_id:id(i),full_name:"Peer "+i,is_public:true}));
     }
     if(table==="homepage_animations")data=[{id:id(55),title:"Sample decoration",enabled:true,file_url:"/brand/javlin-nav.webp"}];
+    if(table==="events" && location.search.includes("retry-events")){
+      const n=window.reads.filter(([table])=>table==="events").length;
+      if(n===1) return Response.json({message:'relation "public.events" does not exist'},{status:404});
+      if(n===2) return Response.json({message:"Could not load events"},{status:400});
+    }
     if(table==="events")data=url.searchParams.has("id")?events.filter(e=>"eq."+e.id===url.searchParams.get("id")):events;
     if(table==="student_chat")data=0;
     if(table==="colleges")data=[{id:id(96),name:"College",slug:"college",location:"Delhi",categories:[]}];
@@ -290,6 +295,16 @@ try {
     await cmd("Emulation.setEmulatedMedia",{features:[]});
     console.log("PASS Back, focus, reduced motion and repeat visit",width);
   }
+  await visit("/events?retry-events");
+  await until('document.querySelector(".event-empty[role=alert]")?.textContent.includes("temporarily unavailable")');
+  await evaluate('document.querySelector("#events-search").focus()');
+  await cmd("Input.insertText",{text:"festival 14"});
+  await evaluate('document.querySelector(".event-empty button").click()');
+  await until('document.querySelector(".event-empty[role=alert]")?.textContent.includes("couldn’t load")');
+  await evaluate('document.querySelector(".event-empty button").click()');
+  await until('document.querySelector(".event-tile")');
+  assert.deepEqual(await evaluate('[document.querySelector("#events-search").value,document.querySelectorAll(".event-tile").length,window.reads.filter(([t])=>t==="events").length]'),["festival 14",1,3]);
+  console.log("PASS event retry makes fresh reads and keeps the current search");
   await visit("/events?event=eeeeeeee-1111-4222-8333-000000000002");
   await until('document.querySelector(".event-focus .pass-form")');
   assert.equal(await evaluate('document.querySelector(".event-focus h1").textContent'),"Campus festival 2");

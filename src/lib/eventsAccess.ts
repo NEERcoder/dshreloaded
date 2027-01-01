@@ -53,31 +53,10 @@ function describeError(err: unknown): string {
   return String(err);
 }
 
+// A network or permission error mentioning "events" does not mean the schema
+// is missing. Share in-flight reads only, so Retry always reaches the server.
 function missingTable(message: string): boolean {
-  return /events|relation .* does not exist|does not exist|incomplete|schema cache/i.test(message);
-}
-
-/** One probe per tab: a cached "no" expires on the next visit, not never. */
-const EVENTS_TABLE_KEY = "javlin.events-table.available";
-let tablePresent: boolean | null = null;
-
-function readProbe(): boolean | null {
-  try {
-    const stored = window.sessionStorage.getItem(EVENTS_TABLE_KEY);
-    if (stored === "1") return true;
-    if (stored === "0") return false;
-  } catch {
-    /* private mode: fall through to the in-memory answer */
-  }
-  return null;
-}
-
-function writeProbe(present: boolean): void {
-  try {
-    window.sessionStorage.setItem(EVENTS_TABLE_KEY, present ? "1" : "0");
-  } catch {
-    /* the in-memory answer still stands for this page */
-  }
+  return /relation .* does not exist|could not find .* in the schema cache|column .* does not exist/i.test(message);
 }
 
 const EVENT_SELECT =
@@ -136,10 +115,6 @@ async function readPublishedEvents(limit: number, id?: string): Promise<EventsRe
   if (!supabase || !isSupabaseConfigured) {
     return { status: "unavailable", error: "No backend is configured." };
   }
-  const probed = readProbe();
-  if (probed === false || tablePresent === false) {
-    return { status: "unavailable", error: "The events listing model is not applied on this project." };
-  }
   try {
     const query = supabase.from(EVENTS_TABLE).select(EVENT_SELECT).eq("status", "published");
     if (id) query.eq("id", id);
@@ -148,19 +123,13 @@ async function readPublishedEvents(limit: number, id?: string): Promise<EventsRe
       .limit(limit);
     if (result.error) {
       if (missingTable(result.error.message ?? "")) {
-        tablePresent = false;
-        writeProbe(false);
         return { status: "unavailable", error: describeError(result.error) };
       }
       return { status: "error", error: describeError(result.error) };
     }
-    tablePresent = true;
-    writeProbe(true);
     return { status: "ok", events: (result.data ?? []).map((row) => mapEvent(row as Record<string, unknown>)) };
   } catch (err) {
     if (missingTable(describeError(err))) {
-      tablePresent = false;
-      writeProbe(false);
       return { status: "unavailable", error: describeError(err) };
     }
     return { status: "error", error: describeError(err) };
