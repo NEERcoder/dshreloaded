@@ -41,3 +41,15 @@ test("Only explicit opt-in enables analytics. Failed storage and unknown values 
     else Reflect.deleteProperty(globalThis,"localStorage");
   }
 });
+
+import {publicSection} from "../src/lib/measurement.ts";
+test("The measurement allowlist fails closed for private, unknown and unsanitised paths",()=>{
+  for(const path of ["/settings","/login","/signup","/tickets","/applications","/assessment/attempt",
+    "/admin","/messages","/dashboard","/circle","/circle/profile","/privacy","/events?event=example",
+    "/events/private","/pulse#query","/teams/target","/explore/college","/opportunities/uuid","/unknown"]){
+    assert.equal(publicSection(path),null,path);
+  }
+  assert.equal(publicSection("/"),"home");
+  assert.equal(publicSection("/events"),"events");
+  assert.equal(publicSection("/opportunities/internships"),"internships");
+});

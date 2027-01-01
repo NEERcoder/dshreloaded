@@ -7,6 +7,7 @@ import { AuthProvider, useAuth } from "./context/AuthContext";
 import { markRedirectPath } from "./lib/markRedirect";
 import PageTransition from "./components/PageTransition";
 import { NotificationProvider } from "./components/NotificationBell";
+import UsageMeter from "./components/UsageMeter";
 import PushForeground from "./components/PushForeground";
 import PageShell, { SectionShellContext } from "./components/PageShell";
 import {
@@ -251,6 +252,7 @@ export default function App() {
           <NotificationProvider>
             <SkipLink />
             <PushForeground />
+            <UsageMeter />
             <AppRouter />
             <MobileSectionBar />
           </NotificationProvider>

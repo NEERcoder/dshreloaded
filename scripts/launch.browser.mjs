@@ -14,6 +14,20 @@ let releaseDashboard;
 const dashboardBundle = new Promise(resolve => {releaseDashboard=resolve;});
 const server = createServer(async (request, response) => {
   const path = new URL(request.url, "http://localhost").pathname;
+  if (path==="/mock-google-tag.js") {
+    assert.equal(request.headers.referer,undefined);
+    response.writeHead(200,{"Content-Type":"text/javascript"});
+    response.end(`
+      let isolated=false;
+      try{void parent.document.body}catch{isolated=true}
+      const report=()=>parent.postMessage({testUsage:true,isolated,ref:document.referrer,
+        events:dataLayer.filter(i=>i[0]==="event").map(i=>[i[1],i[2]])},"*");
+      report();
+      const push=dataLayer.push.bind(dataLayer);
+      dataLayer.push=(...items)=>{const n=push(...items);report();return n;};
+    `);
+    return;
+  }
   // Exercise real pre-rendered detail pages, the app shell and the 404 fallback.
   let file = resolve(root, path==="/" ? "index.html" : "."+path+(extname(path)?"":".html"));
   let status=200;
@@ -25,7 +39,13 @@ const server = createServer(async (request, response) => {
   if (!file.startsWith(root + sep)) return response.writeHead(403).end();
   try {
     if (path.startsWith("/assets/DashboardPage-") && path.endsWith(".js")) await dashboardBundle;
-    const content = await readFile(file);
+    // Keep the browser offline, even during opt-in. Replace only the tag
+    // destination and production origin in the isolated test document.
+    let content = await readFile(file);
+    if (path==="/usage.js") {
+      content=content.toString().replace("https://javlin.space",origin)
+        .replace("https://www.googletagmanager.com/gtag/js?id=","/mock-google-tag.js?id=");
+    }
     const types = {".js":"text/javascript",".css":"text/css",".html":"text/html",".woff2":"font/woff2",".svg":"image/svg+xml"};
     response.writeHead(status, {"Content-Type":types[extname(file)] || "application/octet-stream",
       "Content-Security-Policy":"default-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self'"});
@@ -73,6 +93,8 @@ async function until(condition){
   throw Error("Timed out waiting for "+condition);
 }
 function fixtures(){
+  window.testReports=[];
+  window.addEventListener("message",e=>{if(e.data?.testUsage)window.testReports.push(e.data);});
   const id=i=>"eeeeeeee-1111-4222-8333-"+String(i).padStart(12,"0");
   const user={id:id(99),aud:"authenticated",role:"authenticated",email:"student@example.test",user_metadata:{},app_metadata:{}};
   if(["/signup","/login","/reset-password"].includes(location.pathname)) localStorage.removeItem("sb-mock-auth-token");
@@ -338,6 +360,33 @@ try {
   await evaluate('document.querySelector(".missing-page a:last-child").click()');
   await until('document.querySelector(".event-tile a")');
   console.log("PASS unknown address shows recovery links and Events opens");
+  assert.equal(await evaluate('document.querySelectorAll("iframe[sandbox]").length'),0);
+  await visit("/privacy");
+  await until('document.querySelector(".usage-choice button")');
+  await evaluate('document.querySelector(".usage-choice button:first-child").click()');
+  await visit("/events");
+  await until('document.querySelector(".event-tile a")');
+  assert.equal(await evaluate('document.querySelectorAll("iframe[sandbox]").length'),0);
+  assert.deepEqual(await evaluate('window.testReports'),[]);
+  await visit("/privacy");
+  await until('document.querySelector(".usage-choice button[aria-pressed=true]")?.textContent==="Decline"');
+  await evaluate('document.querySelector(".usage-choice button:last-child").click()');
+  await visit("/events?source=mock-private");
+  await until('window.testReports.length');
+  const visitReport=await evaluate("window.testReports[0]");
+  assert.equal(visitReport.isolated,true);
+  assert.equal(visitReport.ref,"");
+  assert.equal(visitReport.events.length,1);
+  assert.equal(visitReport.events[0][0],"page_view");
+  assert.equal(visitReport.events[0][1].page_location,origin+"/events");
+  assert.doesNotMatch(JSON.stringify(visitReport),/mock-private|Campus festival|student@|eeeeeeee/);
+  await evaluate('document.querySelector("a[href=\'/tickets\']").click()');
+  await until('location.pathname==="/tickets" && !document.querySelector("iframe[sandbox]")');
+  await visit("/settings");
+  await until('document.querySelector(".usage-choice button[aria-pressed=true]")?.textContent==="Allow analytics"');
+  assert.equal(await evaluate('window.testReports.length'),0);
+  await evaluate('document.querySelector(".usage-choice button:first-child").click()');
+  console.log("PASS optional analytics stays off before consent, isolates a public visit and exits on private routes");
   await visit("/events?retry-events");
   await until('document.querySelector(".event-empty[role=alert]")?.textContent.includes("temporarily unavailable")');
   await evaluate('document.querySelector("#events-search").focus()');
