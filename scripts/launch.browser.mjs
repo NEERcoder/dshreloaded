@@ -295,6 +295,12 @@ try {
     await cmd("Emulation.setEmulatedMedia",{features:[]});
     console.log("PASS Back, focus, reduced motion and repeat visit",width);
   }
+  await visit("/no-such-page");
+  await until('document.querySelector(".missing-page h1")');
+  assert.equal(await evaluate('document.querySelector("meta[name=robots]").content.includes("noindex")'),true);
+  await evaluate('document.querySelector(".missing-page a:last-child").click()');
+  await until('document.querySelector(".event-tile a")');
+  console.log("PASS unknown address shows recovery links and Events opens");
   await visit("/events?retry-events");
   await until('document.querySelector(".event-empty[role=alert]")?.textContent.includes("temporarily unavailable")');
   await evaluate('document.querySelector("#events-search").focus()');

@@ -71,6 +71,26 @@ async function sitemap(name,rows) {
   maps.push("<sitemap><loc>"+origin+"/"+name+"</loc></sitemap>");
 }
 
+// A top-level 404 disables Pages' automatic homepage fallback. Preserve the
+// entry script so a public record created since the last build can still load.
+async function buildShells() {
+  const shell = base.replace(/<title>.*?<\/title>/, "<title>JAVLIN</title>")
+    .replace(/<link rel="canonical"[^>]*>|<meta\s+(?:property="og:[^"]+"|name="(?:twitter:[^"]+|description)")[^>]*>/g,"")
+    .replace("</head>", '<meta name="robots" content="noindex,nofollow" /></head>');
+  const pages=["app-shell","mark","notifications","field","dashboard","applications","tickets",
+    "settings","resumes","messages","certificates","admin","admin/assessments","assessments",
+    "login","signin","register","signup","reset-password"];
+  await mkdir("dist/admin",{recursive:true});
+  await Promise.all(pages.map(name=>writeFile("dist/"+name+".html",shell)));
+  const fallback = shell.replace("<title>JAVLIN", "<title>Page not found | JAVLIN")
+    .replace('<div id="root"></div>', '<div id="root"><main class="missing-page"><p>404</p><h1>Page not found</h1>'+
+      '<p>This link may be out of date. Try one of these pages.</p><nav aria-label="Find a page">'+
+      link("/","Home")+link("/explore","Find a college")+link("/events","Events")+'</nav></main></div>');
+  await writeFile("dist/404.html",fallback);
+}
+
+await buildShells();
+
 async function buildPages() {
   const db = createClient(env.VITE_SUPABASE_URL,env.VITE_SUPABASE_ANON_KEY,{auth:{persistSession:false}});
   async function read(table,columns,filter=q=>q) {

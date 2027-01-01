@@ -28,7 +28,7 @@ export function RouterProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const canonical = canonicalizePath(window.location.pathname);
     if (canonical !== window.location.pathname) {
-      window.history.replaceState(null, "", canonical + window.location.search);
+      window.history.replaceState(null, "", canonical + window.location.search + window.location.hash);
     }
     setPath(canonical);
   }, []);
@@ -37,7 +37,7 @@ export function RouterProvider({ children }: { children: ReactNode }) {
     const onPopState = () => {
       const canonical = canonicalizePath(window.location.pathname);
       if (canonical !== window.location.pathname) {
-        window.history.replaceState(null, "", canonical + window.location.search);
+        window.history.replaceState(null, "", canonical + window.location.search + window.location.hash);
       }
       carry(path+search,canonical+window.location.search,()=>{setPath(canonical);setSearch(window.location.search)},true);
     };

@@ -50,3 +50,19 @@ test("Every sitemap URL resolves to one indexable canonical page, without an acc
     assert.ok(found.has(root+path));
   console.log(found.size+" distinct URLs, "+colleges+" college pages, "+files.length+" child sitemaps");
 });
+
+test("Unknown paths use the Pages 404, while private deep links keep a non-indexable shell",()=>{
+  const redirects=read("_redirects");
+  assert.doesNotMatch(redirects,/^\/\*\s/m);
+  assert.match(read("404.html"),/<h1>Page not found<\/h1>/);
+  for(const path of ["404","admin","admin/assessments","dashboard","notifications","settings","messages","mark","login","signin","register","signup","reset-password","tickets","applications","certificates","resumes","assessments","app-shell"]){
+    const source=read(path+".html");
+    assert.match(source,/name="robots" content="noindex,nofollow"/,path);
+    assert.match(source,/script type="module"/,path);
+    assert.doesNotMatch(source,/rel="canonical"|id="jv-page-jsonld"|property="og:url"/,path);
+  }
+  for(const route of ["teams","apply","assessment","circle","certificate","join"])
+    assert.ok(redirects.includes("/"+route+"/:id /app-shell.html 200"),route);
+  for(const route of ["messages","tickets","certificates","certificate/*","signup","reset-password","login"])
+    assert.ok(read("_headers").includes("/"+route+"\n  X-Robots-Tag: noindex, nofollow\n  Cache-Control: private, no-store"),route);
+});
