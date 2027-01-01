@@ -67,13 +67,13 @@
   color: #dbe6f5;
 }
 .event-body > p { margin: 0 0 10px; }
-.event-body .pass-form { grid-template-columns: minmax(0,1fr); margin-bottom: 0; gap: 12px; }
+.event-body .pass-form { grid-template-columns: minmax(0,1fr); margin-bottom: 0; gap: var(--jv-control-gap); }
 .event-body .pass-form > * { min-width: 0; max-width: 100%; }
 .event-body .pass-form :is(input,button) { scroll-margin-block: 100px 136px; }
 .event-body .pass-form small { line-height: 1.4; font-size: 13px; }
 .event-body .pass-form input { margin-top: 4px; }
 .event-body .pass-form [role=alert]:empty { display: none; }
-.event-body .pass-form [role=alert] { color: #9a201c; }
+.event-body .pass-form [role=alert] { color: var(--jv-control-error); }
 .event-organizer { text-decoration: underline; text-underline-offset: 3px; }
 .event-body .pass { grid-template-columns: minmax(0, 1fr); }
 
@@ -131,3 +131,27 @@
 .ticket-entry .draft-choice {display:flex;align-items:flex-start;gap:10px;cursor:pointer;min-height:44px;font-size:14px;line-height:1.4}
 .ticket-entry .draft-choice input {min-height:0;width:19px;height:19px;flex:none;margin:1px 0 0;accent-color:var(--jv-action)}
 .ticket-entry .draft-choice small {display:block;color:var(--jv-secondary);margin-top:2px}
+
+.event-body .ticket-entry .ticket-field input {
+  min-height:var(--jv-control-height);font-size:var(--jv-control-text);
+  border:1px solid var(--jv-control-line);border-radius:var(--jv-control-radius);
+}
+.event-body .ticket-entry .ticket-field input[aria-invalid=true] {
+  border-color:var(--jv-control-error);box-shadow:inset 0 0 0 1px var(--jv-control-error);
+}
+.ticket-entry .ticket-heading progress {
+  appearance:none;border:none;border-radius:8px;overflow:hidden;background:#e0eafa;
+}
+.ticket-heading progress::-webkit-progress-bar {background:#e0eafa}
+.ticket-heading progress::-webkit-progress-value {background:var(--jv-action);border-radius:8px}
+.ticket-heading progress::-moz-progress-bar {background:var(--jv-action);border-radius:8px}
+.ticket-entry .ticket-heading h2 {letter-spacing:-.015em}
+.ticket-entry .ticket-heading h2 span {letter-spacing:normal}
+.ticket-entry .ticket-actions {gap:var(--jv-control-gap)}
+.ticket-entry .ticket-actions button[type=button] {min-width:var(--jv-control-height)}
+.ticket-entry .ticket-review button {text-decoration:underline;text-underline-offset:3px}
+.ticket-entry .field-problem {margin-top:5px}
+@media (forced-colors:active) {
+  .ticket-entry .ticket-heading progress {appearance:auto}
+  #root .jv-setup :is(.college-entry,.setup-entry):focus-within {outline-color:Highlight}
+}

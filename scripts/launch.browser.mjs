@@ -199,6 +199,28 @@ async function authForm(page, reply) {
   })()`);
 }
 
+// Check rendered solid colours (including nested panels) instead of class names.
+async function contrast(selector,property="color") {
+  const pair=await evaluate(`(()=>{
+    const el=document.querySelector(${JSON.stringify(selector)});
+    let bg;
+    for(let p=el;p;p=p.parentElement){
+      bg=getComputedStyle(p).backgroundColor;
+      if(bg!=="rgba(0, 0, 0, 0)")break;
+    }
+    return [getComputedStyle(el)[${JSON.stringify(property)}],bg];
+  })()`);
+  const light=pair.map(color=>{
+    assert.match(color,/^rgb\(/,selector+" "+color);
+    const [r,g,b]=color.match(/\d+/g).map(n=>n/255).map(x=>x<=0.04045?x/12.92:((x+.055)/1.055)**2.4);
+    return r*.2126+g*.7152+b*.0722;
+  });
+  const ratio=(Math.max(...light)+.05)/(Math.min(...light)+.05);
+  const required=property==="color"?4.5:3;
+  assert.ok(ratio>=required,selector+" "+property+" "+pair+" ratio "+ratio);
+  console.log("PASS contrast",selector,property,ratio.toFixed(2));
+}
+
 async function visit(path){
   const {loaderId}=await cmd("Page.navigate",{url:origin+path});
   assert.ok(loaderId);
@@ -306,9 +328,15 @@ try {
   await visit(longEvent);
   await until('document.querySelector(".ticket-entry")');
   assert.equal(await evaluate('Object.keys(sessionStorage).some(k=>k.startsWith("javlin.form."))'),false);
+  await contrast(".ticket-field input","borderTopColor");
+  await contrast(".ticket-field label");
+  await contrast(".ticket-entry button[type=submit]");
+  await contrast(".ticket-entry .draft-choice small");
   const advance=()=>evaluate('document.querySelector(".ticket-entry [type=submit]").click()');
   await advance();
   await until('document.activeElement.name==="name" && document.activeElement.getAttribute("aria-invalid")==="true"');
+  await contrast(".ticket-field .field-problem");
+  await contrast(".ticket-field input","borderTopColor");
   assert.ok(await evaluate('document.getElementById(document.activeElement.getAttribute("aria-describedby")).textContent.includes("Fill")'));
   await evaluate(`(()=>{
     const inputs=document.querySelector(".ticket-entry").elements;
@@ -500,6 +528,9 @@ try {
   await until('document.querySelector("#setup-name")');
   await evaluate('document.querySelector(".setup-primary").click()');
   await until('document.activeElement.id==="setup-name" && document.activeElement.getAttribute("aria-describedby")==="setup-error"');
+  await contrast(".setup-entry","outlineColor");
+  await contrast("#setup-error");
+  await contrast(".setup-primary");
   await cmd("Input.insertText",{text:"Example Student"});
   await evaluate('document.querySelector(".setup-primary").click()');
   await until('document.querySelector("#setup-college")');
@@ -572,6 +603,7 @@ try {
   for (const message of ["Invalid login credentials","Email not confirmed","User not found"]) {
     await authForm("login",message);
     await until('document.querySelector("form [role=alert]")');
+    if (!first) await contrast("#login-email","borderTopColor");
     const state=await evaluate('document.querySelector("#login-email").form.innerText');
     assert.match(state,/Resend confirmation email/);
     first ??= state;
