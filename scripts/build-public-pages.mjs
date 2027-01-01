@@ -12,7 +12,7 @@ const code = await build({
 });
 const {
   SITE_URL:origin, PAGE_META, canonicalUrl, publicImage, campusPhotos, collegeMeta,
-  collegeJsonLd, checkedDetailPath, eventPage, opportunityMeta, webPageJsonLd, serializeJsonLd, isHackathonListing,
+  collegeJsonLd, checkedDetailPath, eventPage, storyPage, opportunityMeta, webPageJsonLd, serializeJsonLd, isHackathonListing,
 } = await import("data:text/javascript;base64," + Buffer.from(code.outputFiles[0].contents).toString("base64"));
 
 const base = await readFile("dist/index.html","utf8");
@@ -111,13 +111,13 @@ async function buildPages() {
     read("college_reviews","college_id,rating,review,created_at,updated_at",q=>q.eq("status","approved")),
     read("events","id,title,organizer,city,venue,starts_at,ends_at,description,image_url,updated_at",q=>q.eq("status","published").or("ends_at.is.null,ends_at.gt."+now)),
     read("videos","title,college_id",q=>q.eq("active",true)),
-    read("pulse_posts","id,title,published_at",q=>q.eq("status","published")),
+    read("pulse_posts","id,title,summary,content,image_url,published_at,updated_at",q=>q.eq("status","published")),
   ]);
   if(!colleges.length) throw Error("Refusing to replace the college sitemap with an empty directory.");
   colleges.sort((a,b)=>a.name.localeCompare(b.name));
   listings.sort((a,b)=>b.updated_at.localeCompare(a.updated_at));
   reviews.sort((a,b)=>b.created_at.localeCompare(a.created_at));
-  await Promise.all(["explore","opportunities","events"].map(dir=>mkdir("dist/"+dir,{recursive:true})));
+  await Promise.all(["explore","opportunities","events","pulse"].map(dir=>mkdir("dist/"+dir,{recursive:true})));
   const paths=new Set();
   const collegeEntries=[];
   for(const c of colleges) {
@@ -167,6 +167,15 @@ async function buildPages() {
     eventRows.push(entry(path,e.updated_at));
   }
   await sitemap("sitemap-events.xml",eventRows);
+  const news=[];
+  for (const p of stories) {
+    const path=checkedDetailPath("pulse",p.id);
+    const meta=storyPage({...p,imageUrl:p.image_url,publishedAt:p.published_at,updatedAt:p.updated_at});
+    const body=link("/pulse","All campus news")+para(p.summary!==p.content ? p.summary : "")+para(p.content);
+    await writeFile("dist"+path+".html",render(path,meta,p.title,body,meta.schema,meta.image));
+    news.push(entry(path,p.updated_at || p.published_at));
+  }
+  await sitemap("sitemap-pulse.xml",news);
   const hubs=[];
   const collegeLinks=colleges.map(c=>link(campus(c),c.name)+" · "+safe(c.location));
   for(const [path,meta] of Object.entries(PAGE_META)) {
@@ -185,7 +194,7 @@ async function buildPages() {
     if(path==="/colleges" || path==="/explore") body+=toc("Colleges by name",collegeLinks);
     if(path==="/college-reviews") body+=toc("Review a college",colleges.map(c=>link(campus(c),c.name+" reviews")));
     if(path==="/events") body+=toc("Student events",events.map(e=>link(checkedDetailPath("events",e.id),e.title)+" · "+safe(e.organizer)));
-    if(path==="/pulse") body+=toc("Campus news",stories.sort((a,b)=>String(b.published_at).localeCompare(String(a.published_at))).slice(0,48).map(p=>link("/pulse?post="+p.id,p.title)));
+    if(path==="/pulse") body+=toc("Campus news",stories.sort((a,b)=>String(b.published_at).localeCompare(String(a.published_at))).map(p=>link(checkedDetailPath("pulse",p.id),p.title)));
     if(path==="/college-videos") body+=toc("Watch videos",videos.map(v=>link("/college-videos?q="+encodeURIComponent(v.title),v.title)));
     const html=render(path,meta,heading,body,webPageJsonLd(path));
     await writeFile(home?"dist/index.html":"dist"+path+".html",html);

@@ -362,7 +362,7 @@ export function PulsePreviewCarousel() {
           return (
             <Link
               key={post.id}
-              href={`/pulse?post=${encodeURIComponent(post.id)}`}
+              href={`/pulse/${encodeURIComponent(post.id)}`}
               className="cat-preview__slide cat-preview__slide--news cat-preview__news-link"
               tabIndex={active ? 0 : -1}
               aria-label={`Read ${post.title}`}

@@ -147,3 +147,15 @@ export function eventPage(event:PublicEvent) {
   } : undefined;
   return {title,description,image,schema:{"@context":"https://schema.org","@type":"WebPage",name:title,url,description,mainEntity}};
 }
+
+type PublicStory={id:string;title:string;summary:string;content:string;publishedAt:string|null;updatedAt:string;imageUrl:string|null};
+export function storyPage(post: PublicStory) {
+  const title=compact(post.title+" | JAVLIN Pulse");
+  const description=snippet(post.summary?.trim() || post.content || post.title);
+  const url=canonicalUrl("/pulse/"+post.id);
+  const image=post.imageUrl;
+  return {title,description,image,schema:{"@context":"https://schema.org","@type":"Article",
+    headline:post.title,url,description,image:publicImage(image),
+    datePublished:post.publishedAt || undefined,dateModified:post.updatedAt || undefined,
+    publisher:{"@type":"Organization",name:SITE_NAME,url:SITE_URL+"/"}}};
+}

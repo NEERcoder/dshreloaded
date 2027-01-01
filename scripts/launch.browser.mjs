@@ -180,6 +180,12 @@ function fixtures(){
       if(n===2) return Response.json({message:"Could not load events"},{status:400});
     }
     if(table==="events")data=url.searchParams.has("id")?events.filter(e=>"eq."+e.id===url.searchParams.get("id")):events;
+    if(table==="pulse_posts" && location.pathname.startsWith("/pulse")){
+      const requested=url.searchParams.get("id");
+      const story=i=>({id:id(i),title:"Campus news "+i,summary:"Council elections",content:"Registration opens in June.",
+        category:"announcement",published_at:"2026-12-01T10:00:00Z",updated_at:"2026-12-02T10:00:00Z"});
+      data=!requested?[story(3)]:requested==="eq."+id(55)?[story(55)]:[];
+    }
     if(table==="student_chat")data=0;
     if(table==="colleges")data=[{id:id(96),name:"College",slug:"college",location:"Delhi",categories:[]}];
     if(table==="get_own_profile")data=location.search.includes("new-user")?[]:[{id:id(97),user_id:user.id,gender:"other",course:"BA",year_of_study:2,full_name:"Example Student",is_public:true}];
@@ -296,6 +302,25 @@ try {
     await cmd("Emulation.setEmulatedMedia",{features:[]});
     console.log("PASS Back, focus, reduced motion and repeat visit",width);
   }
+  const oldStory="eeeeeeee-1111-4222-8333-000000000055";
+  await visit("/pulse/"+oldStory+"?ref=example");
+  await until('document.querySelector("dialog[open] #pulse-title")?.textContent==="Campus news 55"');
+  assert.equal(await evaluate('document.querySelector("link[rel=canonical]").href'),"https://javlin.space/pulse/"+oldStory);
+  assert.equal(await evaluate('JSON.parse(document.getElementById("jv-page-jsonld").textContent)["@type"]'),"Article");
+  const targeted=await evaluate('window.reads.filter(([table,search])=>table==="pulse_posts"&&new URLSearchParams(search).has("id"))');
+  assert.equal(targeted.length,1);
+  assert.equal(new URLSearchParams(targeted[0][1]).get("status"),"eq.published");
+  await evaluate('document.querySelector(".pulse-reader header button").click()');
+  await until('location.pathname==="/pulse" && !document.querySelector("dialog[open]")');
+  await evaluate('document.querySelector(".pulse-copy h2 a").click()');
+  await until('document.querySelector("dialog[open] #pulse-title")?.textContent==="Campus news 3"');
+  assert.equal(await evaluate('window.reads.filter(([table])=>table==="pulse_posts").length'),2);
+  await visit("/pulse?post="+oldStory);
+  await until('document.querySelector("dialog[open] #pulse-title")?.textContent==="Campus news 55"');
+  await visit("/pulse/"+oldStory.slice(0,-1)+"7");
+  await until('document.querySelector(".pulse-empty")?.textContent.includes("unavailable")');
+  assert.equal(await evaluate('document.querySelector("meta[name=robots]").content.includes("noindex")'),true);
+  console.log("PASS older and legacy Pulse links, current feed reuse and unavailable stories");
   await visit("/no-such-page");
   await until('document.querySelector(".missing-page h1")');
   assert.equal(await evaluate('document.querySelector("meta[name=robots]").content.includes("noindex")'),true);
