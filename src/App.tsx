@@ -108,10 +108,8 @@ function RouteContent({ path }: { path: string }) {
   else if (path.startsWith("/circle/")) page = <StudentProfilePage key={path} userId={path.replace("/circle/", "").replace(/\/$/, "")} />;
   else if (path === "/mark") page = <MarkRedirect />;
   else if (path === "/pulse") page = <PulsePage />;
-  // The Events destination also matches future detail paths; those nested paths
-  // deliberately do not show the primary section row.
-  else if (path === "/events" || path.startsWith("/events/")) page = <EventsPage />;
-  else if (path === "/hackathons" || path.startsWith("/hackathons/"))
+  else if (path === "/events") page = <EventsPage />;
+  else if (path === "/hackathons")
     page = <OpportunitySectionPage section="hackathons" />;
   else if (path === "/college-reviews") page = <CollegeReviewsPage />;
   else if (["/explore", "/colleges", "/college-videos", "/mentors"].includes(path)) page = <ExplorePage key={path} path={path} />;

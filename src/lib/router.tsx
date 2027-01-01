@@ -1,3 +1,4 @@
+import {sectionLocation} from "./detailRoute";
 import {carry} from "./carry";
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode, type MouseEvent } from "react";
 import { smoothScrollToElement } from "./motion";
@@ -64,7 +65,7 @@ export function RouterProvider({ children }: { children: ReactNode }) {
   }, [path, search]);
 
   return (
-    <RouterContext.Provider value={{ path, search, navigate }}>
+    <RouterContext.Provider value={{ ...sectionLocation(path,search), navigate }}>
       {children}
     </RouterContext.Provider>
   );

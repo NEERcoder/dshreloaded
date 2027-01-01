@@ -1129,7 +1129,7 @@ function AccountDashboard() {
                               </span>
                               <div className="dv-item__main">
                                 <b>{item.missing ? "No longer available" : (
-                                  <Link href={item.id.startsWith("event:") ? "/events?event=" + encodeURIComponent(item.id.slice(6)) : "/opportunities/" + item.id}>
+                                  <Link href={item.id.startsWith("event:") ? "/events/" + encodeURIComponent(item.id.slice(6)) : "/opportunities/" + item.id}>
                                     {item.title || "Saved opportunity"}
                                   </Link>
                                 )}</b>

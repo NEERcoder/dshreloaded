@@ -34,7 +34,7 @@ async function previews(kind:typeof kinds[number]):Promise<Item[]>{
     const r=await getPublishedEvents();
     if(r.status!=="ok")throw Error();
     return r.events.filter(e=>!eventRegistrationClosed(e)).slice(0,12).map(e=>({
-      id:e.id,title:e.title,name:e.organizer,logo:e.organizationLogoUrl,href:"/events?event="+encodeURIComponent(e.id),
+      id:e.id,title:e.title,name:e.organizer,logo:e.organizationLogoUrl,href:"/events/"+encodeURIComponent(e.id),
       end:deadlineInstant(null,e.registrationDeadline)||deadlineInstant(e.endsAt,null),reward:e.reward,action:"Get ticket"
     }));
   }

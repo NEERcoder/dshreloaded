@@ -257,6 +257,7 @@ try {
       return {top,href:link.href};
     })()`);
     assert.ok(position.top>0);
+    assert.match(new URL(position.href).pathname,/^\/events\/[a-f0-9-]{36}$/);
     await until('document.querySelector(".event-focus .pass-form button")');
     assert.ok(await evaluate('document.activeElement.matches(".event-focus h1")'));
     await until('window.transitions.every(t=>t.finished)');
@@ -315,7 +316,9 @@ try {
   await until('document.querySelector(".event-focus .pass-form")');
   assert.equal(await evaluate('document.querySelector(".event-focus h1").textContent'),"Campus festival 2");
   assert.equal(await evaluate('window.reads.filter(([table])=>table==="events").length'),1);
-  console.log("PASS direct event link");
+  assert.equal(await evaluate('document.querySelector("link[rel=canonical]").href'),"https://javlin.space/events/eeeeeeee-1111-4222-8333-000000000002");
+  assert.match(await evaluate("document.title"),/Campus festival 2/);
+  console.log("PASS direct event link and canonical on legacy links");
 
   const ticketRead=await evaluate('window.reads.find(([table])=>table==="event_passes")');
   assert.equal(ticketRead[3],"no-store");

@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { detailPath } from "../lib/detailRoute";
 import { useLocation } from "../lib/router";
 import {
   DEFAULT_DESCRIPTION,
@@ -49,7 +50,8 @@ export function usePageMeta({
   schema?:object;
   noIndex?:boolean;
 }) {
-  const { path } = useLocation();
+  const location = useLocation();
+  const path = detailPath(location.path, location.search);
 
   useEffect(() => {
     const normalized = normalizePath(path);
@@ -80,7 +82,7 @@ export function usePageMeta({
     upsertCanonical(url);
 
     if (embedded?.dataset.url === url && routeMeta) return;
-    const pageJsonLd = schema ?? webPageJsonLd(normalized);
+    const pageJsonLd = noIndex ? null : schema ?? webPageJsonLd(normalized);
     let script = document.getElementById(PAGE_JSON_LD_ID) as HTMLScriptElement | null;
     if (pageJsonLd) {
       if (!script) {

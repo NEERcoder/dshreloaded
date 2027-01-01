@@ -6,13 +6,13 @@ import { loadEnv } from "vite";
 import { createClient } from "@supabase/supabase-js";
 
 const code = await build({
-  stdin: { contents: ["seo","jsonLd","campusPhotos","opportunityKind"].map(name=>
+  stdin: { contents: ["seo","detailRoute","jsonLd","campusPhotos","opportunityKind"].map(name=>
     'export * from "./src/lib/'+name+'.ts";').join("\n"), resolveDir:process.cwd() },
   format:"esm",platform:"node",bundle:true,write:false,
 });
 const {
   SITE_URL:origin, PAGE_META, canonicalUrl, publicImage, campusPhotos, collegeMeta,
-  collegeJsonLd, opportunityMeta, webPageJsonLd, serializeJsonLd, isHackathonListing,
+  collegeJsonLd, checkedDetailPath, eventPage, opportunityMeta, webPageJsonLd, serializeJsonLd, isHackathonListing,
 } = await import("data:text/javascript;base64," + Buffer.from(code.outputFiles[0].contents).toString("base64"));
 
 const base = await readFile("dist/index.html","utf8");
@@ -109,7 +109,7 @@ async function buildPages() {
     read("opportunities","id,category,field,title,organization,description,eligibility,mode,location,image_url,updated_at",
       q=>q.eq("status","published").or("deadline_effective.is.null,deadline_effective.gt."+now)),
     read("college_reviews","college_id,rating,review,created_at,updated_at",q=>q.eq("status","approved")),
-    read("events","id,title,organizer,city",q=>q.eq("status","published").or("ends_at.is.null,ends_at.gt."+now)),
+    read("events","id,title,organizer,city,venue,starts_at,ends_at,description,image_url,updated_at",q=>q.eq("status","published").or("ends_at.is.null,ends_at.gt."+now)),
     read("videos","title,college_id",q=>q.eq("active",true)),
     read("pulse_posts","id,title,published_at",q=>q.eq("status","published")),
   ]);
@@ -117,7 +117,7 @@ async function buildPages() {
   colleges.sort((a,b)=>a.name.localeCompare(b.name));
   listings.sort((a,b)=>b.updated_at.localeCompare(a.updated_at));
   reviews.sort((a,b)=>b.created_at.localeCompare(a.created_at));
-  await Promise.all(["explore","opportunities"].map(dir=>mkdir("dist/"+dir,{recursive:true})));
+  await Promise.all(["explore","opportunities","events"].map(dir=>mkdir("dist/"+dir,{recursive:true})));
   const paths=new Set();
   const collegeEntries=[];
   for(const c of colleges) {
@@ -157,6 +157,16 @@ async function buildPages() {
     await writeFile("dist"+path+".html",render(path,meta,o.title,body,schema,o.image_url));
     offers.push(entry(path,o.updated_at));
   }
+  const eventRows=[];
+  for (const e of events) {
+    const path=checkedDetailPath("events",e.id);
+    const meta=eventPage({...e,startsAt:e.starts_at,endsAt:e.ends_at,imageUrl:e.image_url});
+    const date=e.starts_at ? new Intl.DateTimeFormat("en-IN",{dateStyle:"long",timeStyle:"short",timeZone:"Asia/Kolkata"}).format(new Date(e.starts_at))+" IST" : "";
+    const body=link("/events","All events")+para([e.organizer,date,e.venue,e.city].filter(Boolean).join(" · "))+para(e.description);
+    await writeFile("dist"+path+".html",render(path,meta,e.title,body,meta.schema,meta.image));
+    eventRows.push(entry(path,e.updated_at));
+  }
+  await sitemap("sitemap-events.xml",eventRows);
   const hubs=[];
   const collegeLinks=colleges.map(c=>link(campus(c),c.name)+" · "+safe(c.location));
   for(const [path,meta] of Object.entries(PAGE_META)) {
@@ -174,7 +184,7 @@ async function buildPages() {
     body+=toc("Open opportunities",items.slice(0,home?12:100).map(o=>link(route(o),o.title)+" · "+safe(o.organization)));
     if(path==="/colleges" || path==="/explore") body+=toc("Colleges by name",collegeLinks);
     if(path==="/college-reviews") body+=toc("Review a college",colleges.map(c=>link(campus(c),c.name+" reviews")));
-    if(path==="/events") body+=toc("Student events",events.map(e=>link("/events?event="+e.id,e.title)+" · "+safe(e.organizer)));
+    if(path==="/events") body+=toc("Student events",events.map(e=>link(checkedDetailPath("events",e.id),e.title)+" · "+safe(e.organizer)));
     if(path==="/pulse") body+=toc("Campus news",stories.sort((a,b)=>String(b.published_at).localeCompare(String(a.published_at))).slice(0,48).map(p=>link("/pulse?post="+p.id,p.title)));
     if(path==="/college-videos") body+=toc("Watch videos",videos.map(v=>link("/college-videos?q="+encodeURIComponent(v.title),v.title)));
     const html=render(path,meta,heading,body,webPageJsonLd(path));
