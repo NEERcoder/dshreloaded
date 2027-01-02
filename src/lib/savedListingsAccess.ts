@@ -40,24 +40,15 @@ function missingTable(err: unknown): boolean {
   );
 }
 
-async function currentUserId(): Promise<string | null> {
-  if (!supabase) return null;
-  try {
-    const result = await supabase.auth.getUser();
-    return result.data.user?.id ?? null;
-  } catch {
-    return null;
-  }
-}
-
-export async function getSavedListingIds(): Promise<SavedListingsRead> {
+// Keep the original owner through async auth changes. A later session must
+// never become the target of an earlier save. RLS authorizes each operation.
+export async function getSavedListingIds(userId: string): Promise<SavedListingsRead> {
   if (!supabase || !isSupabaseConfigured) {
     return { status: "unavailable", error: "No backend is configured." };
   }
   if (tablePresent === false) {
     return { status: "unavailable", error: "Saved listings are not enabled on this project yet." };
   }
-  const userId = await currentUserId();
   if (!userId) return { status: "unavailable", error: "Sign in to sync saved listings." };
   try {
     const result = await supabase
@@ -86,7 +77,7 @@ export async function getSavedListingIds(): Promise<SavedListingsRead> {
   }
 }
 
-export async function addSavedListingIds(ids: string[]): Promise<SavedListingsWrite> {
+export async function addSavedListingIds(userId: string, ids: string[]): Promise<SavedListingsWrite> {
   if (!supabase || !isSupabaseConfigured) {
     return { status: "unavailable", error: "No backend is configured." };
   }
@@ -95,7 +86,6 @@ export async function addSavedListingIds(ids: string[]): Promise<SavedListingsWr
   }
   const valid = ids.filter((id) => UUID_PATTERN.test(id));
   if (valid.length === 0) return { status: "ok" };
-  const userId = await currentUserId();
   if (!userId) return { status: "unavailable", error: "Sign in to sync saved listings." };
   try {
     const result = await supabase
@@ -122,7 +112,7 @@ export async function addSavedListingIds(ids: string[]): Promise<SavedListingsWr
   }
 }
 
-export async function removeSavedListing(id: string): Promise<SavedListingsWrite> {
+export async function removeSavedListing(userId: string, id: string): Promise<SavedListingsWrite> {
   if (!supabase || !isSupabaseConfigured) {
     return { status: "unavailable", error: "No backend is configured." };
   }
@@ -130,7 +120,6 @@ export async function removeSavedListing(id: string): Promise<SavedListingsWrite
     return { status: "unavailable", error: "Saved listings are not enabled on this project yet." };
   }
   if (!UUID_PATTERN.test(id)) return { status: "ok" };
-  const userId = await currentUserId();
   if (!userId) return { status: "unavailable", error: "Sign in to sync saved listings." };
   try {
     const result = await supabase

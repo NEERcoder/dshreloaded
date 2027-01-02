@@ -44,7 +44,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
     (item.exact ? path === item.href : path === item.href || path.startsWith(item.href + "/"));
 
   const itemClass = (item: SidebarNavItem) =>
-    `relative flex min-h-[40px] items-center gap-3 rounded-xl px-3 py-1.5 text-[13px] leading-snug transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue ${
+    `relative flex min-h-[44px] items-center gap-3 rounded-xl px-3 py-1.5 text-[13px] leading-snug transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue ${
       isActive(item)
         ? "bg-brand-blue-soft font-extrabold text-brand-navy"
         : "font-bold text-ink-700 hover:bg-brand-blue-soft/60 hover:text-brand-navy"
@@ -79,7 +79,7 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
                 <span
                   aria-disabled="true"
                   title="Coming soon"
-                  className="flex min-h-[40px] cursor-not-allowed select-none items-center gap-3 rounded-xl px-3 text-[13px] font-bold leading-none text-brand-navy/40"
+                  className="flex min-h-[44px] cursor-not-allowed select-none items-center gap-3 rounded-xl px-3 text-[13px] font-bold leading-none text-brand-navy/40"
                 >
                   {itemGlyph(item, false)}
                   <span className={item.pack === "pulse" ? "pulse-name" : "min-w-0"}>{item.label}</span>

@@ -23,7 +23,7 @@ const JAVLIN_PAGE_SET = new Set<string>(JAVLIN_PAGE_PATHS);
 export function canonicalizePath(path: string): string {
   if (!path) return path;
   const trimmed = path.length > 1 ? path.replace(/\/+$/, "") : path;
-  return SECTION_ALIASES[trimmed] ?? path;
+  return SECTION_ALIASES[trimmed] ?? (trimmed || '/');
 }
 
 export function isJavlinPage(path: string): boolean {

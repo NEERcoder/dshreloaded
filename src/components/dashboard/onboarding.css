@@ -1,5 +1,5 @@
 .dash.dash-v2 .jv-setup {
-  --setup-blue:#114bcc; --setup-ink:#112842; --setup-muted:#465b74; --setup-line:#d6dfeb;
+  --setup-blue:var(--jv-action); --setup-ink:var(--jv-text); --setup-muted:var(--jv-secondary); --setup-line:var(--jv-divider);
   display:block; width:min(100%,540px); min-width:0; grid-column:1/-1;
   margin:clamp(12px,5vh,50px) auto; padding:clamp(20px,4vw,34px); box-sizing:border-box;
   color:var(--setup-ink); background:white; border:1px solid var(--setup-line);
@@ -25,7 +25,7 @@
 .jv-setup :is(.setup-primary,.setup-secondary),.jv-setup .setup-options button {
   display:inline-flex; justify-content:center; align-items:center; gap:10px;
   padding:11px 18px; min-height:48px; font-size:16px; line-height:1.45; font-weight:700;
-  color:#1f3958; background:white; border-radius:12px; border:1px solid #94a6be;
+  color:#1f3958; background:white; border-radius:12px; border:1px solid var(--jv-control-line);
   transition:background-color .16s,border-color .16s;
 }
 .jv-setup :is(button,input):disabled {cursor:wait;opacity:.7}
@@ -58,7 +58,7 @@
 .jv-setup [role=option] {min-height:46px; padding:11px 12px; cursor:pointer; font-size:16px; overflow-wrap:anywhere}
 .jv-setup [role=option] .truncate {white-space:normal; font-size:15px;line-height:1.35}
 .jv-setup [role=option]:is(:hover,[aria-selected=true]) {background:#e7efff;color:#103680}
-.jv-setup .setup-error {margin:12px 0 0; padding:10px 12px; color:#982031; background:#fff1f2; border-radius:9px; scroll-margin-block:112px}
+.jv-setup .setup-error {margin:12px 0 0; padding:10px 12px; color:var(--jv-control-error); background:#fff1f2; border-radius:9px; scroll-margin-block:112px}
 .jv-setup.setup-success {text-align:center}
 .jv-setup.setup-success>.jv-valid {width:64px; height:64px; margin-bottom:20px;animation:setup-check .35s ease-out}
 .jv-setup.setup-success>.jv-valid path {stroke-dasharray:20;animation:setup-draw .45s ease-out}
@@ -112,3 +112,10 @@
 .student-visibility button:hover {background:#eaf2ff}
 .student-visibility p[role=alert] {width:100%;color:#a12230}
 .dash .profile-college {display:flex;align-items:center;gap:4px;overflow-wrap:anywhere;color:#183e74;font-size:14px;font-weight:650;line-height:1.3;margin-top:5px}
+
+.setup-later {margin-top:16px;border-top:1px solid var(--setup-line);color:var(--setup-muted)}
+.setup-later :is(summary,button) {min-height:44px;color:var(--setup-blue);font-size:15px;font-weight:650;cursor:pointer;padding:10px 2px}
+.setup-later p {line-height:1.5;font-size:15px}
+.setup-later div {display:flex;flex-wrap:wrap;gap:4px 16px;justify-content:space-between}
+.setup-later button:last-child {color:var(--setup-muted)}
+.setup-later [role=alert] {color:#942539}

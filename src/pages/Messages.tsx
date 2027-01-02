@@ -87,10 +87,10 @@ function Thread({room:r,back,refresh}:{room:Room;back:()=>void;refresh:()=>void}
  const team=r.kind==="team";
  return <section className="chat-thread" aria-label={r.title}>
   <div className="chat-head">
-   <button aria-label="Back to conversations" onClick={back}>←</button>
+   <button data-hint="" aria-label="Back to conversations" onClick={back}>←</button>
    <Avatar room={r}/>
    <div><h2>{r.title}</h2><p>{r.subtitle}</p></div>
-   {team&&<button className="see-members" aria-label="Group members" aria-expanded={members} onClick={()=>{fill(undefined);showMembers(!members);}}>
+   {team&&<button className="see-members" data-hint="" aria-label="Group members" aria-expanded={members} onClick={()=>{fill(undefined);showMembers(!members);}}>
      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
    </button>}
    {team?<button disabled={busy} onClick={async()=>{
@@ -122,7 +122,7 @@ function Thread({room:r,back,refresh}:{room:Room;back:()=>void;refresh:()=>void}
   {emoji&&<div className="emoji-pick">{Array.from("👋😀😂😍🙌👍🔥🎉💯🙏🤝👏✅🚀").map(x=>
    <button key={x} disabled={busy} onClick={()=>{type(s=>s.length+x.length<=1200?s+x:s);input.current?.focus();}}>{x}</button>)}</div>}
   <form onSubmit={e=>{e.preventDefault();void send();}}>
-   <button type="button" aria-expanded={emoji} aria-label="Emojis" onClick={()=>show(!emoji)}>😊</button>
+   <button type="button" aria-expanded={emoji} data-hint="" aria-label="Emojis" onClick={()=>show(!emoji)}>😊</button>
    <input aria-label="Message" placeholder="Write a message" autoComplete="off" maxLength={1200} value={draft} readOnly={busy} ref={input} onChange={e=>type(e.target.value)}/>
    <button className="tool-action" disabled={!draft.trim()||busy}>Send</button>
   </form>

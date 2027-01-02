@@ -2,14 +2,8 @@ import { Link } from "../../lib/router";
 import { deadlineInstant, formatDeadlineCountdown } from "../../lib/deadline";
 import { monogramFor, monogramTone } from "../../lib/dashboard";
 
-export type SavedListingView = {
-  id: string;
-  title: string | null;
-  organization: string | null;
-  deadline: string | null;
-  deadlineAt: string | null;
-  missing: boolean;
-};
+import type { SavedListingView } from "../../lib/savedListingDetails";
+export type { SavedListingView };
 
 type Props = {
   items: SavedListingView[];

@@ -25,7 +25,7 @@ export default function Footer() {
         <div className="launch-grid">
           <div className="launch-intro">
             <Link href="/" className="launch-logo">
-              <img src="/brand/javlin-logo-transparent.png" alt="JAVLIN" width="132" height="46" loading="lazy"/>
+              <img src="/brand/javlin-nav.webp" alt="JAVLIN" width="132" height="46" loading="lazy"/>
             </Link>
             <p>Shoot your shot<span>.</span></p>
             <div className="launch-social">
@@ -49,7 +49,7 @@ export default function Footer() {
         </div>
         <div className="launch-legal">
           <span>© {new Date().getFullYear()} JAVLIN</span>
-          <Link href="/terms">Terms</Link><Link href="/privacy">Privacy</Link>
+          <Link href="/terms">Terms</Link><Link href="/privacy">Privacy &amp; analytics</Link>
           <SoundSwitch/>
           <button aria-label="Back to top" onClick={()=>window.scrollTo({top:0,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"})}>↑</button>
         </div>

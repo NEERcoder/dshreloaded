@@ -4,7 +4,7 @@ import Icon from "../components/Icon";
 import { Link } from "../lib/router";
 import { useAuth } from "../context/AuthContext";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
-import { friendlyAuthError } from "../lib/authErrors";
+import { friendlyAuthError, publicAuthResponse, accountStatus } from "../lib/authErrors";
 
 type Mode = "request" | "verifying" | "update" | "expired";
 
@@ -72,10 +72,10 @@ export default function ResetPasswordPage() {
       // window.location.origin resolves to whatever this app is currently
       // running on — localhost during development, the production domain
       // once deployed — so nothing here needs to be hardcoded either way.
-      const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+      const { error } = await publicAuthResponse(supabase.auth.resetPasswordForEmail(cleanEmail, {
         redirectTo: `${window.location.origin}/reset-password`,
-      });
-      if (error) {
+      }));
+      if (error && !accountStatus(error)) {
         setRequestError(friendlyAuthError(error.message));
         setRequestSubmitting(false);
         return;

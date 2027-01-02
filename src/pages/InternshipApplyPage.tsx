@@ -58,6 +58,9 @@ export default function InternshipApplyPage({ internshipId }: { internshipId: st
   const [preview, setPreview] = useState<ResumeRecord | null>(null);
   const [profile, setProfile] = useState<{ name: string; college: string; course: string; year: number | null; phone: string | null } | null>(null);
   const [sharePhone, setSharePhone] = useState(false);
+  const permission=useRef<HTMLInputElement>(null);
+  const [missingConsent,setMissingConsent]=useState(false);
+  useEffect(()=>{setMissingConsent(false);},[step]);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [result, setResult] = useState<SubmitResult | null>(null);
@@ -194,6 +197,11 @@ export default function InternshipApplyPage({ internshipId }: { internshipId: st
     if (!selected || inFlight.current) return; // second click while the first is running: ignored
     const v = validateAnswers(questions, answers);
     if (Object.keys(v.errors).length) { setErrors(v.errors); setStep("questions"); focusProblem(); return; }
+    if (!permission.current?.checked) {
+      setMissingConsent(true);
+      requestAnimationFrame(()=>permission.current?.focus());
+      return;
+    }
     if (!navigator.onLine) {
       setSubmitError("You’re offline. Keep this tab open. Reconnect and submit your application again.");
       return;
@@ -344,11 +352,13 @@ export default function InternshipApplyPage({ internshipId }: { internshipId: st
                 </dd>
                 {profile?.phone ? (
                   <label className="mt-2 flex min-h-[44px] cursor-pointer items-start gap-2 text-[12.5px] text-ink-700">
-                    <input type="checkbox" className="mt-0.5 h-4 w-4 accent-brand-blue" checked={sharePhone} onChange={(e) => setSharePhone(e.target.checked)} />
-                    Also share my phone number with this application. (It stays private unless you tick this.)
+                    <input type="checkbox" className="mt-0.5 h-4 w-4 accent-brand-blue" checked={sharePhone} disabled={submitting} onChange={(e) => {
+                      setSharePhone(e.target.checked);
+                      if (permission.current) permission.current.checked=false;
+                    }} />
+                    Include my profile phone number. Check your résumé for any contact details it already contains.
                   </label>
                 ) : null}
-                <p className="mt-1 text-[12px] text-ink-500">Only the details below are shared.</p>
               </div>
               <div>
                 <dt className="flex items-center justify-between text-[11.5px] font-extrabold uppercase tracking-wider text-ink-500">
@@ -381,10 +391,18 @@ export default function InternshipApplyPage({ internshipId }: { internshipId: st
               )}
             </dl>
             {submitError && <p role="alert" className="mt-4 rounded-lg bg-brand-red-soft px-3 py-2 text-[13px] text-brand-red-ink">{submitError}</p>}
-            <p className="mt-4 text-[12.5px] text-ink-600">When you submit, a copy of your resume and answers is saved with your application and cannot be changed afterwards.</p>
+            <p className="mt-4 text-sm text-ink-700">Check the details above. You can’t edit this application after submission.</p>
+            <label className="mt-3 flex min-h-[44px] cursor-pointer items-start gap-3 text-base leading-snug text-ink-900">
+              <input key={form.internship.organization} id="apply-share" type="checkbox" required ref={permission} disabled={submitting}
+                className="mt-0.5 h-5 w-5 shrink-0 accent-brand-blue"
+                onChange={()=>setMissingConsent(false)}
+                aria-invalid={missingConsent} aria-describedby={missingConsent?"apply-share-error":undefined}/>
+              <span>I agree to share the details above, my résumé or link and any answers with JAVLIN{form.internship.organization.trim() ? " and "+form.internship.organization : ""} only for this application.</span>
+            </label>
+            {missingConsent && <p id="apply-share-error" role="alert" className="field-problem">Confirm sharing before submitting your application.</p>}
             <div className="mt-4 flex justify-between gap-2">
               <button type="button" onClick={() => setStep(questions.length ? "questions" : "resume")} disabled={submitting} className="btn-ghost min-h-[44px] px-3 text-[13px] font-bold">Back</button>
-              <button type="button" onClick={submit} disabled={submitting} aria-busy={submitting} className="btn-primary min-h-[44px] px-5 text-[13px] font-bold disabled:opacity-60">
+              <button type="button" id="apply-submit" onClick={submit} disabled={submitting} aria-busy={submitting} className="btn-primary min-h-[44px] px-5 text-[13px] font-bold disabled:opacity-60">
                 {submitting ? "Submitting…" : submitError ? "Try again" : "Submit application"}
               </button>
             </div>

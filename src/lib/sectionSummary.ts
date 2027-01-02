@@ -1,60 +1,36 @@
+import { sharePublicRead } from "./publicReads";
 import { getOpenOpportunityCount, type OpportunityRecord } from "./dataAccess";
 import { getPublishedEvents } from "./eventsAccess";
-import type { CountedSectionId, SectionCounts } from "./sectionHeading";
+import type { CountedSectionId } from "./sectionHeading";
 
 const CACHE_TTL_MS = 3 * 60 * 1000;
-let cachedCounts: { expiresAt: number; counts: SectionCounts } | null = null;
-let pendingCounts: Promise<SectionCounts> | null = null;
+const counts = new Map<CountedSectionId, { expiresAt: number; value: number }>();
+const categories = {
+  internships: "internship",
+  certifications: "certification",
+  competitions: "competition",
+  research: "research",
+} as const satisfies Record<Exclude<CountedSectionId, "events">, OpportunityRecord["category"]>;
 
-async function countOpportunities(
-  category: OpportunityRecord["category"],
-  section: CountedSectionId,
-  belongs?: (item: OpportunityRecord) => boolean
-): Promise<number | null> {
-  const result = await getOpenOpportunityCount(category, belongs);
-  if (result.error) {
-    console.warn(`Could not load the ${section} count; showing its section name.`, result.error);
-    return null;
+async function readCount(section: CountedSectionId): Promise<number | null> {
+  if (section === "events") {
+    const feed = await getPublishedEvents();
+    return feed.status === "ok" ? feed.events.length : null;
   }
-  return result.data;
+  const result = await getOpenOpportunityCount(categories[section]);
+  return result.error ? null : result.data;
 }
 
-async function countEvents(): Promise<number | null> {
-  const result = await getPublishedEvents();
-  if (result.status !== "ok") {
-    console.warn("Could not load the events count; showing its section name.", result.error);
-    return null;
-  }
-  return result.events.length;
-}
+const pending = sharePublicRead(async (section: CountedSectionId) => {
+  const value = await readCount(section);
+  if (value !== null) counts.set(section, {value, expiresAt: Date.now() + CACHE_TTL_MS});
+  return value;
+});
 
-export function getSectionCounts(): Promise<SectionCounts> {
-  const now = Date.now();
-  if (cachedCounts && cachedCounts.expiresAt > now) {
-    return Promise.resolve(cachedCounts.counts);
-  }
-  if (pendingCounts) return pendingCounts;
-
-  const request = Promise.all([
-    countOpportunities("internship", "internships"),
-    countOpportunities("certification", "certifications"),
-    countOpportunities("competition", "competitions"),
-    countOpportunities("research", "research"),
-    countEvents(),
-  ]).then(([internships, certifications, competitions, research, events]) => {
-    const counts: SectionCounts = {
-      internships,
-      certifications,
-      competitions,
-      research,
-      events,
-    };
-    cachedCounts = { counts, expiresAt: Date.now() + CACHE_TTL_MS };
-    return counts;
-  }).finally(() => {
-    pendingCounts = null;
-  });
-
-  pendingCounts = request;
-  return request;
+// Only the active section heading displays a count. Never fetch the other
+// categories speculatively or hold on to a failed read.
+export function getSectionCount(section: CountedSectionId): Promise<number | null> {
+  const cached = counts.get(section);
+  if (cached && cached.expiresAt > Date.now()) return Promise.resolve(cached.value);
+  return pending.read(section);
 }

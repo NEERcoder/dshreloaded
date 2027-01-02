@@ -129,7 +129,7 @@ export default function NotificationBell({ className = "" }: { className?: strin
   const isActive=useContext(InboxOpen);
 
   return (
-    <button type="button" data-notice-bell aria-haspopup="dialog" aria-expanded={isActive}
+    <button type="button" data-hint="" data-notice-bell aria-haspopup="dialog" aria-expanded={isActive}
       onClick={()=>window.dispatchEvent(new Event(OPEN))}
       aria-label={unread > 0 ? `Notifications, ${unread} unread` : "Notifications"}
       className={`nav-control relative inline-flex items-center justify-center rounded-xl transition-colors duration-200 min-h-[44px] min-w-[44px] ${

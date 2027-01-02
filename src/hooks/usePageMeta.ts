@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { detailPath } from "../lib/detailRoute";
 import { useLocation } from "../lib/router";
 import {
   DEFAULT_DESCRIPTION,
@@ -49,7 +50,8 @@ export function usePageMeta({
   schema?:object;
   noIndex?:boolean;
 }) {
-  const { path } = useLocation();
+  const location = useLocation();
+  const path = detailPath(location.path, location.search);
 
   useEffect(() => {
     const normalized = normalizePath(path);
@@ -65,22 +67,25 @@ export function usePageMeta({
     upsertMeta("name", "robots", noIndex || (!routeMeta && !schema) ? "noindex,follow" : "index,follow,max-image-preview:large");
     upsertMeta("property","og:image",imageUrl);
     upsertMeta("name","twitter:image",imageUrl);
+    const alt=imageUrl===publicImage() ? "JAVLIN internships, competitions and college reviews" : finalTitle;
+    upsertMeta("property","og:image:alt",alt);
+    upsertMeta("name","twitter:image:alt",alt);
     document.title = finalTitle;
     upsertMeta("name", "description", finalDescription);
     upsertMeta("property", "og:title", finalTitle);
     upsertMeta("property", "og:description", finalDescription);
     // Never include query or fragment: recovery links can carry credentials there.
     upsertMeta("property", "og:url", url);
-    upsertMeta("property", "og:type", "website");
+    upsertMeta("property", "og:type", schema && "@type" in schema && schema["@type"]==="Article" ? "article" : "website");
     upsertMeta("property", "og:site_name", "JAVLIN");
-    upsertMeta("name", "twitter:card", image ? "summary_large_image" : "summary");
+    upsertMeta("name", "twitter:card", "summary_large_image");
     upsertMeta("name", "twitter:title", finalTitle);
     upsertMeta("name", "twitter:description", finalDescription);
     upsertMeta("name", "theme-color", THEME_COLOR);
     upsertCanonical(url);
 
     if (embedded?.dataset.url === url && routeMeta) return;
-    const pageJsonLd = schema ?? webPageJsonLd(normalized);
+    const pageJsonLd = noIndex ? null : schema ?? webPageJsonLd(normalized);
     let script = document.getElementById(PAGE_JSON_LD_ID) as HTMLScriptElement | null;
     if (pageJsonLd) {
       if (!script) {

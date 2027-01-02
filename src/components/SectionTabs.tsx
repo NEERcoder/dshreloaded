@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import Icon from "./Icon";
 import PackIcon from "./ui/Icon";
 import { Link, useLocation } from "../lib/router";
 import { SECTION_TABS, activeSectionTab } from "../lib/sidebarNav";
-import { getSectionCounts } from "../lib/sectionSummary";
-import { sectionHeadingParts, type SectionCounts } from "../lib/sectionHeading";
+import { getSectionCount } from "../lib/sectionSummary";
+import { sectionHeadingParts, type CountedSectionId } from "../lib/sectionHeading";
 import { useSectionSearchContext } from "../context/SectionSearchContext";
 import ListCtaButton from "./ListCtaButton";
 
@@ -15,25 +15,23 @@ export default function SectionTabs() {
   const tabRefs = useRef<Array<HTMLAnchorElement | null>>([]);
   const stripRef = useRef<HTMLDivElement | null>(null);
   const barRef = useRef<HTMLDivElement | null>(null);
-  const [counts, setCounts] = useState<SectionCounts | null>(null);
+  const counted = active && active.id !== "all" && active.id !== "circle" ? active.id : null;
+  const [heading, setHeading] = useState<{section: CountedSectionId; count: number | null} | null>(null);
 
   useEffect(() => {
+    if (!counted) return;
     let cancelled = false;
-    void getSectionCounts()
-      .then((nextCounts) => {
-        if (!cancelled) setCounts(nextCounts);
-      })
-      .catch((error) => {
-        console.error("Could not load section heading counts.", error);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+    void getSectionCount(counted).then(count => {
+      if (!cancelled) setHeading({section: counted, count});
+    }).catch(() => {
+      if (!cancelled) setHeading(null);
+    });
+    return () => { cancelled = true; };
+  }, [counted]);
 
   // The bar is pinned on phones, so publish its real height and let the shell
   // start its content exactly below it instead of guessing a fixed offset.
-  useEffect(() => {
+  useLayoutEffect(() => {
     const bar = barRef.current;
     if (!bar) return;
     const root = document.documentElement;
@@ -64,9 +62,7 @@ export default function SectionTabs() {
     });
   }, [activeIndex]);
 
-  const count = active && active.id !== "all" && active.id !== "circle"
-    ? counts?.[active.id]
-    : undefined;
+  const count = heading?.section === counted ? heading.count : undefined;
   const parts = active ? sectionHeadingParts(active.id, count) : { before: "Home", accent: null, after: "" };
   // One shared search for phones: it sits below the section heading and tabs,
   // pinned with them, and its placeholder/filtering follow the active section.
@@ -131,7 +127,7 @@ export default function SectionTabs() {
             })}
           </div>
         </nav>
-        {search?.placeholder ? (
+        {search && active ? (
           <form
             className="section-search"
             role="search"
@@ -146,7 +142,7 @@ export default function SectionTabs() {
               type="search"
               inputMode="search"
               autoComplete="off"
-              placeholder={search.placeholder}
+              placeholder={search.placeholder ?? (path === "/" ? "Search all of JAVLIN" : "Search " + active.label.toLowerCase())}
               value={search.term}
               onChange={(event) => search.setTerm(event.target.value)}
             />
@@ -154,7 +150,7 @@ export default function SectionTabs() {
               <button
                 type="button"
                 className="section-search__clear"
-                aria-label="Clear search"
+                data-hint="" aria-label="Clear search"
                 onClick={() => search.setTerm("")}
               >
                 <Icon name="close" className="h-4 w-4" aria-hidden="true" />

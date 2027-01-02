@@ -1,11 +1,14 @@
+import {readDraft, forgetDraft} from "../lib/tabDraft";
 import {EntryById} from "../components/opportunities/EntryButton";
 import {lazy as loadAssessment,Suspense as AssessmentBoundary} from "react";
 const AssessmentUpdates=loadAssessment(()=>import("../assessments/Links"));
-import { getPublishedEvents } from "../lib/eventsAccess";
+import { getSavedListingDetails, type SavedListingView } from "../lib/savedListingDetails";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ChangeEvent } from "react";
+import SectionBoundary from "../components/SectionBoundary";
 import PageShell from "../components/PageShell";
 import Icon from "../components/Icon";
 import PackIcon, { type IconName } from "../components/ui/Icon";
+import { supabase } from "../lib/supabase";
 import { useAuth } from "../context/AuthContext";
 import { Link, useLocation } from "../lib/router";
 import {updateIdentity} from "../components/AccountMenu";
@@ -14,7 +17,6 @@ import ProfileEditor, { ProfileCreated } from "../components/dashboard/ProfileEd
 import AvatarCropDialog from "../components/dashboard/AvatarCropDialog";
 import BadgesPanel, { BadgePopper, type BadgesPanelState } from "../components/dashboard/BadgesPanel";
 import SkillsCard, { type SkillSection } from "../components/dashboard/SkillsCard";
-import type { SavedListingView } from "../components/dashboard/SavedListingsPanel";
 import { initialsOf } from "../components/circle/StudentCard";
 import {
   getColleges,
@@ -22,17 +24,13 @@ import {
   saveStudentProfile,
   getMyCompetitionTeams,
   getMyCompetitionRegistrations,
-  getMyConnections,
-  getMyPendingRequests,
-  getMySentRequests,
+  getDashboardConnections,
   acceptConnectionRequest,
   rejectConnectionRequest,
   cancelConnectionRequest,
-  getOpportunityById,
   getStudentRecords,
   getStudentSkills,
   getStudentExperience,
-  getConnectionSummary,
   setProfileVisibility,
   uploadStudentAvatar,
   type CollegeRecord,
@@ -98,6 +96,12 @@ function questIcon(quest: Quest): { icon: IconName; tone: "orange" | "blue" | "g
 }
 
 export default function DashboardPage() {
+  const { user } = useAuth();
+  // Drop resolved titles and other account data before rendering a new viewer.
+  return <AccountDashboard key={user?.id} />;
+}
+
+function AccountDashboard() {
   const { user, loading: authLoading } = useAuth();
   const { navigate } = useLocation();
 
@@ -160,7 +164,7 @@ export default function DashboardPage() {
   const avatarInputRef = useRef<HTMLInputElement>(null);
   const cropIdRef = useRef(0);
 
-  const { ids: savedIds, toggle: toggleSaved } = useSavedListings();
+  const { ids: savedIds, toggle: toggleSaved, hasGuestSaves, resolveGuestSaves } = useSavedListings();
   const [savedItems, setSavedItems] = useState<SavedListingView[]>([]);
   const [savedLoading, setSavedLoading] = useState(false);
   const [savedError, setSavedError] = useState<string | null>(null);
@@ -180,29 +184,17 @@ export default function DashboardPage() {
     setBannerDismissed(false);
   }, [seenKey]);
 
-  function applyConnections(result: {
-    connections: { data: ConnectionItem[] | null; error: string | null };
-    received: { data: ConnectionItem[] | null; error: string | null };
-    sent: { data: ConnectionItem[] | null; error: string | null };
-    summary: { data: ConnectionSummary | null; error: string | null };
-  }) {
-    const firstError = result.summary.error || result.connections.error || result.received.error || result.sent.error;
-    setConnectionsError(firstError ?? null);
-    setConnections(result.connections.data ?? []);
-    setReceivedRequests(result.received.data ?? []);
-    setSentRequests(result.sent.data ?? []);
-    setConnectionSummary(result.summary.error ? null : result.summary.data);
+  function applyConnections(result: Awaited<ReturnType<typeof getDashboardConnections>>) {
+    setConnectionsError(result.error);
+    setConnections(result.items.filter(item => item.state === "accepted"));
+    setReceivedRequests(result.items.filter(item => item.state === "incoming_pending"));
+    setSentRequests(result.items.filter(item => item.state === "outgoing_pending"));
+    setConnectionSummary(result.summary);
     setConnectionsLoading(false);
   }
 
   async function loadConnections() {
-    const [summary, received, sent, accepted] = await Promise.all([
-      getConnectionSummary(),
-      getMyPendingRequests(),
-      getMySentRequests(),
-      getMyConnections(),
-    ]);
-    applyConnections({ connections: accepted, received, sent, summary });
+    applyConnections(await getDashboardConnections());
   }
 
   async function loadMark(uid: string) {
@@ -227,13 +219,11 @@ export default function DashboardPage() {
     setRecordsError(null);
     setSkillsError(null);
     const uid = user?.id;
+    const viewerCheck = supabase?.auth.getUser();
     const [
       collegesResult,
       profileResult,
       teamsResult,
-      summaryResult,
-      receivedResult,
-      sentResult,
       connectionsResult,
       recordsResult,
       skillsResult,
@@ -242,18 +232,15 @@ export default function DashboardPage() {
       applicationsResult,
       badgesResult,
     ] = await Promise.all([
-      getColleges(),
-      getCurrentUserProfile(),
-      getMyCompetitionTeams(),
-      getConnectionSummary(),
-      getMyPendingRequests(),
-      getMySentRequests(),
-      getMyConnections(),
+      getColleges("profile"),
+      getCurrentUserProfile(viewerCheck),
+      getMyCompetitionTeams(viewerCheck),
+      getDashboardConnections(viewerCheck),
       uid ? getStudentRecords(uid) : Promise.resolve({ data: [], error: "No active session.", configured: false }),
       uid ? getStudentSkills(uid) : Promise.resolve({ data: [], error: "No active session.", configured: false }),
       uid ? getStudentExperience(uid) : Promise.resolve({ data: [], error: "No active session.", configured: false }),
       getMyCompetitionRegistrations(),
-      listMyApplications(),
+      listMyApplications(viewerCheck),
       getActiveBadges(),
     ]);
 
@@ -287,12 +274,7 @@ export default function DashboardPage() {
     }
     setApplicationsLoading(false);
 
-    applyConnections({
-      connections: connectionsResult,
-      received: receivedResult,
-      sent: sentResult,
-      summary: summaryResult,
-    });
+    applyConnections(connectionsResult);
 
     setRecords(recordsResult.data ?? []);
     setSkills(skillsResult.data ?? []);
@@ -305,12 +287,14 @@ export default function DashboardPage() {
       setLoadError(profileResult.error);
     } else if (profileResult.data) {
       const p = profileResult.data;
+      if (uid) forgetDraft(uid, "profile");
       setProfile(p);
       setForm(formFromProfile(p));
       setEditing(false);
     } else {
       setProfile(null);
-      setForm(blankDashboardForm);
+      const basics = uid ? readDraft(uid, "profile") : null;
+      setForm({...blankDashboardForm,...basics});
       setEditing(true);
     }
     setDataLoading(false);
@@ -332,38 +316,10 @@ export default function DashboardPage() {
     }
     setSavedLoading(true);
     setSavedError(null);
-    const events = savedIds.some(id => id.startsWith("event:")) ? getPublishedEvents() : null;
-    Promise.all(savedIds.map(async (id) => {
-      if (!id.startsWith("event:")) return getOpportunityById(id);
-      const feed = await events;
-      const event = feed?.status === "ok" ? feed.events.find(e => e.id === id.slice(6)) : null;
-      return { data: event ? { title: event.title, organization: event.organizer,
-        deadline: event.registrationDeadline, deadlineAt: event.registrationDeadline ? null : event.endsAt } : null,
-        error: feed?.status !== "ok" };
-    }))
-      .then((results) => {
+    getSavedListingDetails(savedIds)
+      .then(items => {
         if (!alive) return;
-        let failed = false;
-        const items: SavedListingView[] = results.map((result, index) => {
-          const id = savedIds[index];
-          if (result.error) {
-            failed = true;
-            return { id, title: null, organization: null, deadline: null, deadlineAt: null, missing: false };
-          }
-          if (result.data) {
-            return {
-              id,
-              title: result.data.title,
-              organization: result.data.organization,
-              deadline: result.data.deadline ?? null,
-              deadlineAt: result.data.deadlineAt ?? null,
-              missing: false,
-            };
-          }
-          return { id, title: null, organization: null, deadline: null, deadlineAt: null, missing: true };
-        });
         setSavedItems(items);
-        setSavedError(failed ? "Some saved opportunities couldn't be loaded." : null);
         setSavedLoading(false);
       })
       .catch(() => {
@@ -412,6 +368,7 @@ export default function DashboardPage() {
       return;
     }
 
+    forgetDraft(result.data.userId,"profile");
     if (!profile) setCreated(true);
     setPendingPhoto(null);
     setAvatarError(null);
@@ -661,10 +618,7 @@ export default function DashboardPage() {
       <PageShell title="Dashboard | JAVLIN" backgroundPreset="explore">
         <div className="dash">
           <div className="dash__inner">
-            <div className="dash-boot" role="status" aria-live="polite">
-              <span className="dash-boot__spinner" aria-hidden="true" />
-              Loading your dashboard…
-            </div>
+            <DashboardLoading/>
           </div>
         </div>
       </PageShell>
@@ -691,10 +645,7 @@ export default function DashboardPage() {
         <input hidden ref={avatarInputRef} id={avatarInputId} type="file" accept="image/png,image/jpeg,image/webp" onChange={handleAvatarChange} />
         <div className="dash__inner">
           {dataLoading && !profile && !loadError ? (
-            <div className="dash-boot" role="status" aria-live="polite">
-              <span className="dash-boot__spinner" aria-hidden="true" />
-              Loading your dashboard…
-            </div>
+            <DashboardLoading/>
           ) : loadError ? (
             <div className="dash-card">
               <div className="dash-empty dash-empty--error" role="alert">
@@ -709,7 +660,7 @@ export default function DashboardPage() {
             <ProfileCreated isPublic={profile.isPublic} busy={visibilitySaving} error={visibilityError}
               toggle={toggleVisibility} finish={()=>setCreated(false)} />
           ) : !profile || editing ? (
-            <ProfileEditor profile={profile} form={form} setForm={setForm} colleges={colleges}
+            <ProfileEditor owner={user.id} profile={profile} form={form} setForm={setForm} colleges={colleges}
               photo={avatarSrc} photoError={avatarError}
               choosePhoto={pickPhoto} discardPhoto={pendingPhoto ? ()=>setPendingPhoto(null) : undefined}
               saving={saving} saveError={saveError} onSubmit={save} onCancel={cancelEdit}/>
@@ -717,7 +668,7 @@ export default function DashboardPage() {
             <>
               <div className="flex flex-wrap items-center justify-between gap-2"><h1 className="dash-v2__title">Dashboard</h1><Link href="/assessments" className="btn-primary text-xs">My assessments →</Link></div>
 
-              {user && <AssessmentBoundary fallback={null}><AssessmentUpdates/></AssessmentBoundary>}
+              {user && <SectionBoundary area="assessment updates"><AssessmentBoundary fallback={null}><AssessmentUpdates/></AssessmentBoundary></SectionBoundary>}
               {bannerBadge ? (
                 <section className="dash-unlock is-pop" aria-live="polite" aria-label="New badge unlocked">
                   <span className="dash-unlock__icon-wrap" aria-hidden="true">
@@ -792,7 +743,7 @@ export default function DashboardPage() {
                 </div>
                 {visibilityError && <p role="alert">{visibilityError}</p>}
                 {avatarError && !cropSource && <p role="alert">{avatarError}</p>}
-                {!profile.phone && <button className="dash-btn dash-btn--secondary" onClick={startEdit}>Add required mobile number</button>}
+                {!profile.phone && <button className="dash-btn dash-btn--secondary account-phone" onClick={startEdit}>Add required mobile number</button>}
               </section>
 
               <nav className="student-shortcuts" aria-label="Student tools">
@@ -861,6 +812,20 @@ export default function DashboardPage() {
                           key={id}
                           type="button"
                           role="tab"
+                          id={`connection-tab-${id}`}
+                          aria-controls="connection-results"
+                          tabIndex={connectionTab === id ? 0 : -1}
+                          onKeyDown={event=>{
+                            const tabs = Array.from(event.currentTarget.parentElement!.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+                            const index = tabs.indexOf(event.currentTarget);
+                            const next = event.key==="Home" ? 0 : event.key==="End" ? tabs.length-1 :
+                              event.key==="ArrowRight" ? (index+1)%tabs.length :
+                              event.key==="ArrowLeft" ? (index+tabs.length-1)%tabs.length : -1;
+                            if (next<0 || event.altKey || event.metaKey || event.ctrlKey) return;
+                            event.preventDefault();
+                            tabs[next].focus();
+                            tabs[next].click();
+                          }}
                           aria-selected={connectionTab === id}
                           className={`dv-seg__btn${connectionTab === id ? " is-active" : ""}`}
                           onClick={() => setConnectionTab(id)}
@@ -869,6 +834,8 @@ export default function DashboardPage() {
                         </button>
                       ))}
                     </div>
+                    <div id="connection-results" role="tabpanel" tabIndex={0}
+                      aria-labelledby={`connection-tab-${connectionTab}`}>
                     {connectionsError ? (
                       <div className="dash-empty dash-empty--error" role="alert">
                         <b>We couldn't load connections</b>
@@ -947,6 +914,7 @@ export default function DashboardPage() {
                         })}
                       </ul>
                     )}
+                    </div>
                   </section>
                   <section className="dash-card dv-card dv-card--quests" aria-labelledby="dv-quests-title">
                     <div className="dash-card__head">
@@ -1124,6 +1092,15 @@ export default function DashboardPage() {
                         </button>
                       ) : null}
                     </div>
+                    {hasGuestSaves && (
+                      <div className="my-2 flex flex-wrap items-center gap-2 text-sm">
+                        <p className="w-full">Add items saved as a guest in this tab to your list?</p>
+                        <button type="button" className="dash-btn dash-btn--primary dash-btn--sm"
+                          onClick={() => resolveGuestSaves(true)}>Add to Saved</button>
+                        <button type="button" className="dash-btn dash-btn--secondary dash-btn--sm"
+                          onClick={() => resolveGuestSaves(false)}>Discard guest saves</button>
+                      </div>
+                    )}
                     {savedError ? (
                       <div className="dash-empty dash-empty--error" role="alert">
                         <b>We couldn't load saved items</b>
@@ -1152,7 +1129,7 @@ export default function DashboardPage() {
                               </span>
                               <div className="dv-item__main">
                                 <b>{item.missing ? "No longer available" : (
-                                  <Link href={item.id.startsWith("event:") ? "/events?event=" + encodeURIComponent(item.id.slice(6)) : "/opportunities/" + item.id}>
+                                  <Link href={item.id.startsWith("event:") ? "/events/" + encodeURIComponent(item.id.slice(6)) : "/opportunities/" + item.id}>
                                     {item.title || "Saved opportunity"}
                                   </Link>
                                 )}</b>
@@ -1250,4 +1227,16 @@ export default function DashboardPage() {
       ) : null}
     </PageShell>
   );
+}
+
+function DashboardLoading() {
+  return <div className="dash-boot" role="status">
+    <span className="sr-only">Loading your dashboard…</span>
+    <div className="dashboard-placeholder" aria-hidden="true">
+      <div className="dashboard-placeholder__heading"/>
+      <div className="dashboard-placeholder__profile"><i/><i/><i/></div>
+      <div className="dashboard-placeholder__tools"/>
+      <div/><div/>
+    </div>
+  </div>;
 }

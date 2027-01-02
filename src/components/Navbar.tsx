@@ -19,7 +19,7 @@ import ListCtaButton from "./ListCtaButton";
  * it opens the drawer exactly as before.
  */
 const CONTROL_CLASS =
-  "nav-control inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-lg p-2 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
+  "nav-control inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg p-2 transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue";
 
 type NavbarProps = {
   sidebarOpen?: boolean;
@@ -110,10 +110,10 @@ export default function Navbar({ sidebarOpen = true, onToggleSidebar }: NavbarPr
                   legible on the navy homepage bar; the blue "J" still reads on
                   lighter bars. Height stays within the existing h-16/sm:h-20. */}
               <img
-                src="/brand/javlin-logo-transparent.png"
+                src="/brand/javlin-nav.webp"
                 alt="JAVLIN"
-                width={2172}
-                height={724}
+                width={432}
+                height={144}
                 draggable={false}
                 className="h-5 w-auto max-w-[40vw] object-contain sm:h-12"
               />
@@ -122,7 +122,7 @@ export default function Navbar({ sidebarOpen = true, onToggleSidebar }: NavbarPr
             <button
               type="button"
               onClick={handleMenuClick}
-              aria-label={togglesSidebar ? (sidebarOpen ? "Hide menu" : "Show menu") : "Open navigation"}
+              data-hint="" aria-label={togglesSidebar ? (sidebarOpen ? "Hide menu" : "Show menu") : "Open navigation"}
               aria-expanded={togglesSidebar ? sidebarOpen : menuOpen}
               className={`${CONTROL_CLASS} max-sm:order-1 text-ink-900 hover:bg-brand-blue-soft`}
             >
@@ -136,7 +136,7 @@ export default function Navbar({ sidebarOpen = true, onToggleSidebar }: NavbarPr
             <CollegeSearch
               className="max-sm:hidden"
             />
-            <Link className="desk-mail" aria-label="Messages" href="/messages"><Icon name="message"/></Link>
+            <Link className="desk-mail" data-hint="" aria-label="Messages" href="/messages"><Icon name="message"/></Link>
             <NotificationBell className="shrink-0 px-1 max-sm:order-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-blue" />
           </div>
 
@@ -152,7 +152,7 @@ export default function Navbar({ sidebarOpen = true, onToggleSidebar }: NavbarPr
         <button
           type="button"
           onClick={handleMenuClick}
-          aria-label="Open navigation"
+          data-hint="" aria-label="Open navigation"
           aria-expanded={menuOpen}
           className="phone-topbar__btn"
         >
@@ -160,10 +160,10 @@ export default function Navbar({ sidebarOpen = true, onToggleSidebar }: NavbarPr
         </button>
         <Link href="/" aria-label="JAVLIN home" aria-current={isHome ? "page" : undefined} className="phone-topbar__logo">
           <img
-            src="/brand/javlin-logo-transparent.png"
+            src="/brand/javlin-nav.webp"
             alt="JAVLIN"
-            width={2172}
-            height={724}
+            width={432}
+            height={144}
             draggable={false}
             className="h-7 w-auto max-w-[112px] object-contain"
           />

@@ -1,15 +1,18 @@
 ﻿import { lazy, Suspense, useContext, useEffect, useState } from "react";
+import SectionBoundary from "./components/SectionBoundary";
 import { RouteFocus, SkipLink } from "./components/NavigationAccess";
-import { RouterProvider, useLocation } from "./lib/router";
+import { Link, RouterProvider, useLocation } from "./lib/router";
 import { CursorProvider } from "./context/CursorContext";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import { markRedirectPath } from "./lib/markRedirect";
 import PageTransition from "./components/PageTransition";
 import { NotificationProvider } from "./components/NotificationBell";
+import UsageMeter from "./components/UsageMeter";
 import PushForeground from "./components/PushForeground";
-import { SectionShellContext } from "./components/PageShell";
+import PageShell, { SectionShellContext } from "./components/PageShell";
 import {
   isFeedScrollRoot,
+  selectedEventId,
   isSectionCanvasRoot,
   isSectionPath,
   isSectionTabPath,
@@ -93,7 +96,8 @@ function HomeFeed() {
  */
 function RouteContent({ path }: { path: string }) {
   const inShell = useContext(SectionShellContext);
-  const loading = <div className="container-px mx-auto max-w-5xl py-10 text-base text-ink-700" role="status">Loading page…</div>;
+  // The desktop footer is already mounted while the dashboard bundle downloads.
+  const loading = <div className={`container-px mx-auto max-w-5xl py-10 text-base text-ink-700${path === "/dashboard" ? " min-h-screen" : ""}`} role="status">Loading page…</div>;
   let page: React.ReactNode;
 
   if (path === "/assessments" || path === "/admin/assessments" || path.startsWith("/assessment/")) page = <AssessmentPage key={path} path={path} />;
@@ -105,10 +109,8 @@ function RouteContent({ path }: { path: string }) {
   else if (path.startsWith("/circle/")) page = <StudentProfilePage key={path} userId={path.replace("/circle/", "").replace(/\/$/, "")} />;
   else if (path === "/mark") page = <MarkRedirect />;
   else if (path === "/pulse") page = <PulsePage />;
-  // The Events destination also matches future detail paths; those nested paths
-  // deliberately do not show the primary section row.
-  else if (path === "/events" || path.startsWith("/events/")) page = <EventsPage />;
-  else if (path === "/hackathons" || path.startsWith("/hackathons/"))
+  else if (path === "/events") page = <EventsPage />;
+  else if (path === "/hackathons")
     page = <OpportunitySectionPage section="hackathons" />;
   else if (path === "/college-reviews") page = <CollegeReviewsPage />;
   else if (["/explore", "/colleges", "/college-videos", "/mentors"].includes(path)) page = <ExplorePage key={path} path={path} />;
@@ -148,12 +150,24 @@ function RouteContent({ path }: { path: string }) {
     page = <InternshipApplyPage key={id} internshipId={id} />;
   } else if (path === "/applications") page = <MyApplicationsPage />;
   else if (path === "/resumes") page = <ResumesPage />;
-  else page = <HomeFeed />;
+  else if (path === "/") page = <HomeFeed />;
+  else page = (
+    <PageShell title="Page not found | JAVLIN" description="Find a college, browse events or return home." noIndex>
+      <section className="missing-page">
+        <p>404</p>
+        <h1>Page not found</h1>
+        <p>This link may be out of date. Try one of these pages.</p>
+        <nav aria-label="Find a page">
+          <Link href="/">Home</Link><Link href="/explore">Find a college</Link><Link href="/events">Events</Link>
+        </nav>
+      </section>
+    </PageShell>
+  );
 
   return (
     <Suspense fallback={inShell ? loading : <main id="main-content" tabIndex={-1}>{loading}</main>}>
       <RouteFocus path={path} />
-      {page}
+      <SectionBoundary key={path} area="page">{page}</SectionBoundary>
     </Suspense>
   );
 }
@@ -173,13 +187,15 @@ function SectionShell({ path }: { path: string }) {
   // state only ever affects lg+.
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const isHome = path === "/";
+  const { search } = useLocation();
   const hasTabs = isSectionTabPath(path);
+  const eventDetail = path === "/events" && !!selectedEventId(search);
   const navySection = isSectionCanvasRoot(path);
   const jvPage = isJavlinPage(path);
-  const browseHeader = hasTabs && !isHome && !(path==="/events" && location.search.includes("event="));
+  const browseHeader = hasTabs && !isHome;
   // Feed sections use a fixed-height shell so the card column is the only thing
   // that scrolls. Circle remains a long page with its footer.
-  const feedLocked = isFeedScrollRoot(path) && !jvPage;
+  const feedLocked = isFeedScrollRoot(path, search) && !jvPage;
   useSectionSwipe();
 
   return (
@@ -188,7 +204,7 @@ function SectionShell({ path }: { path: string }) {
         navySection ? "shell-sections navy-canvas" : ""
       }${feedLocked ? " shell-locked feed-locked" : ""}${path === "/circle" ? " circle-root" : ""}${
         jvPage ? " jv-shell" : ""} ${browseHeader ? "browse-header" : ""
-      } ${sidebarOpen ? "rail-open" : "rail-closed"}`}
+      } ${eventDetail ? "event-detail-page" : ""} ${sidebarOpen ? "rail-open" : "rail-closed"}`}
     >
       <Navbar sidebarOpen={sidebarOpen} onToggleSidebar={() => setSidebarOpen((v) => !v)} />
       <div
@@ -199,7 +215,7 @@ function SectionShell({ path }: { path: string }) {
         {sidebarOpen && <HomeSidebar />}
         <main id="main-content" tabIndex={-1} className={`min-w-0 flex-1${navySection ? " section-navy" : ""}`}>
           <SectionSearchProvider path={path}>
-            {hasTabs ? <SectionTabs /> : null}
+            {hasTabs && !eventDetail ? <SectionTabs /> : null}
             <PageTransition variant="section">
               <SectionShellContext.Provider value={true}>
                 <RouteContent path={path} />
@@ -236,6 +252,7 @@ export default function App() {
           <NotificationProvider>
             <SkipLink />
             <PushForeground />
+            <UsageMeter />
             <AppRouter />
             <MobileSectionBar />
           </NotificationProvider>

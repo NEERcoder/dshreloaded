@@ -1,16 +1,4 @@
-import { initializeApp, getApps, getApp, type FirebaseApp } from "firebase/app";
-import {
-  getAnalytics,
-  isSupported as analyticsIsSupported,
-} from "firebase/analytics";
-import {
-  getMessaging,
-  getToken,
-  deleteToken,
-  onMessage,
-  isSupported as messagingIsSupported,
-  type Messaging,
-} from "firebase/messaging";
+import type { FirebaseApp } from "firebase/app";
 
 // Browser-facing configuration only. The API key and VAPID key come strictly
 // from VITE_* environment variables; never hard-code them in source.
@@ -28,59 +16,28 @@ const firebaseConfig = {
 
 export const FIREBASE_VAPID_KEY = (env.VITE_FIREBASE_VAPID_KEY as string | undefined) ?? "";
 
-let app: FirebaseApp | null = null;
 
-/** Single initialization point for the whole app; null outside a browser. */
-export function getFirebaseApp(): FirebaseApp | null {
-  if (typeof window === "undefined") return null;
-  if (!firebaseConfig.apiKey) return null;
-  if (!app) {
-    app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
-  }
-  return app;
+// Messaging is independent of optional analytics. Share one initialization
+// when foreground delivery and notification registration start together.
+async function loadApp(): Promise<FirebaseApp> {
+  const {getApps, getApp, initializeApp} = await import("firebase/app");
+  return getApps().length ? getApp() : initializeApp(firebaseConfig);
 }
 
-let analyticsStarted = false;
-
-/** Fire-and-forget analytics bootstrap; unsupported environments stay silent. */
-export function initFirebaseAnalytics(): void {
-  if (analyticsStarted || typeof window === "undefined") return;
-  analyticsStarted = true;
-  void (async () => {
-    try {
-      const supported = await analyticsIsSupported();
-      const firebaseApp = getFirebaseApp();
-      if (supported && firebaseApp && firebaseConfig.measurementId) {
-        getAnalytics(firebaseApp);
-      }
-    } catch {
-      // Analytics is optional; a failure must never affect the app.
-    }
-  })();
+async function loadMessaging() {
+  const [app, sdk] = await Promise.all([loadApp(), import("firebase/messaging")]);
+  if (!await sdk.isSupported()) return null;
+  return {instance: sdk.getMessaging(app), getToken: sdk.getToken,
+    deleteToken: sdk.deleteToken, onMessage: sdk.onMessage};
 }
-
-let messagingInstance: Messaging | null = null;
-let messagingChecked = false;
-
-/** Messaging only where the browser actually supports web push. */
-export async function getFirebaseMessaging(): Promise<Messaging | null> {
-  if (typeof window === "undefined") return null;
-  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+let pending: ReturnType<typeof loadMessaging> | undefined;
+export async function getFirebaseMessaging() {
+  if (!firebaseConfig.apiKey || typeof window === "undefined" ||
+      !("serviceWorker" in navigator) || !("PushManager" in window) ||
+      !("Notification" in window)) return null;
+  pending ??= loadMessaging().catch(() => {
+    pending = undefined;
     return null;
-  }
-  if (messagingChecked) return messagingInstance;
-  messagingChecked = true;
-  try {
-    const supported = await messagingIsSupported();
-    const firebaseApp = getFirebaseApp();
-    if (supported && firebaseApp) {
-      messagingInstance = getMessaging(firebaseApp);
-    }
-  } catch {
-    messagingInstance = null;
-  }
-  return messagingInstance;
+  });
+  return pending;
 }
-
-export { getToken, deleteToken, onMessage };
-export type { Messaging };

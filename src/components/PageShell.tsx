@@ -34,7 +34,7 @@ export function useInSectionShell(): boolean {
 
 export default function PageShell({ children, title, description, image, schema, noIndex }: PageShellProps) {
   const inShell = useInSectionShell();
-  const { path } = useLocation();
+  const { path, search } = useLocation();
   usePageMeta({ title, description, image, schema, noIndex });
   // The shared shell owns the seven-tab row and its navbar clearance.
   const showsTabs = isSectionTabPath(path);
@@ -43,7 +43,7 @@ export default function PageShell({ children, title, description, image, schema,
   const navySection = isSectionCanvasRoot(path);
   // Below `lg` there is no shell, so this layout owns the locked feed scroll
   // outright: the same classes the shell adds on desktop, applied here.
-  const feedLocked = isFeedScrollRoot(path);
+  const feedLocked = isFeedScrollRoot(path, search);
 
   if (inShell) {
     // The shell already supplies the canvas, the navbar and the footer, and it

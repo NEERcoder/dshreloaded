@@ -2,7 +2,7 @@ import {progressOf,type Progress,type RoundAction} from "./competitionProgress";
 import { cue } from "./feedback";
 import { displayTeamCode, teamCodeForLookup } from "./teamCode";
 import { validateCompanyUrl } from "./applications/mode";
-import { supabase, isSupabaseConfigured } from "./supabase";
+import { supabase, isSupabaseConfigured, type ViewerCheck } from "./supabase";
 import { sanitizeExternalUrl } from "./urlSafety";
 import { deadlineInstant } from "./deadline";
 import {
@@ -394,10 +394,15 @@ const mapProfile = (row: Record<string, unknown>): ProfileRecord => ({
 // ==========================================
 // COLLEGES
 // ==========================================
-export async function getColleges(): Promise<DataResult<CollegeRecord[]>> {
+export async function getColleges(scope: "directory" | "preview" | "profile" = "directory"): Promise<DataResult<CollegeRecord[]>> {
   if (supabase) {
     try {
-      const result = await supabase.from("colleges").select("*").order("name");
+      const colleges = supabase.from("colleges");
+      const result = scope === "preview"
+        ? await colleges.select("id,slug,name,campus,location").order("name").limit(12)
+        : scope === "profile"
+          ? await colleges.select("id,slug,name,campus,location,popular_courses,categories,college_type").order("name")
+          : await colleges.select("*").order("name");
       if (result.error) return failure([], result.error);
       return remoteSuccess((result.data || []).map(mapCollege));
     } catch (error) {
@@ -899,7 +904,7 @@ export async function deleteTeamRole(id: string): Promise<DataResult<boolean>> {
 // ==========================================
 // OPPORTUNITIES
 // ==========================================
-export async function getOpportunities(category?: OpportunityRecord["category"]): Promise<DataResult<OpportunityRecord[]>> {
+export async function getOpportunities(category?: OpportunityRecord["category"], scope: "feed" | "preview" = "feed"): Promise<DataResult<OpportunityRecord[]>> {
   if (supabase) {
     try {
       const run = async (extraFilter: string | null) => {
@@ -910,7 +915,10 @@ export async function getOpportunities(category?: OpportunityRecord["category"])
           .order("featured", { ascending: false })
           .order("deadline");
         if (category) query = query.eq("category", category);
-        if (extraFilter) query = query.or(extraFilter);
+        if (extraFilter) {
+          query = query.or(extraFilter);
+          if (scope === "preview") query = query.limit(12);
+        }
         return await query;
       };
       const result = await selectOpenOpportunities(run);
@@ -1492,10 +1500,10 @@ export async function getCompetitionTeamsForCompetition(
   }
 }
 
-export async function getMyCompetitionTeams(): Promise<DataResult<CompetitionTeamRecord[]>> {
+export async function getMyCompetitionTeams(viewerCheck?: ViewerCheck): Promise<DataResult<CompetitionTeamRecord[]>> {
   if (!supabase || !isSupabaseConfigured) return remoteSuccess([]);
   try {
-    const { data: userRes, error: userErr } = await supabase.auth.getUser();
+    const { data: userRes, error: userErr } = await (viewerCheck ?? supabase.auth.getUser());
     if (userErr || !userRes.user) return remoteSuccess([]);
     const userId = userRes.user.id;
 
@@ -2037,12 +2045,12 @@ function isMissingFunctionError(error: unknown): boolean {
   return MISSING_FUNCTION_CODES.includes(code) || /could not find the function/i.test(message);
 }
 
-export async function getCurrentUserProfile(): Promise<DataResult<ProfileRecord | null>> {
+export async function getCurrentUserProfile(viewerCheck?: ViewerCheck): Promise<DataResult<ProfileRecord | null>> {
   if (!supabase || !isSupabaseConfigured) {
     return failure(null, new Error("Supabase authentication is not configured."));
   }
   try {
-    const { data: userRes, error: userErr } = await supabase.auth.getUser();
+    const { data: userRes, error: userErr } = await (viewerCheck ?? supabase.auth.getUser());
     const user = userRes?.user;
     if (userErr || !user) {
       return failure(null, new Error("You must be signed in to view your profile."));
@@ -2261,10 +2269,10 @@ function isUuid(value: string): boolean {
   return UUID_PATTERN.test(value);
 }
 
-async function requireSessionUserId(): Promise<string | null> {
+async function requireSessionUserId(viewerCheck?: ViewerCheck): Promise<string | null> {
   if (!supabase || !isSupabaseConfigured) return null;
   try {
-    const { data } = await supabase.auth.getUser();
+    const { data } = await (viewerCheck ?? supabase.auth.getUser());
     return data.user?.id ?? null;
   } catch {
     return null;
@@ -2349,6 +2357,10 @@ async function listConnectionsByState(
     const state = stateOf(row, userId);
     return state !== null && wanted.includes(state);
   });
+  return hydrateConnections(userId, rows);
+}
+
+async function hydrateConnections(userId: string, rows: ConnectionRow[]): Promise<DataResult<ConnectionItem[]>> {
   if (rows.length === 0) return remoteSuccess([]);
 
   const peerIds = rows.map((row) => peerUserIdOf(row, userId)).filter((id): id is string => Boolean(id));
@@ -2356,6 +2368,20 @@ async function listConnectionsByState(
   if (peers.error) return failure([], new Error(peers.error));
 
   return remoteSuccess(assembleConnections(rows, peers.profiles, userId, peers.names));
+}
+
+/** All three Dashboard tabs and their counts come from one authenticated read. */
+export async function getDashboardConnections(viewerCheck?: ViewerCheck): Promise<{
+  summary: ConnectionSummary | null;
+  items: ConnectionItem[];
+  error: string | null;
+}> {
+  const userId = await requireSessionUserId(viewerCheck);
+  if (!userId) return { summary: null, items: [], error: "Sign in to see your connections." };
+  const { rows, error } = await getMyConnectionRows(userId);
+  if (error) return { summary: null, items: [], error };
+  const result = await hydrateConnections(userId, rows);
+  return { summary: summarise(rows, userId), items: result.data, error: result.error };
 }
 
 export async function getMyConnections(): Promise<DataResult<ConnectionItem[]>> {
@@ -3159,6 +3185,15 @@ export async function getPulsePosts(limit = 12): Promise<DataResult<PulsePostRec
   return remoteSuccess((data ?? []).map((row) => mapPulsePost(row as Record<string, unknown>)));
 }
 
+// A link can outlive the first page of news. Keep the same publication check for admins.
+export async function getPublishedStory(id:string):Promise<DataResult<PulsePostRecord|null>> {
+  if (!supabase) return failure(null, "News unavailable");
+  const {data,error}=await supabase.from("pulse_posts").select(PULSE_POST_COLUMNS)
+    .eq("status","published").eq("id",id).limit(1);
+  if (error) return failure(null,error);
+  return remoteSuccess(data?.[0] ? mapPulsePost(data[0]) : null);
+}
+
 /** Admin list: sees drafts too, because is_admin() widens the policy. */
 export async function getAdminPulsePosts(): Promise<DataResult<PulsePostRecord[]>> {
   if (!supabase) return remoteSuccess([]);
@@ -3499,20 +3534,8 @@ function openListingFilter(): string {
   return `deadline_effective.is.null,deadline_effective.gt.${new Date().toISOString()}`;
 }
 
-/**
- * Whether this project's database has the 013 deadline column.
- *
- * The homepage issues four opportunity queries in parallel. If each had to be
- * rejected by PostgREST before falling back, the page would repeat the same
- * known failure four times over, so one probe answers for all of them. Its
- * verdict is then kept for the rest of the tab session, because the probe is
- * itself a rejected query and measured cold it costs about as much as the feeds
- * it protects — a toll worth paying once per visit rather than once per page.
- *
- * Deliberately sessionStorage rather than localStorage: a stored "no" has to
- * expire on its own, or a visitor whose tab remembered the answer before
- * migration 013 was applied would never use the server-side filter again.
- */
+// Count-only HEAD responses cannot reliably identify a missing column, so
+// keep a probe for cold counts. Ordinary reads learn this from their own response.
 const DEADLINE_COLUMN_KEY = "javlin.deadline-effective.available";
 let deadlineColumnProbe: Promise<boolean> | null = null;
 
@@ -3551,19 +3574,21 @@ function deadlineColumnAvailable(): Promise<boolean> {
   return deadlineColumnProbe;
 }
 
-/**
- * Migration 013 adds `deadline_effective`. Until it is applied, filtering on
- * that column fails outright, and the wrong failure mode would be an empty
- * FIELD page. So: ask the database once whether it can filter, use the
- * authoritative server-side filter when it can, and let `isListingOpen` do the
- * hiding when it cannot. The client-side filter runs either way, so an expired
- * listing is absent from every public feed on both paths.
- */
+// Try the real filtered feed first. Fall back only for the known pre-013
+// schema. Never turn permission or connectivity errors into unfiltered reads.
 async function selectOpenOpportunities(
   run: (extraFilter: string | null) => Promise<{ data: Record<string, unknown>[] | null; error: { message: string; code?: string } | null }>
 ) {
-  if (await deadlineColumnAvailable()) return run(openListingFilter());
-  return run(null);
+  if (cachedDeadlineColumnVerdict() === false) return run(null);
+  const result = await run(openListingFilter());
+  const missing = result.error && /deadline_effective/i.test(result.error.message) &&
+    (result.error.code === "42703" || result.error.code === "PGRST204");
+  if (missing || !result.error) {
+    try {
+      window.sessionStorage.setItem(DEADLINE_COLUMN_KEY, missing ? "0" : "1");
+    } catch { /* A blocked cache does not prevent a read. */ }
+  }
+  return missing ? run(null) : result;
 }
 
 /**

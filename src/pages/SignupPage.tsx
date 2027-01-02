@@ -1,3 +1,4 @@
+import { publicAuthResponse, accountStatus, existingAccount } from "../lib/authErrors";
 import FieldProblem, { fieldHelp, useFieldProblem } from "../components/auth/FieldProblem";
 import { FormEvent, useEffect, useState } from "react";
 import PageShell from "../components/PageShell";
@@ -36,6 +37,7 @@ export default function SignupPage() {
   const [email, setEmail] = useState("");
   const [dialCode, setDialCode] = useState("+91");
   const [phone, setPhone] = useState("");
+  const [adult,setAdult] = useState(false);
   const [password, setPassword] = useState("");
 
   // Phone sign-up: Supabase sends an SMS code and only opens a session once
@@ -82,6 +84,10 @@ export default function SignupPage() {
       if (!phoneResult.ok) { fields.report("signup-account-phone",phoneResult.error); return false; }
     }
     if (password.length < 8) { fields.report("signup-password","Use at least 8 characters for your password."); return false; }
+    if (!adult) {
+      fields.report("signup-adult","You must be at least 18 to create a JAVLIN account. Confirm your age to continue.");
+      return false;
+    }
     return true;
   }
 
@@ -110,16 +116,16 @@ export default function SignupPage() {
         }
 
         // 1. Create the Supabase Auth account with the phone number.
-        const { data, error: signUpError } = await signUpWithPhone(phoneResult.value, password);
+        const { data, error: signUpError } = await publicAuthResponse(signUpWithPhone(phoneResult.value, password));
 
-        if (signUpError) {
+        if (signUpError && !existingAccount(signUpError)) {
           setError(friendlyAuthError(signUpError, "phone"));
           setSubmitting(false);
           setHoldRedirect(false);
           return;
         }
 
-        if (!data.user) {
+        if (!signUpError && !data?.user) {
           setError("We couldn't create your account. Please try again.");
           setSubmitting(false);
           setHoldRedirect(false);
@@ -128,7 +134,7 @@ export default function SignupPage() {
 
         // 2. Phone sign-ups only open a session after the SMS code is
         // verified, so swap to the verification step in place.
-        if (!data.session) {
+        if (signUpError || !data?.session) {
           setSubmitting(false);
           setHoldRedirect(false);
           setPhoneOtpError(null);
@@ -146,19 +152,19 @@ export default function SignupPage() {
       const cleanEmail = email.trim().toLowerCase();
 
       // 1. Create the Supabase Auth account.
-      const { data, error: signUpError } = await supabase.auth.signUp({
+      const { data, error: signUpError } = await publicAuthResponse(supabase.auth.signUp({
         email: cleanEmail,
         password,
-      });
+      }));
 
-      if (signUpError) {
-        setError(friendlyAuthError(signUpError.message));
+      if (signUpError && !existingAccount(signUpError)) {
+        setError(friendlyAuthError(signUpError, "signup"));
         setSubmitting(false);
         setHoldRedirect(false);
         return;
       }
 
-      if (!data.user) {
+      if (!signUpError && !data?.user) {
         setError("We couldn't create your account. Please try again.");
         setSubmitting(false);
         setHoldRedirect(false);
@@ -166,10 +172,8 @@ export default function SignupPage() {
       }
 
       // 2. Immediately obtain the authenticated user/session.
-      if (!data.session) {
-        // The connected Supabase project still requires email confirmation
-        // at the project level. Frontend code cannot bypass that setting —
-        // it must be turned off in the Supabase Dashboard.
+      if (signUpError || !data?.session) {
+        // The same next step covers a pending confirmation or a prior account.
         setSubmitting(false);
         setHoldRedirect(false);
         setNeedsManualLogin(true);
@@ -195,7 +199,7 @@ export default function SignupPage() {
       return;
     }
     if (phoneOtp.length !== 6) {
-      fields.report("signup-phone-otp","Enter the six digits we sent by text.");
+      fields.report("signup-phone-otp","Enter the six digits from your text message.");
       return;
     }
 
@@ -229,8 +233,8 @@ export default function SignupPage() {
 
     setVerifyingPhone(true);
     try {
-      const result = await resendPhoneOtp(phoneResult.value);
-      if (result.error) {
+      const result = await publicAuthResponse(resendPhoneOtp(phoneResult.value));
+      if (result.error && !accountStatus(result.error)) {
         setPhoneOtpError(friendlyAuthError(result.error, "phone"));
       } else {
         setResendCooldown(30);
@@ -285,7 +289,7 @@ export default function SignupPage() {
       >
         <AuthFrame title="Check your messages">
           <p className="mt-1 text-[13px] leading-snug text-ink-500">
-            We sent a 6-digit code to{" "}
+            If this number is new, check for a 6-digit code on{" "}
             <span className="font-semibold text-ink-700">
               {dialCode} {phone.trim()}
             </span>
@@ -340,10 +344,10 @@ export default function SignupPage() {
   // ---- Email confirmation still required by the project ------------------
   if (needsManualLogin) {
     return (
-      <PageShell title="Account created | JAVLIN" backgroundPreset="explore">
-        <AuthFrame title="Your account is ready">
+      <PageShell title="Check your email | JAVLIN" backgroundPreset="explore">
+        <AuthFrame title="Check your email">
           <p className="mt-1 text-[13px] leading-snug text-ink-500">
-            Sign in to continue.
+            If you’re new, look for a confirmation link. If you already have an account, sign in or reset your password.
           </p>
           <Link href="/login" className={`${authPrimaryButton} mt-4`}>
             Sign in
@@ -423,17 +427,24 @@ export default function SignupPage() {
             </p>
           )}
 
+          <label className="signup-adult" htmlFor="signup-adult">
+            <input type="checkbox" id="signup-adult" required checked={adult} disabled={submitting}
+              {...fieldHelp("signup-adult",fields.forField("signup-adult"))}
+              onChange={event=>setAdult(event.currentTarget.checked)} />
+            <span>I confirm that I’m at least 18 years old.</span>
+          </label>
+          <FieldProblem id="signup-adult" problem={fields.forField("signup-adult")} />
           <button type="submit" disabled={submitting} className={`${authPrimaryButton} !mt-4`}>
             {submitting ? "Creating account…" : "Create account"}
           </button>
         </form>
 
         <p className="mt-4 text-center text-base leading-normal text-balance text-ink-600">
-          By signing up, you agree to the{" "}
+          By signing up, you accept our{" "}
           <Link href="/terms" className={authLink}>
             Terms
           </Link>{" "}
-          and{" "}
+          and acknowledge our{" "}
           <Link href="/privacy" className={authLink}>
             Privacy&nbsp;Policy
           </Link>

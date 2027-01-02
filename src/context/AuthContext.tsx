@@ -1,3 +1,4 @@
+import {keepDraftsFor} from "../lib/tabDraft";
 import {
   createContext,
   useContext,
@@ -7,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import type { User, Session } from "@supabase/supabase-js";
+import { offerGuestSaves } from "../lib/savedListingsStorage";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import { isCurrentUserAdmin } from "../lib/dataAccess";
 import {
@@ -65,6 +67,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return adminStatus;
   }, [checkAdmin]);
 
+  useEffect(() => {
+    if (user?.id) offerGuestSaves(user.id);
+  }, [user?.id]);
+
   const signOut = useCallback(async () => {
     if (supabase) {
       // Clean up THIS device's push subscription while the session is still
@@ -81,6 +87,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // Continue clearing local auth state
       }
     }
+    keepDraftsFor(null);
     setUser(null);
     setSession(null);
     setIsAdmin(false);
@@ -152,6 +159,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const { data: sub } = supabase.auth.onAuthStateChange(async (event, nextSession) => {
       if (!isMounted) return;
 
+      keepDraftsFor(nextSession?.user?.id ?? null);
       if (!nextSession?.user) {
         setActivePreferenceUser(null);
         setUser(null);

@@ -18,8 +18,8 @@ type Listing = {
   keywords: string; kind: string; benefit?: string | null; tone?: string; deadline: number | null;
 };
 
-function ListingCard({ item, saved, toggle, compact = false, onBroken }: {
-  item: Listing; saved: boolean; toggle: (id: string) => void; compact?: boolean;
+function ListingCard({ item, saved, toggle, compact = false, priority = false, onBroken }: {
+  item: Listing; saved: boolean; toggle: (id: string) => void; compact?: boolean; priority?: boolean;
   onBroken?: (href: string) => void;
 }) {
   const now = useDeadlineNow(item.deadline);
@@ -29,7 +29,7 @@ function ListingCard({ item, saved, toggle, compact = false, onBroken }: {
       <Link className="trend-card__link" href={item.href} onClick={compact ? undefined : rememberTrendingCard}>
         {!compact && item.image && (
           <div className="trend__poster">
-            <img src={item.image} alt="" decoding="async" loading="lazy"
+            <img src={item.image} alt="" decoding="async" loading={priority ? "eager" : "lazy"} fetchPriority={priority ? "high" : "auto"}
               onError={() => onBroken?.(item.href)} />
           </div>
         )}
@@ -89,7 +89,7 @@ function PosterStrip({ items, loading, expanded, overflow, onOverflow, onBroken,
     let hovering = false;
     const schedule = () => {
       window.clearTimeout(timer);
-      if (!visible || touching || hovering || document.hidden || row.matches(":focus-within")) return;
+      if (!visible || touching || hovering || document.hidden || row.parentElement?.matches(":focus-within")) return;
       timer = window.setTimeout(() => {
         if (!document.querySelector('dialog[open], [aria-modal="true"], .mobile-section-bar [aria-expanded="true"]')) step(1);
         schedule();
@@ -109,8 +109,8 @@ function PosterStrip({ items, loading, expanded, overflow, onOverflow, onBroken,
     window.addEventListener("pointerup", end, opts);
     window.addEventListener("pointercancel", end, opts);
     row.addEventListener("scroll", schedule, opts);
-    row.addEventListener("focusin", schedule, opts);
-    row.addEventListener("focusout", () => queueMicrotask(schedule), opts);
+    row.parentElement?.addEventListener("focusin", schedule, opts);
+    row.parentElement?.addEventListener("focusout", () => queueMicrotask(schedule), opts);
     document.addEventListener("visibilitychange", schedule, opts);
     return () => { window.clearTimeout(timer); observer.disconnect(); events.abort(); };
   }, [loading, overflow, expanded, paused, items.length]);
@@ -119,17 +119,20 @@ function PosterStrip({ items, loading, expanded, overflow, onOverflow, onBroken,
     <div className="trend" data-swipe-ignore>
       <div id="trending-list" ref={track} className={`trend__row no-scrollbar${expanded ? " is-expanded" : ""}`}
         aria-busy={loading}>
-        {loading ? Array.from({ length: 5 }, (_, i) =>
-          <div key={i} className="trend__poster skeleton-shimmer" aria-hidden="true" />
-        ) : items.map((item) => (
-          <ListingCard key={item.href} item={item} saved={saves.isSaved(item.id)}
+        {loading ? Array.from({ length: 6 }, (_, i) =>
+          <div key={i} className="trend-placeholder" aria-hidden="true">
+            <div className="trend__poster skeleton-shimmer" />
+            <div className="trend-placeholder__copy"><i/><i/><i/></div>
+          </div>
+        ) : items.map((item,index) => (
+          <ListingCard key={item.href} item={item} priority={index===0} saved={saves.isSaved(item.id)}
             toggle={saves.toggle} onBroken={onBroken} />
         ))}
       </div>
       {!expanded && !loading && overflow && ([-1, 1] as const).map((direction) => (
         <button type="button" key={direction} className={`trending-arrow ${direction < 0 ? "is-prev" : "is-next"}`}
           onClick={() => step(direction)}
-          aria-label={`${direction < 0 ? "Previous" : "Next"} trending opportunities`}>
+          data-hint="" aria-label={`${direction < 0 ? "Previous" : "Next"} trending opportunities`}>
           <Icon name="chevron-down" strokeWidth={3} className={direction < 0 ? "rotate-90" : "-rotate-90"} />
         </button>
       ))}
@@ -172,7 +175,7 @@ export default function FeaturedOpportunityTicker({ searchTerm = "" }: { searchT
             const start = deadlineInstant(event.startsAt, null);
             items.push({ id: "event:" + event.id, kind: "Event", benefit: event.reward || event.ticketPrice || (start ? formatDeadlineInIst(start) : undefined),
               tone: "event", deadline: deadlineInstant(null, event.registrationDeadline), title: event.title, organization: event.organizer, image: event.imageUrl,
-              href: `/events?event=${encodeURIComponent(event.id)}`, keywords: searchKey(["event", event.city, event.category, event.mode, event.venue, event.description, event.eligibility].join(" ")) });
+              href: `/events/${encodeURIComponent(event.id)}`, keywords: searchKey(["event", event.city, event.category, event.mode, event.venue, event.description, event.eligibility].join(" ")) });
           }
         }
         // Keep featured events and competitions first without disturbing their publishing order.

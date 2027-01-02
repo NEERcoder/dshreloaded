@@ -1,10 +1,22 @@
+/* Shared control colours are opaque so focus and validation stay legible
+   on both the white panels and dark app shell. */
+:root {
+  --jv-control-line:#62748c;
+  --jv-control-focus:#094ba5;
+  --jv-control-error:#982031;
+  --jv-control-good:#08714d;
+  --jv-control-height:44px;
+  --jv-control-radius:10px;
+  --jv-control-text:1rem;
+  --jv-control-gap:12px;
+}
 /* Keep keyboard indicators visible on both the white cards and navy header. */
 .skip-javlin {position:fixed;z-index:200;top:8px;left:12px;padding:12px 16px;border-radius:8px;
   color:white;background:#0a346f;font-weight:700;transform:translateY(-160%)}
 .skip-javlin:focus {transform:none;outline:3px solid #ffab63}
 #root :is(a,button,summary,select,textarea,input,[tabindex]):focus-visible,
 .jv-modal-layer :is(a,button,input,select,textarea,summary):focus-visible {
-  outline:3px solid #094ba5;outline-offset:2px;box-shadow:0 0 0 3px white,0 0 0 6px #094ba5,0 0 0 8px white;
+  outline:3px solid var(--jv-control-focus);outline-offset:2px;box-shadow:0 0 0 3px white,0 0 0 6px var(--jv-control-focus),0 0 0 8px white;
 }
 #root :is(.mobile-section-bar,#explore-sheet,.topic-links,.inbox-filters,.section-tabs-nav,.trend-card) :is(a,button):focus-visible {
   outline:3px solid #103e87;outline-offset:-5px;box-shadow:inset 0 0 0 7px white;
@@ -26,10 +38,10 @@ html {scroll-padding-block-start:calc(var(--chrome-bottom,85px) + 12px)}
 :where(.auth-body,.review-dialog,.jv-modal-layer) :is(button,a) {min-height:32px}
 #root .home-overview__section-heading>a {display:inline-flex;align-items:center;min-height:40px}
 #root .auth-body :is(input,select):not([type=checkbox]), .jv-modal-layer .field-input, .review-dialog .field-input {
-  border:1px solid #71819a;min-height:44px; font-size:16px;
+  border:1px solid var(--jv-control-line);min-height:var(--jv-control-height);font-size:var(--jv-control-text);
 }
 #root .auth-body [aria-invalid="true"],.review-dialog .field-input[aria-invalid="true"],.jv-modal-layer input[aria-invalid="true"] {
-  border:2px solid #ad2836;
+  border:2px solid var(--jv-control-error);
 }
 .auth-body .password-entry button, .auth-body button[type=submit], .auth-body .auth-method button {min-height:44px}
 .auth-assist {font-size:14px;line-height:1.4;color:#435670;margin-top:6px}
@@ -38,7 +50,7 @@ html {scroll-padding-block-start:calc(var(--chrome-bottom,85px) + 12px)}
 #root .review-rate label {min-width:0;flex-shrink:1}
 #root .review-rate svg {color:#50657e}
 #root .review-rate svg.is-selected {color:#ffb145;stroke:#81420c}
-#root .review-rate input:focus-visible+svg {outline:3px solid #094ba5;outline-offset:3px}
+#root .review-rate input:focus-visible+svg {outline:3px solid var(--jv-control-focus);outline-offset:3px}
 .jv-modal-layer {position:fixed;inset:0;max-width:none;max-height:none;width:100%;height:100%;height:100dvh;
   padding:0;margin:0;border:0;overflow:auto;background:transparent;color:inherit;}
 .jv-modal-layer::backdrop {background:transparent}
@@ -54,8 +66,38 @@ html:has(.jv-modal-layer[open]) {overflow:hidden}
 }
 
 
-.field-problem {color:#972138;font-size:14px;line-height:1.45;margin-top:6px;font-weight:650}
+.field-problem {color:var(--jv-control-error);font-size:14px;line-height:1.45;margin-top:6px;font-weight:650}
 .review-hint {display:block;margin-top:4px;color:#43536b;font-size:14px;font-weight:450}
 .review-discard {display:grid;gap:14px;padding:22px}
 .review-discard h2 {font-size:21px;font-weight:750}
 .review-discard button {min-height:44px;justify-content:center}
+
+.control-hint {
+  position:fixed;z-index:600;max-width:min(260px,calc(100vw - 12px));
+  padding:6px 10px;border-radius:7px;border:1px solid #93b9e9;
+  color:white;background:#0b2444;font:600 14px/1.4 var(--jv-display);
+  overflow-wrap:anywhere;box-shadow:0 3px 10px #071a3330;
+}
+
+#root :is(.auth-body,.ticket-entry,.jv-setup) :is(button[type=submit],.setup-primary) {
+  min-height:var(--jv-control-height);
+  border-radius:var(--jv-control-radius);
+  font-size:var(--jv-control-text);
+}
+#root :is(.auth-body,.ticket-entry,.jv-setup) :is(button[type=submit],.setup-primary):disabled {
+  color:white;background:#40546e;border-color:#40546e;opacity:1;
+}
+#root :is(.auth-body,.ticket-entry,.jv-setup) input:disabled {color:#394e67;opacity:1}
+#root .jv-setup :is(.college-entry,.setup-entry):has([aria-invalid=true]){
+  border-color:var(--jv-control-error);
+  box-shadow:inset 0 0 0 1px var(--jv-control-error);
+}
+#root .jv-setup :is(.college-entry,.setup-entry):focus-within {
+  outline:3px solid var(--jv-control-focus);outline-offset:2px;
+}
+#root .jv-setup button.setup-clear {width:var(--jv-control-height);min-height:var(--jv-control-height)}
+
+.missing-page {max-width:40rem;margin:clamp(2rem,9vh,6rem) auto;padding:24px;color:#102949;background:white;border-radius:16px}
+.missing-page h1 {font-weight:750;font-size:clamp(1.75rem,5vw,2.5rem);line-height:1.15;margin-block:8px 14px}
+.missing-page nav {display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.missing-page a {display:flex;align-items:center;min-height:44px;padding:8px 14px;background:#1154bd;color:white;border-radius:10px;font-weight:650}

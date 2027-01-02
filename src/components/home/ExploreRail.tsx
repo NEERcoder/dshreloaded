@@ -24,7 +24,7 @@ function Remaining({end}:{end?:number|null}){
 }
 async function previews(kind:typeof kinds[number]):Promise<Item[]>{
   if(kind==="college"){
-    const r=await getColleges();
+    const r=await getColleges("preview");
     if(r.error)throw Error();
     return r.data.slice(0,12).map(college=>({
       id:college.id,title:college.name,name:college.campus,info:college.location,college,href:"/explore/"+college.slug,action:"View college"
@@ -34,11 +34,11 @@ async function previews(kind:typeof kinds[number]):Promise<Item[]>{
     const r=await getPublishedEvents();
     if(r.status!=="ok")throw Error();
     return r.events.filter(e=>!eventRegistrationClosed(e)).slice(0,12).map(e=>({
-      id:e.id,title:e.title,name:e.organizer,logo:e.organizationLogoUrl,href:"/events?event="+encodeURIComponent(e.id),
+      id:e.id,title:e.title,name:e.organizer,logo:e.organizationLogoUrl,href:"/events/"+encodeURIComponent(e.id),
       end:deadlineInstant(null,e.registrationDeadline)||deadlineInstant(e.endsAt,null),reward:e.reward,action:"Get ticket"
     }));
   }
-  const r=await getOpportunities(kind);
+  const r=await getOpportunities(kind,"preview");
   if(r.error)throw Error();
   return r.data.slice(0,12).map(item=>({
     id:item.id,title:item.title,name:item.organization,logo:item.organizationLogoUrl,href:"/opportunities/"+item.id,
@@ -91,7 +91,7 @@ function Category({tab}:{tab:number}){
       <div><Link href={category.href} aria-label={"View all "+category.label}>View all <Icon name="arrow" className="-rotate-45"/></Link>
       </div>
     </div>
-    <div className="discover-strip" key={tab} ref={rail} data-swipe-ignore aria-label={category.label} role="region">
+    <div className="discover-strip" aria-busy={rows===undefined} key={tab} ref={rail} data-swipe-ignore aria-label={category.label} role="region">
       {rows===undefined?<p role="status">Loading {category.label.toLowerCase()}…</p>:
         rows===null?<p role="alert">Couldn’t load previews. <button onClick={()=>save(undefined)}>Try again</button></p>:
         !rows.length?<p>No open {category.label.toLowerCase()} right now.</p>:

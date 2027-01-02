@@ -1,7 +1,9 @@
+import "./events.css";
+import {eventPage} from "../lib/seo";
 import Passes from "./Passes";
 import {expandTrendingDetail} from "../lib/trendingTransition";
 import { EXTERNAL_LINK_PROPS, ORGANIZER_FORM_URL } from "../lib/organizerCta";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Icon from "../components/Icon";
 import PageShell from "../components/PageShell";
 import OrganizationMark from "../components/OrganizationMark";
@@ -9,13 +11,21 @@ import { Link, useLocation } from "../lib/router";
 import { SkeletonOpportunityGrid } from "../components/Skeleton";
 import { deadlineInstant, eventRegistrationClosed, formatDeadlineInIst } from "../lib/deadline";
 import { sanitizeExternalUrl } from "../lib/urlSafety";
-import { getPublishedEvents, type EventRecord, type EventsRead } from "../lib/eventsAccess";
+import { selectedEventId } from "../lib/sidebarNav";
+import { getPublishedEvent, getPublishedEvents, type EventRecord, type EventsRead } from "../lib/eventsAccess";
 import { useSectionSearch } from "../context/SectionSearchContext";
+
+const eventTime = new Intl.DateTimeFormat("en-IN", {
+  timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short",
+});
 
 function dateRange(event: EventRecord): string | null {
   const start = deadlineInstant(event.startsAt, null);
   const end = deadlineInstant(event.endsAt, null);
   if (start === null && end === null) return null;
+  if (start !== null && end !== null && end >= start && "formatRange" in eventTime && typeof eventTime.formatRange === "function") {
+    return eventTime.formatRange(start, end) + " IST";
+  }
   const from = start === null ? null : formatDeadlineInIst(start);
   const to = end === null ? null : formatDeadlineInIst(end);
   if (from && to) return `${from} → ${to}`;
@@ -31,14 +41,22 @@ function isOpenForAll(event: EventRecord): boolean {
   );
 }
 
-function EventCard({ event, selected = false }: { event: EventRecord; selected?: boolean }) {
+function EventCard({ event, selected = false, priority = false }: { event: EventRecord; selected?: boolean; priority?: boolean }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  // Event details change only the query string, so RouteFocus sees the same path.
+  useEffect(() => {
+    const active = document.activeElement;
+    if (selected && (!active || active===document.body || active.tagName==="MAIN")) {
+      heading.current?.focus({preventScroll:true});
+    }
+  }, [selected, event.id]);
   const closed = eventRegistrationClosed(event);
   const range = dateRange(event);
   const tickets = sanitizeExternalUrl(event.ticketUrl);
   const place = [event.city, event.venue].filter(Boolean).join(" · ");
 
   return (
-    <article ref={selected ? expandTrendingDetail : undefined} className={`card group overflow-hidden bg-white p-0 ${selected ? "event-focus sm:grid sm:grid-cols-[minmax(200px,38%)_1fr] sm:items-start" : "card-interactive flex h-full flex-col"}`}>
+    <article ref={selected ? expandTrendingDetail : undefined} className={`card group overflow-hidden bg-white p-0 ${selected ? "event-focus" : "event-tile card-interactive"}`}>
       <p className="col-span-full m-0 flex items-center gap-1.5 border-b border-surface-border bg-surface-soft px-3 py-2 text-[11px] font-extrabold uppercase tracking-wider text-ink-600">
         <OrganizationMark name={event.organizer} logo={event.organizationLogoUrl} className="h-7 w-7 rounded-lg" />
         <span className="min-w-0 break-words">{event.organizer}</span>
@@ -48,7 +66,8 @@ function EventCard({ event, selected = false }: { event: EventRecord; selected?:
           <img
             src={event.imageUrl}
             alt={`${event.title} poster`}
-            loading="lazy"
+            loading={selected || priority ? "eager" : "lazy"}
+            fetchPriority={selected || priority ? "high" : "auto"}
             decoding="async"
             className="h-full w-full object-contain"
           />
@@ -58,59 +77,66 @@ function EventCard({ event, selected = false }: { event: EventRecord; selected?:
           </span>
         )}
       </div>
-      <div className="flex min-w-0 flex-1 flex-col gap-1.5 p-3.5">
+      <div className="event-summary">
         <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-ink-500">
           <Icon name="calendar" className="h-3.5 w-3.5 shrink-0" />
           {range ?? "Dates to be announced"}
         </p>
-        <h3 className={`card-title break-words leading-snug text-ink-900 ${selected ? "text-xl" : "text-[17px]"}`}>{event.title}</h3>
+        {selected ? <h1 className="card-title" ref={heading} tabIndex={-1}>{event.title}</h1> : <h3 className="card-title">{event.title}</h3>}
         <p className="flex items-start gap-1.5 text-[12px] font-semibold text-ink-600">
           <Icon name="map-pin" className="mt-0.5 h-3.5 w-3.5 shrink-0" />
           <span className="min-w-0 break-words">
             {place || event.mode || "Venue not stated"}
           </span>
         </p>
-        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-1">
-          <span className="text-[12px] font-extrabold uppercase tracking-wider text-ink-700">
-            {event.reward&&<Icon name="banknote" className="inline h-5 w-5"/>}{event.reward||"Free"}
-          </span>
-          {closed ? (
-            <span className="chip chip-quiet">Registration closed</span>
-          ) : selected ? <b>Free admission</b> : <Link className="btn-primary" href={"/events?event="+event.id}>Details & free ticket</Link>}
-        </div>
-        {selected && (
-          <div className="space-y-1 break-words text-sm text-ink-700">
-            <p className="whitespace-pre-line">{event.description}</p>
-            {tickets&&<a href={tickets} target="_blank" rel="noreferrer">Organizer details ↗</a>}
-            {!closed&&<Passes event={event}/>}
-            {event.eligibility && <p><strong>Eligibility</strong> · {event.eligibility}</p>}
-          </div>
-        )}
+        {event.reward && <strong className="event-reward"><Icon name="banknote" className="inline h-5 w-5" /> {event.reward}</strong>}
+        {closed && <span className="chip chip-quiet self-start">Registration closed</span>}
+        {!closed && !selected && <Link className="btn-primary" href={"/events/"+event.id} aria-label={`Details & free ticket for ${event.title}`}>Details &amp; free ticket</Link>}
       </div>
+      {selected && (
+        <div className="event-body">
+          {event.description && <p className="whitespace-pre-line">{event.description}</p>}
+          {event.eligibility && <p><strong>Eligibility</strong> · {event.eligibility}</p>}
+          {tickets && <a className="event-organizer" href={tickets} target="_blank" rel="noreferrer">Organizer details ↗</a>}
+          {!closed && <Passes event={event} />}
+        </div>
+      )}
     </article>
   );
 }
 
 export default function EventsPage() {
   const location = useLocation();
-  const selected = new URLSearchParams(location.search).get("event");
+  const selected = selectedEventId(location.search);
+  const [detail, setDetail] = useState<{ id: string; result: EventsRead } | null>(null);
+  const [retry, setRetry] = useState(0);
   const [result, setResult] = useState<EventsRead | null>(null);
   const [search, setSearch] = useSectionSearch("Search events, organisers, formats...");
   const [trendingOnly, setTrendingOnly] = useState(false);
   const [openForAllOnly, setOpenForAllOnly] = useState(false);
   const [city, setCity] = useState("");
 
-  useEffect(() => {
-    let cancelled = false;
-    void getPublishedEvents().then((next) => {
-      if (!cancelled) setResult(next);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
   const events = result?.status === "ok" ? result.events : [];
+  const fromList = selected ? events.find(event => event.id === selected) : undefined;
+  const current = selected && detail?.id === selected ? detail.result : null;
+  const currentEvent = fromList ?? (current?.status === "ok" ? current.events[0] : undefined);
+
+  // Keep the filtered list mounted in state. A pasted link may be outside its first page.
+  useEffect(() => {
+    if (fromList || (!selected && result)) return;
+    let active = true;
+    if (selected) {
+      setDetail(null);
+      void getPublishedEvent(selected).then(next => {
+        if (active) setDetail({ id: selected, result: next });
+      });
+    } else {
+      void getPublishedEvents().then(next => {
+        if (active) setResult(next);
+      });
+    }
+    return () => { active = false; };
+  }, [selected, fromList, result, retry]);
 
   const cities = useMemo(() => {
     const counts = new Map<string, number>();
@@ -127,18 +153,23 @@ export default function EventsPage() {
   const anyOpenForAll = events.some(isOpenForAll);
   const needle = search.trim().toLowerCase();
 
-  const currentEvent = events.find((event) => event.id === selected);
-  if (selected && result?.status === "ok") {
+  if (selected) {
     return (
-      <PageShell title={currentEvent ? currentEvent.title + " | JAVLIN" : "College events | JAVLIN"}
-        description={currentEvent?.description || "Browse college events."} backgroundPreset="opportunities">
-        <section className="container-px mx-auto max-w-4xl py-3">
-          <Link href="/events" className="mb-3 inline-flex min-h-10 items-center gap-1 text-sm font-bold text-brand-blue">
-            <Icon name="arrow-left" className="h-4 w-4" /> All events
-          </Link>
-          {currentEvent ? <EventCard event={currentEvent} selected /> : (
-            <p role="status" className="card p-4 text-sm">This event is no longer available.</p>
-          )}
+      <PageShell {...(currentEvent ? eventPage(currentEvent) : {title:"College events | JAVLIN"})}
+        noIndex={currentEvent ? !!currentEvent.endsAt && Date.parse(currentEvent.endsAt)<=Date.now() : !!current}
+        backgroundPreset="opportunities">
+        <section className="event-detail" data-swipe-ignore>
+          <nav aria-label="Event links">
+            <Link href="/events" data-return-list><Icon name="arrow-left" className="h-4 w-4" /> All events</Link>
+            <Link href="/tickets">My tickets <Icon name="arrow-up-right" className="h-4 w-4" /></Link>
+          </nav>
+          {currentEvent ? <EventCard key={currentEvent.id} event={currentEvent} selected /> : !current ? (
+            <div role="status" className="skeleton-shimmer h-56 rounded-xl"><span className="sr-only">Loading event…</span></div>
+          ) : current.status !== "ok" ? (
+            <div className="card p-4" role="alert">We couldn’t load this event.
+              <button type="button" className="btn-outline-blue ml-2" onClick={() => setRetry(n => n + 1)}>Try again</button>
+            </div>
+          ) : <p role="status" className="card p-4 text-sm">This event is no longer available.</p>}
         </section>
       </PageShell>
     );
@@ -164,7 +195,7 @@ export default function EventsPage() {
       backgroundPreset="opportunities"
     >
       <section className="events-hub feed-band bg-surface-soft border-b border-surface-border pt-3 pb-5 sm:pt-4 sm:pb-6">
-        <div className="container-px max-w-7xl mx-auto"><Link href="/tickets" className="btn-primary">My tickets</Link>
+        <div className="container-px max-w-7xl mx-auto">
           <div className="jv-toolbar jv-hide-mobile">
             <div className="jv-search">
               <label className="sr-only" htmlFor="events-search">Search events</label>
@@ -173,29 +204,35 @@ export default function EventsPage() {
                 onChange={event=>setSearch(event.target.value)} placeholder="Search events, organisers, formats…"/>
             </div>
           </div>
-          {events.length > 0 && <div className="chip-row">
-            <button
-              type="button"
-              aria-pressed={trendingOnly}
-              onClick={() => setTrendingOnly((value) => !value)}
-              className={`chip-toggle ${trendingOnly ? "is-on" : ""}`}
-            >
-              <Icon name="star" className="h-3.5 w-3.5" />
-              Trending
-            </button>
-            {anyOpenForAll && (
+          <div className="event-controls" data-swipe-ignore>
+            <Link href="/tickets" className="btn-primary shrink-0">My tickets</Link>
+            {events.length > 0 && <>
               <button
                 type="button"
-                aria-pressed={openForAllOnly}
-                onClick={() => setOpenForAllOnly((value) => !value)}
-                className={`chip-toggle ${openForAllOnly ? "is-on" : ""}`}
+                aria-pressed={trendingOnly}
+                onClick={() => setTrendingOnly((value) => !value)}
+                className={`chip-toggle ${trendingOnly ? "is-on" : ""}`}
               >
-                Open for all
+                <Icon name="star" className="h-3.5 w-3.5" />
+                Trending
               </button>
-            )}
-          </div>}
+              {anyOpenForAll && (
+                <button
+                  type="button"
+                  aria-pressed={openForAllOnly}
+                  onClick={() => setOpenForAllOnly((value) => !value)}
+                  className={`chip-toggle ${openForAllOnly ? "is-on" : ""}`}
+                >
+                  Open for all
+                </button>
+              )}
+            </>}
+          </div>
 
-          <div className="feed-layout mt-4" data-cities={cities.length > 0}>
+          <div className="feed-layout mt-2" data-cities={loading || cities.length > 0}>
+            {loading && <div className="location-rail event-rail-placeholder" aria-hidden="true">
+              <div className="skeleton-shimmer"/>
+            </div>}
             {cities.length > 0 && <aside className="location-rail" aria-label="Event locations">
                   <h4 className="rail-title"><Icon name="map-pin"/> Location</h4>
                   <ul className="mt-1 space-y-1.5">
@@ -229,32 +266,12 @@ export default function EventsPage() {
             <div className="feed-scroll min-w-0">
               {loading ? (
                 <SkeletonOpportunityGrid count={6} />
-              ) : result?.status === "unavailable" ? (
-                <div className="card border-dashed p-6 text-center bg-white sm:p-10">
-                  <Icon name="calendar" className="mx-auto h-8 w-8 text-ink-400" />
-                  <p className="mt-3 text-base font-bold text-ink-900">
-                    College events are temporarily unavailable
-                  </p>
-                  <p className="mx-auto mt-1 max-w-xl text-sm text-ink-500">
-                    Try again later or explore competitions and hackathons.
-                  </p>
-                  <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-                    <Link href="/opportunities/competitions" className="btn-outline-blue text-[13px]">
-                      Open competitions
-                    </Link>
-                    <Link href="/hackathons" className="btn-outline-blue text-[13px]">
-                      Hackathons
-                    </Link>
-                    <Link href="/field" className="btn-ghost text-[13px]">
-                      Campus teams &amp; FIELD
-                    </Link>
-                  </div>
-                </div>
-              ) : result?.status === "error" ? (
-                <div className="card border-dashed p-6 text-center bg-white sm:p-10">
-                  <Icon name="alert-triangle" className="mx-auto h-8 w-8 text-brand-red-ink" />
-                  <p className="mt-3 text-base font-bold text-ink-900">Events could not be loaded</p>
-                  <p className="mt-1 text-sm text-ink-500">{result.error}</p>
+              ) : result?.status !== "ok" ? (
+                <div className="event-empty" role="alert">
+                  <Icon name="alert-triangle" className="h-7 w-7" />
+                  <h2>{result?.status==="unavailable" ? "Events are temporarily unavailable" : "We couldn’t load events"}</h2>
+                  <p>Try again without clearing your search or filters.</p>
+                  <button type="button" className="btn-primary" onClick={()=>setResult(null)}>Try again</button>
                 </div>
               ) : visible.length === 0 ? (
                 <div className="event-empty">
@@ -266,9 +283,9 @@ export default function EventsPage() {
                   ) : <a href={ORGANIZER_FORM_URL} {...EXTERNAL_LINK_PROPS}>List your event <Icon name="arrow-up-right" /></a>}
                 </div>
               ) : (
-                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                  {visible.map((event) => (
-                    <EventCard key={event.id} event={event} />
+                <div className="event-grid">
+                  {visible.map((event,index) => (
+                    <EventCard key={event.id} event={event} priority={index===0} />
                   ))}
                 </div>
               )}

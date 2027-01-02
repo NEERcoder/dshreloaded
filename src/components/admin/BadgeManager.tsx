@@ -537,7 +537,7 @@ export default function BadgeManager({ onSaved }: { onSaved: (msg: string) => vo
                       setEditingId(badge.id);
                       setForm(toForm(badge));
                       setFormError(null);
-                      window.scrollTo({ top: 0, behavior: "smooth" });
+                      window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
                     }}
                   >
                     Edit

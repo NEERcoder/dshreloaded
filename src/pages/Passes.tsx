@@ -1,52 +1,142 @@
+import {beginTicketCount} from "../lib/ticketMetric";
+import {forgetDraft} from "../lib/tabDraft";
 import {useState,useEffect,useRef} from "react";
+import EventRegistrationForm from "../components/EventRegistrationForm";
 import {QRCodeSVG} from "qrcode.react";
 import {supabase} from "../lib/supabase";
 import {useAuth} from "../context/AuthContext";
 import {Link} from "../lib/router";
 import type {EventRecord} from "../lib/eventsAccess";
+import EventResponses from "../components/admin/EventResponses";
+import SectionBoundary from "../components/SectionBoundary";
 import PageShell from "../components/PageShell";
 export type Question={label:string,type:string,required:boolean};
-type Pass={token:string;event_id:string;attendee:string;used:string;summary:{title:string;org:string;logo:string;venue:string;start:string};answers:(Question&{value:string})[]};
+type Pass={token:string;event_id:string;attendee:string;used:string;summary:{title:string;org:string;logo:string;venue:string;start:string}};
 const db=supabase!;
 function Ticket({p}:{p:Pass}){
  const e=p.summary;
- return <article className="pass"><header>{e.logo&&<img src={e.logo} alt=""/>}<div><small>JAVLIN / {e.org}</small><h2>{e.title}</h2></div></header>
+ return <article className="pass" tabIndex={-1} aria-label={`Ticket for ${e.title}, ${p.attendee}`}><header>{e.logo&&<img src={e.logo} alt=""/>}<div><small>JAVLIN / {e.org}</small><h2>{e.title}</h2></div></header>
  <b>{p.attendee}</b><div>{e.start&&new Date(e.start).toLocaleString("en-IN")} · {e.venue}</div>
  {p.used?<strong>Checked in</strong>:<><QRCodeSVG value={p.token} size={210} marginSize={4}/><small>Single entry · Keep this code private</small></>}</article>
 }
 export default function Passes({event}:{event?:EventRecord}){
- const {user}=useAuth(),[list,set]=useState<Pass[]>(),[error,say]=useState(""),[busy,wait]=useState(false),[rev,reload]=useState(0);
- useEffect(()=>{let active=true;set(undefined);if(user)void db.from("event_passes").select("*").eq("holder",user.id).order("issued",{ascending:false}).then(r=>{if(active)r.error?say("Couldn’t load tickets. Refresh to retry."):set(r.data as Pass[])});return()=>{active=false}},[user?.id,rev]);
- const ticket=list?.find(p=>p.event_id===event?.id);
- const body=!user?<Link className="btn-primary" href={"/login?next="+encodeURIComponent(location.pathname+location.search)}>Sign in for tickets</Link>:!list?<p>{error||"Checking tickets…"}</p>:!event?<div className="pass-grid">{list.length?list.map(p=><Ticket key={p.token} p={p}/>):<Link href="/events">Explore free events →</Link>}</div>:ticket?<Ticket p={ticket}/>:<form className="pass-form" onSubmit={async e=>{
- e.preventDefault();if(busy)return;const form=new FormData(e.currentTarget);wait(true);say("");
- try{
- const fields=[];
- for(const [i] of (event.questions||[]).entries()){
- const f=form.get("q"+i);
- if(f instanceof File && f.size){
- if(f.size>5242880)throw Error("Files must be under 5 MB.");
- const path=user.id+"/"+event.id+"/"+crypto.randomUUID();
- const r=await db.storage.from("event-docs").upload(path,f);if(r.error)throw Error("Upload failed. Use a PDF, JPG or PNG up to 5 MB.");fields.push(path);
- }else fields.push(typeof f==="string"?f:"");
- }
- const r=await db.rpc("event_gate",{ev:event.id,person:form.get("name"),fields});
- if(r.error)throw Error(r.error.message==="Registration closed"?r.error.message:"Couldn’t confirm registration. Check My tickets before retrying.");
- reload(n=>n+1);
- }catch(e){say((e as Error).message)}finally{wait(false)}
- }}>
- <h3>Free admission</h3><label>Full name<input required name="name" autoComplete="name" maxLength={100} pattern=".*\S.*"/></label>
- {event.questions?.map((q,i)=><label key={i}>{q.label}{!q.required&&" (optional)"}<input name={"q"+i} type={q.type} required={q.required} maxLength={1500} accept=".jpg,.jpeg,.png,.pdf"/>{q.type==="file"&&"PDF, JPG or PNG · 5 MB max"}</label>)}
- <small>JAVLIN admins can review your details and uploads for event entry.</small>
- <button className="btn-primary" disabled={busy}>{busy?"Issuing…":"Get free ticket"}</button><p role="alert">{error}</p></form>;
+ const {user}=useAuth();
+ const body=user
+   ? <OwnedPasses key={user.id+":"+event?.id} holder={user.id} event={event}/>
+   : <Link className="btn-primary" href={"/login?next="+encodeURIComponent(location.pathname+location.search)}>Sign in for tickets</Link>;
  return event?body:<PageShell title="My tickets | JAVLIN" noIndex><div className="student-tools"><h1>My tickets</h1>{body}</div></PageShell>
 }
-export function Gate({events}:{events:EventRecord[]}){
- const [id,select]=useState(""),[running,start]=useState(false),[note,say]=useState(""),[list,set]=useState<Pass[]>([]),[rev,refresh]=useState(0);
- const video=useRef<HTMLVideoElement>(null);
- useEffect(()=>{let live=true;set([]);if(id)void db.from("event_passes").select("*").eq("event_id",id).then(r=>{if(live)r.error?say("Couldn’t load registrations"):set(r.data as Pass[])});return()=>{live=false}},[id,rev]);
+function readTickets(holder:string,eventId?:string){
+ const query=db.from("event_passes").select("token,event_id,attendee,used,summary").eq("holder",holder);
+ return eventId?query.eq("event_id",eventId):query.order("issued",{ascending:false});
+}
+function OwnedPasses({holder,event}:{holder:string;event?:EventRecord}){
+ const [list,set]=useState<Pass[]>(),[error,say]=useState(""),[busy,wait]=useState(false),[rev,reload]=useState(0);
+ const [checkOnly,check]=useState(false);
+ const pending=useRef(false);
+ const issued=useRef(false);
+ const count=useRef<ReturnType<typeof beginTicketCount>>();
  useEffect(()=>{
- if(!running||!id)return;
+   if (!list?.length) return;
+   for (const item of list) forgetDraft(holder,`event-${item.event_id}`);
+   if (!issued.current) return;
+   issued.current=false;
+   count.current?.();
+   count.current=undefined;
+   const pass=document.querySelector<HTMLElement>(".event-focus .pass");
+   pass?.focus({preventScroll:true});
+   pass?.scrollIntoView({block:"center",behavior:"instant"});
+ },[list,holder]);
+ const uploads=useRef(new WeakMap<File,string>());
+ const active=useRef(false);
+ useEffect(()=>{
+   active.current=true;
+   return ()=>{active.current=false};
+ },[]);
+ useEffect(()=>{
+   const controller=new AbortController();
+   void readTickets(holder,event?.id).abortSignal(controller.signal).then(({error,data})=>{
+     if(controller.signal.aborted)return;
+     if(error)say("Couldn’t load tickets.");
+     else set(data as Pass[]);
+   });
+   return ()=>controller.abort();
+ },[holder,event?.id,rev]);
+ if(!list)return error?<p role="alert">{error} <button type="button" onClick={()=>{say("");reload(n=>n+1)}}>Retry</button></p>:<p role="status">Checking tickets…</p>;
+ if(!event)return <div className="pass-grid">{list.length?list.map(p=><Ticket key={p.token} p={p}/>):<Link href="/events">Explore free events →</Link>}</div>;
+ const ticket=list.find(p=>p.event_id===event.id);
+ if(ticket)return <Ticket p={ticket}/>;
+ return <EventRegistrationForm owner={holder} eventId={event.id} organizer={event.organizer} questions={event.questions??[]} busy={busy} checking={checkOnly}
+   error={error} clearError={()=>say("")} register={async form=>{
+   if(pending.current)return;
+   pending.current=true;
+   wait(true);
+   say("");
+   let confirming=checkOnly;
+   try{
+     if(!checkOnly){
+       count.current=beginTicketCount();
+       const values=(event.questions||[]).map((_,i)=>form.get("q"+i));
+       for(const value of values){
+         if(value instanceof File && value.size>5242880){
+           say("Each file must be 5 MB or smaller.");
+           return;
+         }
+       }
+       const fields:string[]=[];
+       for(const value of values){
+         if(!active.current)return;
+         if(value instanceof File && value.size){
+           let path=uploads.current.get(value);
+           if(!path){
+             path=holder+"/"+event.id+"/"+crypto.randomUUID();
+             const result=await db.storage.from("event-docs").upload(path,value,{cacheControl:"0"});
+             if(result.error){
+               say("Upload failed. Check your connection and try again. Your answers are still here.");
+               return;
+             }
+             uploads.current.set(value,path);
+           }
+           fields.push(path);
+         }else fields.push(typeof value==="string"?value:"");
+       }
+       if(!active.current)return;
+       confirming=true;
+       const result=await db.rpc("event_gate",{ev:event.id,person:form.get("name"),fields})
+         .abortSignal(AbortSignal.timeout?.(20000) ?? new AbortController().signal);
+       if(result.error && result.status>=400 && result.status<500 && result.status!==408){
+         say(result.error.message==="Registration closed" ? "Registration closed."
+           : "Couldn’t register. Check your answers and try again.");
+         return;
+       }
+     }
+     // The write may have succeeded even if its response never arrived.
+     // Only read back the existing ticket. Never automatically replay a submission.
+     if(!active.current)return;
+     const result=await readTickets(holder,event.id)
+       .abortSignal(AbortSignal.timeout?.(15000) ?? new AbortController().signal);
+     if(result.error)throw Error();
+     check(false);
+     if(result.data.some(item=>item.event_id===event.id && item.token)){issued.current=true;set(result.data as Pass[]);}
+     else say("No ticket found yet. Your answers are still here. Try again.");
+   }catch{
+     check(confirming);
+     say(confirming ? "We couldn’t confirm your ticket. Check again when you’re online."
+       : "Couldn’t upload your file. Check your connection and try again.");
+   }finally{
+     pending.current=false;
+     wait(false);
+   }
+ }}/>;
+}
+export function Gate({events}:{events:EventRecord[]}){
+ const [id,select]=useState(""),[running,start]=useState(false),[note,say]=useState(""),[rev,refresh]=useState(0);
+ const video=useRef<HTMLVideoElement>(null);
+ const status=events.find(event=>event.id===id)?.status;
+ const canScan=status==="published"||status==="closed";
+ useEffect(()=>{if(!canScan){start(false);say("")}},[canScan]);
+ useEffect(()=>{
+ if(!running||!id||!canScan)return;
  let live=true,stream:MediaStream|undefined,timer=0;
  const stop=()=>stream?.getTracks().forEach(t=>t.stop());
  async function scan(){
@@ -73,10 +163,12 @@ export function Gate({events}:{events:EventRecord[]}){
  }catch{if(live){say("Camera unavailable. Allow camera access and retry.");start(false)}}
  }
  void scan();return()=>{live=false;clearTimeout(timer);stop()}
- },[running,id]);
- return <section className="pass-form"><h3>Event check-in</h3><select aria-label="Event to scan" value={id} disabled={running} onChange={e=>{select(e.target.value);say("")}}><option value="">Choose an event</option>{events.map(e=><option key={e.id} value={e.id}>{e.title}</option>)}</select>
- {id&&<><button className="btn-primary" onClick={()=>{say("");start(!running)}}>{running?"Stop camera":"Scan one ticket"}</button>
- {running&&<video muted playsInline ref={video}/>}<strong role="status" style={{color:note.startsWith("Admit")?"green":"#ad1632"}}>{note}</strong>
- <details><summary>{list.length} registrations loaded</summary>{list.map(p=><details key={p.token}><summary>{p.attendee} · {p.used?"Checked in":"Issued"}</summary>{p.answers.map((a,i)=><p key={i}>{a.label} · {a.type==="file"&&a.value?<button onClick={async()=>{const r=await db.storage.from("event-docs").download(a.value);if(r.data){const link=document.createElement("a");link.href=URL.createObjectURL(r.data);link.download="attachment."+ (r.data.type.split("/")[1]||"bin");link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)}else say("Download failed")}}>Download file</button>:a.value}</p>)}</details>)}</details></>}
+ },[running,id,canScan]);
+ return <section className="pass-form"><h3>Event check-in</h3><select aria-label="Event to scan" value={id} disabled={running} onChange={e=>{select(e.target.value);say("")}}><option value="">Choose an event</option>{events.map(e=><option key={e.id} value={e.id}>{e.title}{e.status==="archived"?" · Archived":e.status==="draft"?" · Draft":""}</option>)}</select>
+ {id&&<>{canScan
+   ? <button className="btn-primary" onClick={()=>{say("");start(!running)}}>{running?"Stop camera":"Scan one ticket"}</button>
+   : <p>Check-in is off. You can still review existing registrations.</p>}
+ {canScan&&running&&<video muted playsInline ref={video}/>}<strong role="status" style={{color:note.startsWith("Admit")?"green":"#ad1632"}}>{note}</strong>
+ <SectionBoundary key={id} area="registration responses"><EventResponses eventId={id} revision={rev}/></SectionBoundary></>}
  </section>
 }

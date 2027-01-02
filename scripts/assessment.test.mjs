@@ -13,6 +13,7 @@ test("Assessment permissions, marking, timers, switching, appeals and release", 
  create table competition_registrations(id uuid primary key,competition_id uuid,participant_user_id uuid,status text,team_id uuid);
  create table competition_teams(id uuid,captain_user_id uuid);
  create table competition_round_entries(registration_id uuid,round_id text,status text,primary key(registration_id,round_id));
+ create table admin_users(user_id uuid, role text);
  create table profiles(user_id uuid, full_name text);
  create table internship_applications(id uuid,internship_id uuid,student_id uuid,status text);`);
     await db.exec(
@@ -210,10 +211,76 @@ test("Assessment permissions, marking, timers, switching, appeals and release", 
       rev: 0,
     });
     assert.equal(moved.questions[0].id, opp);
-    await db.exec(
-      "reset role;update jv_exam.media set expires=now()-interval '1 minute'",
-    );
+    // Apply the recovery migration over real legacy rows, twice to test reruns.
+    await db.exec("reset role");
+    const apply = name => db.exec(readFileSync("supabase/migrations/"+name+".sql","utf8"));
+    await apply("030_assessment_media_readiness");
+    await apply("031_assessment_media_allowed_json");
+    const migrate = () => apply("20261231090000_assessment_upload_recovery");
+    await migrate();
+    await migrate();
+    const video = {...media, slot:"video-1", bytes:1024};
+    const upload = (op, fields={}) => call(op,{...video,...fields},"media");
+    const file = "sample-Drive_id";
+    await as(u);
+    await assert.rejects(upload("reserve_v2"), /permission denied/);
+    await db.exec("set role anon");
+    await assert.rejects(upload("complete_v2",{file}),/permission denied/);
+    await db.exec("reset role; update jv_exam.attempt set switched=now()-interval '5 seconds' where submitted is null");
+    const token=(await db.query("select cron_key from jv_exam.runtime")).rows[0].cron_key;
+    await db.exec("set role service_role");
+    assert.equal((await call("view",media,"media")).file,"test");
+    assert.equal((await call("reserve_v2",{...media,bytes:14},"media")).done,true);
+    await assert.rejects(upload("reserve_v2",{user:student}), /session/);
+    await assert.rejects(upload("reserve_v2",{device:student}), /session/);
+    await assert.rejects(upload("reserve_v2",{slot:"video-2"}), /slot/);
+    const info=await upload("reserve_v2");
+    assert.equal(info.can_upload,true);
+    assert.equal(info.pending,null);
+    await assert.rejects(upload("bind_v2",{file,bytes:23}),/Invalid upload/);
+    assert.deepEqual(await upload("bind_v2",{file}),{bound:file});
+    assert.deepEqual(await upload("bind_v2",{file:"second-id"}),{existing:file});
+    assert.equal(await upload("complete_v2",{file:"second-id"}),false);
+    await upload("abort");
+    assert.equal(await upload("complete",{file:"legacy"}),false);
+    assert.equal((await upload("reserve_v2")).pending,file);
+    assert.equal((await upload("reserve_v2",{bytes:42})).can_upload,false);
+    await assert.rejects(upload("view"),/unavailable/);
+    await as(u);
+    await assert.rejects(call("submit",{...enter,current:opp,rev:moved.rev}),/clips/);
+    await db.exec("reset role;update jv_exam.attempt set switched=now()-interval '120 seconds' where submitted is null;set role service_role");
+    assert.equal((await upload("reserve_v2")).can_upload,false);
+    await assert.rejects(upload("complete_v2",{file,device:student}),/session/);
+    // Discard a successful reply, just as a network timeout would.
+    await upload("complete_v2",{file});
+    assert.equal(await upload("complete_v2",{file}),true);
+    assert.equal(await upload("complete_v2",{file:"wrong"}),false);
+    assert.deepEqual(await upload("reserve_v2"),{done:true});
+    assert.equal((await upload("view")).file,file);
+    // After a student has left, an admin can reconcile a verified pending ID.
+    await db.exec("reset role");
+    await db.query("insert into public.admin_users values($1,'admin')",[admin]);
+    await db.query("insert into jv_exam.media(attempt,slot,pending_id,pending_bytes,mime,expires) values($1,'photo-0','unfinished',47,'image/jpeg',now()+interval '1 day'),($1,'photo-1','expired',47,'image/jpeg',now()-interval '1 minute')",[live.attempt]);
+    await db.exec("set role service_role");
+    await assert.rejects(upload("pending_v2"),/Admins only/);
+    await assert.rejects(upload("recover_v2",{slot:"photo-0",file:"unfinished"}),/Admins only/);
+    const recover=fields=>upload("recover_v2",{user:admin,slot:"photo-0",file:"unfinished",...fields});
+    assert.deepEqual(await upload("pending_v2",{user:admin}),[{slot:"photo-0",file:"unfinished",bytes:47,mime:"image/jpeg"}]);
+    assert.equal(await recover({file:"wrong"}),false);
+    assert.equal(await recover({slot:"photo-1",file:"expired"}),false);
+    assert.equal(await recover(),true);
+    assert.equal(await recover(),true);
+    assert.deepEqual(await upload("pending_v2",{user:admin}),[]);
+    await db.exec("reset role");
+    assert.equal((await db.query("select * from jv_exam.audit where action='recover:photo-0'")).rows.length,1);
+    await db.exec("update jv_exam.media set expires=now()-interval '1 minute'; set role service_role");
     await assert.rejects(call("view", media, "media"), /unavailable/);
+    await assert.rejects(upload("complete_v2",{file}),/Missing upload/);
+    await assert.rejects(call("expired",{token:"bad"},"media"),/Invalid request/);
+    const expired=()=>call("expired",{token},"media");
+    assert.deepEqual((await expired()).map(row=>row.drive_id).sort(),[file,"test","unfinished","expired"].sort());
+    for(const row of await expired())await call("deleted",{file:row.drive_id},"media");
+    assert.deepEqual(await expired(),[]);
   } finally {
     await db.close();
   }

@@ -24,7 +24,7 @@ async function readDirectory() {
     ...people.data.filter(p=>p.isPublic).map(p=>({title:p.fullName,group:"Students",icon:"users",
       href:"/circle/"+p.userId,detail:p.collegeName,keys:[p.course,p.headline,p.instagramHandle].join(" ")})),
     ...stories.data.map(p=>({title:p.title,group:"Pulse",icon:"pulse",
-      href:"/pulse?post="+encodeURIComponent(p.id),detail:p.category.replace(/_/g," "),keys:p.summary+" "+p.content})),
+      href:"/pulse/"+encodeURIComponent(p.id),detail:p.category.replace(/_/g," "),keys:p.summary+" "+p.content})),
     ...reviews.data.filter(r=>r.collegeSlug && r.status==="approved").map(r=>({
       title:r.collegeName || "Student review",slug:r.collegeSlug ?? undefined,group:"Reviews",icon:"review",detail:r.rating+"/5 · "+r.review,
       href:"/explore/"+r.collegeSlug+"#reviews"})),

@@ -55,7 +55,7 @@ export default function HomePulsePreview() {
         </div>
       ) : (
         <div className="pulse-strip">
-          {posts.map(post => <Link key={post.id} href={"/pulse?post="+encodeURIComponent(post.id)}>
+          {posts.map(post => <Link key={post.id} href={"/pulse/"+encodeURIComponent(post.id)}>
             {post.imageUrl ? <img src={post.imageUrl} alt="" loading="lazy"/> : <Icon name="newspaper"/>}
             <span>{post.title}</span><small>{postedDate(post.publishedAt??post.createdAt)}</small>
           </Link>)}

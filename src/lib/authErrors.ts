@@ -1,16 +1,50 @@
-export function friendlyAuthError(rawMessage: string | null | undefined): string {
-  const message = (rawMessage || "").trim();
-  if (!message) return "Something went wrong. Please try again.";
-  const lower = message.toLowerCase();
+export type AuthErrorContext = "signup" | "login" | "phone" | "reset";
 
-  if (lower.includes("already registered") || lower.includes("already exists") || lower.includes("user already")) {
+function diagnostic(error: unknown) {
+  if (typeof error === "string") return error.trim().toLowerCase();
+  if (!error || typeof error !== "object") return "";
+  const {code, message} = error as {code?:unknown; message?:unknown};
+  return [code, message].filter(value => typeof value === "string").join(" ").trim().toLowerCase();
+}
+
+export function existingAccount(error: unknown): boolean {
+  return /(?:user_already_exists|email_exists|phone_exists|already (?:been )?(?:registered|exists|taken|in use)|user already)/.test(diagnostic(error));
+}
+
+export function accountStatus(error: unknown): boolean {
+  return existingAccount(error) ||
+    /(?:invalid_credentials|invalid login credentials|invalid email or password|user[ _]not[ _]found|(?:email|phone)[ _]not[ _]confirmed|user_banned|user is banned|signups not allowed for otp)/.test(diagnostic(error));
+}
+
+// Smooth short responses from the provider. A browser delay does not
+// equalize network timing or replace hosted authentication protections.
+export async function publicAuthResponse<T>(request: Promise<T>): Promise<T> {
+  const floor = new Promise<void>(resolve => setTimeout(resolve, 450));
+  try {
+    return await request;
+  } finally {
+    await floor;
+  }
+}
+
+export function friendlyAuthError(error: unknown, context?: AuthErrorContext): string {
+  const lower = diagnostic(error);
+  if (!lower) return "Something went wrong. Please try again.";
+  if (existingAccount(error) && !context) {
     return "Unable to create an account with these details. Try signing in or resetting your password.";
   }
-  if (lower.includes("invalid login credentials") || lower.includes("invalid email or password") || lower.includes("user not found")) {
-    return "Incorrect email or password. Please try again.";
+  if (accountStatus(error)) {
+    return "We couldn’t sign you in. Check your details or reset your password.";
   }
-  if (lower.includes("email not confirmed")) {
-    return "Unable to sign in. Check your email for a confirmation link or contact support.";
+  if (lower.includes("phone provider") || lower.includes("phone signups are disabled") ||
+      lower.includes("sms provider") || lower.includes("sms not configured")) {
+    return "Text verification is unavailable. Try email instead.";
+  }
+  if (lower.includes("signups not allowed") || lower.includes("signup_disabled")) {
+    return "Sign-up is unavailable. Please try again later.";
+  }
+  if (lower.includes("otp") || lower.includes("token has expired") || lower.includes("invalid token")) {
+    return "That code is invalid or has expired. Request a new one.";
   }
   if (lower.includes("password") && (lower.includes("at least") || lower.includes("should be") || lower.includes("weak") || lower.includes("short"))) {
     return "That password is too weak. Use at least 8 characters.";

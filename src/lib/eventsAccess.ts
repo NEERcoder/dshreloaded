@@ -1,3 +1,4 @@
+import { sharePublicRead } from "./publicReads";
 import { supabase, isSupabaseConfigured } from "./supabase";
 import { sanitizeExternalUrl } from "./urlSafety";
 
@@ -52,31 +53,10 @@ function describeError(err: unknown): string {
   return String(err);
 }
 
+// A network or permission error mentioning "events" does not mean the schema
+// is missing. Share in-flight reads only, so Retry always reaches the server.
 function missingTable(message: string): boolean {
-  return /events|relation .* does not exist|does not exist|incomplete|schema cache/i.test(message);
-}
-
-/** One probe per tab: a cached "no" expires on the next visit, not never. */
-const EVENTS_TABLE_KEY = "javlin.events-table.available";
-let tablePresent: boolean | null = null;
-
-function readProbe(): boolean | null {
-  try {
-    const stored = window.sessionStorage.getItem(EVENTS_TABLE_KEY);
-    if (stored === "1") return true;
-    if (stored === "0") return false;
-  } catch {
-    /* private mode: fall through to the in-memory answer */
-  }
-  return null;
-}
-
-function writeProbe(present: boolean): void {
-  try {
-    window.sessionStorage.setItem(EVENTS_TABLE_KEY, present ? "1" : "0");
-  } catch {
-    /* the in-memory answer still stands for this page */
-  }
+  return /relation .* does not exist|could not find .* in the schema cache|column .* does not exist/i.test(message);
 }
 
 const EVENT_SELECT =
@@ -109,6 +89,10 @@ function mapEvent(row: Record<string, unknown>): EventRecord {
   };
 }
 
+// The heading, ticker and preview rail can mount in the same render.
+// Share only overlapping published reads. A later visit always gets fresh data.
+const pendingFeeds = sharePublicRead((limit: number) => readPublishedEvents(limit));
+
 /**
  * Published events, soonest first.
  *
@@ -116,36 +100,36 @@ function mapEvent(row: Record<string, unknown>): EventRecord {
  * never reaches the browser at all — the same rule the published-opportunities
  * read follows.
  */
-export async function getPublishedEvents(limit = 120): Promise<EventsRead> {
+export function getPublishedEvents(limit = 120): Promise<EventsRead> {
+  return pendingFeeds.read(limit);
+}
+
+export function getPublishedEvent(id: string): Promise<EventsRead> {
+  if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id)) {
+    return Promise.resolve({ status: "ok", events: [] });
+  }
+  return readPublishedEvents(1, id);
+}
+
+async function readPublishedEvents(limit: number, id?: string): Promise<EventsRead> {
   if (!supabase || !isSupabaseConfigured) {
     return { status: "unavailable", error: "No backend is configured." };
   }
-  const probed = readProbe();
-  if (probed === false || tablePresent === false) {
-    return { status: "unavailable", error: "The events listing model is not applied on this project." };
-  }
   try {
-    const result = await supabase
-      .from(EVENTS_TABLE)
-      .select(EVENT_SELECT)
-      .eq("status", "published")
+    const query = supabase.from(EVENTS_TABLE).select(EVENT_SELECT).eq("status", "published");
+    if (id) query.eq("id", id);
+    const result = await query
       .order("starts_at", { ascending: true, nullsFirst: false })
       .limit(limit);
     if (result.error) {
       if (missingTable(result.error.message ?? "")) {
-        tablePresent = false;
-        writeProbe(false);
         return { status: "unavailable", error: describeError(result.error) };
       }
       return { status: "error", error: describeError(result.error) };
     }
-    tablePresent = true;
-    writeProbe(true);
     return { status: "ok", events: (result.data ?? []).map((row) => mapEvent(row as Record<string, unknown>)) };
   } catch (err) {
     if (missingTable(describeError(err))) {
-      tablePresent = false;
-      writeProbe(false);
       return { status: "unavailable", error: describeError(err) };
     }
     return { status: "error", error: describeError(err) };
@@ -205,14 +189,16 @@ export async function saveEvent(input: EventInput, id?: string): Promise<EventWr
   try {
     const row = toEventRow(input);
     const table = supabase.from(EVENTS_TABLE);
-    const result = await (id ? table.update(row).eq("id", id) : table.insert(row)).select("id").single();
+    const result = await (id ? table.update(row).eq("id", id).neq("status", "archived") : table.insert(row)).select("id").single();
     if (result.error) {
       if (missingTable(result.error.message ?? "")) {
         return { status: "unavailable", error: describeError(result.error) };
       }
       return { status: "error", error: describeError(result.error) };
     }
-    return { status: "ok", id: result.data ? String(result.data.id) : (id ?? null) };
+    if (!result.data) return { status: "error", error: "Event unavailable. Refresh the list before editing." };
+    pendingFeeds.clear();
+    return { status: "ok", id: String(result.data.id) };
   } catch (err) {
     return { status: "error", error: describeError(err) };
   }
@@ -220,38 +206,28 @@ export async function saveEvent(input: EventInput, id?: string): Promise<EventWr
 
 export async function setEventStatus(
   id: string,
-  status: EventRecord["status"]
+  status: EventRecord["status"],
+  expected: EventRecord["status"]
 ): Promise<EventWrite> {
   if (!supabase || !isSupabaseConfigured) {
     return { status: "unavailable", error: "No backend is configured." };
   }
   try {
-    const result = await supabase.from(EVENTS_TABLE).update({ status }).eq("id", id).select("id").maybeSingle();
+    // Only update the version the admin saw. Never delete an event row:
+    // its ticket records and form responses are attached by a cascading FK.
+    const result = await supabase.from(EVENTS_TABLE).update({ status })
+      .eq("id", id).eq("status", expected).select("id").maybeSingle();
     if (result.error) {
       if (missingTable(result.error.message ?? "")) {
         return { status: "unavailable", error: describeError(result.error) };
       }
       return { status: "error", error: describeError(result.error) };
     }
-    return { status: "ok", id: result.data ? String(result.data.id) : id };
-  } catch (err) {
-    return { status: "error", error: describeError(err) };
-  }
-}
-
-export async function deleteEvent(id: string): Promise<EventWrite> {
-  if (!supabase || !isSupabaseConfigured) {
-    return { status: "unavailable", error: "No backend is configured." };
-  }
-  try {
-    const result = await supabase.from(EVENTS_TABLE).delete().eq("id", id);
-    if (result.error) {
-      if (missingTable(result.error.message ?? "")) {
-        return { status: "unavailable", error: describeError(result.error) };
-      }
-      return { status: "error", error: describeError(result.error) };
+    if (!result.data) {
+      return { status: "error", error: "The event changed or is unavailable. Check its current status before trying again." };
     }
-    return { status: "ok", id };
+    pendingFeeds.clear();
+    return { status: "ok", id: String(result.data.id) };
   } catch (err) {
     return { status: "error", error: describeError(err) };
   }

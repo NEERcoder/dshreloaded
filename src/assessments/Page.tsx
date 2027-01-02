@@ -18,7 +18,7 @@ export default function Page({ path }: { path: string }) {
     <main id="main-content" tabIndex={-1} className="ax-root">
       <div className="ax">
         <header className="ax-row">
-          <img src="/brand/javlin-logo-transparent.png" alt="JAVLIN" />
+          <img src="/brand/javlin-nav.webp" alt="JAVLIN" />
           <a href={admin ? "/admin" : "/dashboard"}>
             {admin ? "Admin" : "Dashboard"} →
           </a>

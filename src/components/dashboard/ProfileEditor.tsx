@@ -1,3 +1,5 @@
+import {saveDraft,forgetDraft} from "../../lib/tabDraft";
+import {useLocation} from "../../lib/router";
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
 import CollegeSearch from "../CollegeSearch";
 import CollegeLogo from "../CollegeLogo";
@@ -11,6 +13,7 @@ import { suggestCourses } from "../../lib/courseSearch";
 import "./onboarding.css";
 
 type Props = {
+  owner:string;
   profile: ProfileRecord | null;
   form: DashboardFormState;
   setForm: (next: DashboardFormState) => void;
@@ -109,10 +112,27 @@ function CourseField({value, change, courses, invalid}: {
   </div>;
 }
 
-export default function ProfileEditor({profile,form,setForm,colleges,photo,
+export default function ProfileEditor({owner,profile,form,setForm,colleges,photo,
   choosePhoto,discardPhoto,photoError,saving,saveError,onSubmit,onCancel}:Props) {
   const [initialPublic,setInitialPublic] = useState(profile?.isPublic ?? true);
-  const [step,setStep] = useState(profile ? review : 0);
+  const {navigate}=useLocation();
+  const [draftError,setDraftError]=useState(false);
+  const [step,setStep] = useState(()=>{
+    if (profile) return review;
+    if (form.fullName.trim().length<2) return 0;
+    if (!colleges.some(c=>c.id===form.collegeId)) return 1;
+    if (!form.course.trim()) return 2;
+    return ["1","2","3","4"].includes(form.yearOfStudy) ? 4 : 3;
+  });
+  function exitSetup(remember:boolean) {
+    if (saving) return;
+    if (remember && !saveDraft(owner,"profile",form)) {
+      setDraftError(true);
+      return;
+    }
+    if (!remember) forgetDraft(owner,"profile");
+    navigate("/");
+  }
   const [revising,setRevising] = useState(false);
   const original = useRef(form);
   const [error,setError] = useState("");
@@ -147,8 +167,14 @@ export default function ProfileEditor({profile,form,setForm,colleges,photo,
     title.current?.closest("form")?.scrollIntoView({block:"start"});
   },[step]);
   useEffect(() => {
-    if(error || (showServerError && saveError)) document.getElementById("setup-error")?.scrollIntoView({block:"nearest"});
-  },[error,saveError,showServerError]);
+    if(saving || (!error && !(showServerError && saveError))) return;
+    const field = title.current?.closest("form")?.querySelector<HTMLElement>(
+      'input[aria-invalid="true"],textarea[aria-invalid="true"],.setup-options button'
+    );
+    const target = field ?? document.getElementById("setup-error");
+    target?.focus({preventScroll:true});
+    target?.scrollIntoView({block:"center",behavior:"instant"});
+  },[error,saveError,showServerError,saving]);
 
   function proceed(event:FormEvent) {
     event.preventDefault();
@@ -185,7 +211,7 @@ export default function ProfileEditor({profile,form,setForm,colleges,photo,
       {step===1 && <CollegeSearch id="setup-college" label="College" placeholder="Search colleges"
         colleges={colleges} value={form.collegeId} onChange={id=>update("collegeId",id)} invalid={!!error}/>}
       {step===2 && <CourseField value={form.course} courses={college?.courses ?? []} invalid={!!error} change={value=>update("course",value)} />}
-      {(step===3 || step===4) && <div className="setup-options" role="group" aria-labelledby="setup-title" data-year={step===3}>
+      {(step===3 || step===4) && <div className="setup-options" role="group" aria-labelledby="setup-title" aria-describedby={error?"setup-error":undefined} data-year={step===3}>
         {(step===3 ? ["1","2","3","4"] : GENDER_OPTIONS).map(option=>{
           const field = step===3 ? "yearOfStudy" : "gender";
           const chosen = form[field]===option;
@@ -233,7 +259,7 @@ export default function ProfileEditor({profile,form,setForm,colleges,photo,
         </Entry>
         {!profile && <VisibilityChoice isPublic={initialPublic} toggle={()=>setInitialPublic(!initialPublic)} />}
       </>}
-      {fault && <p className="setup-error" role="alert" id="setup-error">{fault}</p>}
+      {fault && <p className="setup-error" role="alert" id="setup-error" tabIndex={-1}>{fault}</p>}
       <div className="setup-actions">
         {(step>0 || revising) && <button type="button" className="setup-secondary" onClick={()=>{
           if(profile && last) onCancel();
@@ -243,6 +269,15 @@ export default function ProfileEditor({profile,form,setForm,colleges,photo,
           (profile ? "Save changes" : "Create profile") : revising ? "Review changes" :
           step===6 && !photo ? "Skip for now" : "Continue"}{!saving && !last && <span aria-hidden="true">→</span>}</button>
       </div>
+      {!profile && <details className="setup-later">
+        <summary>Finish later</summary>
+        <p>Keep only your name, college, course and year in this tab for one hour. Return to Dashboard to continue.</p>
+        <div>
+          <button type="button" onClick={()=>exitSetup(true)}>Save basics and browse</button>
+          <button type="button" onClick={()=>exitSetup(false)}>Leave without saving</button>
+        </div>
+        {draftError && <p role="alert">This browser can’t save a draft. Keep editing or leave without saving.</p>}
+      </details>}
     </fieldset>
   </form>;
 }

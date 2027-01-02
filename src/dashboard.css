@@ -4682,7 +4682,7 @@
 @media(max-width:760px){
   .dashboard-panels .dash-acc__list { grid-template-columns:repeat(3,minmax(0,1fr)); }
   .dash-add-row { flex-wrap:wrap; justify-content:center; }
-  .dashboard-panels .dash-add-row .dash-acc__head { display:flex; flex-direction:column; flex-basis:100%; gap:2px; padding:4px 1px; min-height:40px; }
+  .dashboard-panels .dash-add-row .dash-acc__head { display:flex; flex-direction:column; flex-basis:100%; gap:2px; padding:4px 1px; min-height:44px; }
   .dashboard-panels .dash-acc__label { font-size:clamp(10px,2.8vw,13px); }
   .dashboard-panels .dash-add-row .dash-acc__chevron { position:absolute; right:10%; bottom:5px; }
   .dashboard-panels .dash-add-row .dash-acc__head { position:relative; }
@@ -4696,3 +4696,18 @@
 }
 .dashboard-panels .dv-card--comps a.dash-pill::before { flex:none; }
 .dashboard-panels .dv-card--comps a.dash-pill:hover { text-decoration:underline; }
+
+/* Keep the footer below the viewport throughout auth and profile reads. */
+.dash .dash-boot {min-height:calc(100svh - 64px);align-items:flex-start}
+.dashboard-placeholder{width:100%;display:grid;gap:16px;grid-template-columns:1fr 1fr}
+.dashboard-placeholder>div{height:160px;background:#fff;border-radius:16px}
+.dashboard-placeholder .dashboard-placeholder__heading{height:40px;background:transparent}
+.dashboard-placeholder .dashboard-placeholder__profile{grid-column:1/-1;height:158px;padding:18px}
+.dashboard-placeholder__profile i,.trend-placeholder__copy i{display:block;height:13px;margin-bottom:10px;background:#e9eff6;border-radius:6px}
+.dashboard-placeholder__profile i:first-child{height:42px;width:42px;border-radius:50%}
+.dashboard-placeholder__profile i:nth-child(2){width:40%}
+.dashboard-placeholder .dashboard-placeholder__tools{grid-column:1/-1;height:44px}
+@media(max-width:767px){
+  .dashboard-placeholder{grid-template-columns:1fr}
+  .dashboard-placeholder .dashboard-placeholder__profile{height:236px}
+}
