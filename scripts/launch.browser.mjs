@@ -238,6 +238,14 @@ async function authForm(page, reply) {
     if(pass) fill(pass,"example-only");
     email.form.requestSubmit();
   })()`);
+  if(page==="signup") {
+    await until('document.activeElement.id==="signup-adult" && document.querySelector("#signup-adult-error")');
+    assert.equal(await evaluate('window.reads.some(([k])=>k==="signup")'),false);
+    assert.equal(await evaluate('document.querySelector("#signup-adult").checked'),false);
+    await evaluate('document.querySelector("#signup-adult").click()');
+    await until('!document.querySelector("#signup-adult-error")');
+    await evaluate('document.querySelector("#signup-email").form.requestSubmit()');
+  }
 }
 
 // Check rendered solid colours (including nested panels) instead of class names.
@@ -759,6 +767,26 @@ try {
     await until('document.body.innerText.includes("Check your email") && !document.querySelector("#signup-email")');
   }
   console.log("PASS matching sign-in, recovery and pending signup screens");
+  await cmd("Emulation.setDeviceMetricsOverride",{width:320,height:710,deviceScaleFactor:1,mobile:true});
+  await visit("/signup");
+  await until('document.querySelector("#signup-adult")');
+  await evaluate('document.querySelector(".auth-method button:last-child").click()');
+  await until('document.querySelector("#signup-account-phone")');
+  await evaluate(`(()=>{
+    for(const [id,v] of [["signup-account-phone","9000000001"],["signup-password","example-only"]]){
+      const el=document.getElementById(id);
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(el,v);
+      el.dispatchEvent(new Event("input",{bubbles:true}));
+    }
+    document.querySelector("#signup-adult").form.requestSubmit();
+  })()`);
+  await until('document.activeElement.id==="signup-adult" && document.querySelector("#signup-adult-error")');
+  assert.equal(await evaluate('window.reads.some(([k])=>k==="signup")'),false);
+  assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'));
+  await evaluate('document.querySelector("#signup-adult").click()');
+  await evaluate('document.querySelector("#signup-adult").form.requestSubmit()');
+  await until('window.reads.some(([k])=>k==="signup")');
+  console.log("PASS age confirmation before phone or email signup, including keyboard error focus");
 } finally {
   const closed=new Promise(resolve=>browser.once("close",resolve));
   browser.kill();

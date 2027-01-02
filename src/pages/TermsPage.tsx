@@ -100,7 +100,7 @@ export default function TermsPage() {
                 secure. You are responsible for activity carried out through your account.
               </p>
               <p>
-                Minimum-age and eligibility rules: <Ph>[VERIFY ELIGIBILITY / AGE REQUIREMENTS]</Ph>.
+                You must be at least 18 years old to create or use a JAVLIN account.
                 Where an individual opportunity sets its own eligibility, that opportunity&apos;s rules
                 also apply to you.
               </p>
