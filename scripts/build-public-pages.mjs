@@ -3,6 +3,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { build } from "esbuild";
 import { loadEnv } from "vite";
+import { revisionTag } from "./release-check.mjs";
 import { checkTarget } from "./pages-target.mjs";
 import { createClient } from "@supabase/supabase-js";
 
@@ -19,7 +20,12 @@ const {
   collegeJsonLd, checkedDetailPath, eventPage, storyPage, opportunityMeta, webPageJsonLd, serializeJsonLd, isHackathonListing,
 } = await import("data:text/javascript;base64," + Buffer.from(code.outputFiles[0].contents).toString("base64"));
 
-const base = await readFile("dist/index.html","utf8");
+const template = await readFile("dist/index.html","utf8");
+const revision = process.env.CF_PAGES==="1" ? process.env.CF_PAGES_COMMIT_SHA :
+  process.env.GITHUB_SHA || (env.VITE_SUPABASE_URL==="https://mock.supabase.co" ? "0".repeat(40) : undefined);
+const base = process.env.CF_PAGES==="1" || revision
+  ? template.replace(/<meta name="javlin-release"[^>]*>/g,"").replace("</head>",revisionTag(revision)+"\n</head>")
+  : template;
 const xml = '<?xml version="1.0" encoding="UTF-8"?>\n';
 const ns = ' xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"';
 const safe = value => String(value ?? "").replaceAll("&","&amp;").replaceAll("<","&lt;")
