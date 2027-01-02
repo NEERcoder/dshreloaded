@@ -1,7 +1,7 @@
 import {readFileSync} from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
-import {verifyRelease,revisionTag} from "./release-check.mjs";
+import {verifyRelease,revisionTag,captureBaseline,verifyRollback} from "./release-check.mjs";
 
 const preview="https://1234abcd.dshreloadedjj.pages.dev";
 const sha=process.env.GITHUB_SHA||"0".repeat(40);
@@ -69,4 +69,22 @@ test("No arbitrary host, route, deployment alias or invalid revision triggers a 
   assert.equal(count,0);
   await assert.rejects(verifyRelease(preview,sha,blocked),/^Error: Network failure or timeout for \/$/);
   assert.equal(count,1);
+});
+
+test("A rollback rehearsal recognises the previous assets and rejects a partially restored release",async()=>{
+  const site="https://javlin.space";
+  let state="previous";
+  const readOnly=fixture(site,(path,r)=>{
+    if(state==="previous") r.body=r.body.replace(mainTag,"");
+    else if(path==="/tickets") r.headers.set("cache-control","public");
+    else if(path.endsWith(".js")) r.body+="\n/* changed entry */";
+  });
+  const before=await captureBaseline(readOnly);
+  assert.match(before,/^[0-9a-f]{24}$/);
+  state="broken";
+  await assert.rejects(verifyRelease(site,sha,readOnly),/private caching/);
+  await assert.rejects(verifyRollback(before,readOnly),/not been restored/);
+  state="previous";
+  await verifyRollback(before,readOnly);
+  await assert.rejects(verifyRollback("",readOnly),/pre-release fingerprint/);
 });

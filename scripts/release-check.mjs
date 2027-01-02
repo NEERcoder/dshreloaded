@@ -87,7 +87,46 @@ export async function verifyRelease(origin,commit,request=fetch) {
   return {pages:publicPages.length+privatePages.length+1,assets:assets.length};
 }
 
+// The original deployment predates the revision marker. Record the assets
+// separately before a release. Check the Cloudflare deployment ID as well.
+async function baseline(request) {
+  let paths;
+  for(const path of publicPages) {
+    const {body}=await get(site,path,request);
+    check(body.includes('rel="canonical" href="'+site+path+'"') &&
+      body.includes('<main class="public-view">'),"Missing baseline content on "+path);
+    const current=entries(body);
+    paths??=current;
+    check(current.join()===paths.join(),"Baseline pages disagree");
+  }
+  const manifest=[];
+  for(const path of paths) {
+    const {body}=await get(site,path,request);
+    check(!/^\s*</.test(body),"Invalid baseline asset");
+    manifest.push([path,digest(body)]);
+  }
+  return digest(JSON.stringify(manifest));
+}
+
+export async function captureBaseline(request=fetch) {
+  return baseline(request);
+}
+
+export async function verifyRollback(expected,request=fetch) {
+  check(typeof expected==="string" && /^[a-f0-9]{24}$/.test(expected),"Use the pre-release fingerprint");
+  check(await baseline(request)===expected,"Previous application assets have not been restored");
+}
+
 async function main(args) {
+  if(args.length===1 && args[0]==="baseline") {
+    console.log("Production asset fingerprint",await captureBaseline());
+    return;
+  }
+  if(args.length===2 && args[0]==="restored") {
+    await verifyRollback(args[1]);
+    console.log("Previous application assets match. Verify the deployment ID and key flows.");
+    return;
+  }
   check(args.length===2,"Usage: node scripts/release-check.mjs <origin> <40-character-commit>");
   const result=await verifyRelease(args[0],args[1]);
   console.log("Verified",result.pages,"routes,",result.assets,"assets and the sitemap");
