@@ -49,7 +49,7 @@ export default function Footer() {
         </div>
         <div className="launch-legal">
           <span>© {new Date().getFullYear()} JAVLIN</span>
-          <Link href="/terms">Terms</Link><Link href="/privacy">Privacy</Link>
+          <Link href="/terms">Terms</Link><Link href="/privacy">Privacy &amp; analytics</Link>
           <SoundSwitch/>
           <button aria-label="Back to top" onClick={()=>window.scrollTo({top:0,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"})}>↑</button>
         </div>

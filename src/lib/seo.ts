@@ -53,7 +53,7 @@ export const PAGE_META: Record<string, PageMeta> = {
   },
   "/join": {title:"Join the JAVLIN Team | Open Roles",description:"Explore roles with the JAVLIN team and learn how to apply."},
   "/terms": {title:"Terms and Conditions | JAVLIN",description:"Read the terms for using JAVLIN, participating in opportunities and sharing student content."},
-  "/privacy": {title:"Privacy Policy | JAVLIN",description:"Read how JAVLIN handles account information, student content and assessment data."},
+  "/privacy": {title:"Privacy Policy | JAVLIN",description:"Review how JAVLIN uses profile details, messages, event registrations and assessment recordings. Manage optional analytics in this browser."},
   "/opportunities/internships": {
     title: "JAVLIN Internship Platform for Students in India",
     description: "Find student internships by field, location and work mode on JAVLIN. Compare stipends, eligibility, duration and deadlines before applying.",
