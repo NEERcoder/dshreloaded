@@ -409,6 +409,27 @@ try {
   assert.equal(await evaluate('window.testReports.length'),0);
   await evaluate('document.querySelector(".usage-choice button:first-child").click()');
   console.log("PASS optional analytics stays off before consent, isolates a public visit and exits on private routes");
+  for (const width of [320,768,1280]) {
+    await cmd("Emulation.setDeviceMetricsOverride",{width,height:800,deviceScaleFactor:1,mobile:width<600});
+    await evaluate('document.querySelector(".delete-request").open=true');
+    await until('document.querySelector(".delete-request button")?.offsetHeight>=44');
+    assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'));
+    assert.ok(await evaluate('document.querySelector(".delete-request a").offsetHeight>=44'));
+  }
+  const draft=new URL(await evaluate('document.querySelector(".delete-request a").href'));
+  assert.equal(draft.protocol,"mailto:");
+  assert.equal(draft.pathname,"hello@javlin.space");
+  assert.match(draft.searchParams.get("subject"),/deletion request/);
+  assert.match(draft.searchParams.get("body"),/delete my JAVLIN account/);
+  assert.doesNotMatch(decodeURIComponent(draft.href),/student@example|eeeeeeee|test-only|[?&](?:cc|bcc)=/i);
+  await evaluate(`Object.defineProperty(navigator,"clipboard",{value:{writeText:async text=>window.copiedRequest=text},configurable:true});
+    document.querySelector(".delete-request button").click()`);
+  await until('document.querySelector(".delete-request [role=status]").innerText.includes("Request copied")');
+  assert.equal(await evaluate("window.copiedRequest"),draft.searchParams.get("body"));
+  await evaluate('navigator.clipboard.writeText=async()=>{throw Error("Denied")};document.querySelector(".delete-request button").click()');
+  await until('document.activeElement.matches(".delete-request textarea")');
+  assert.equal(await evaluate('document.activeElement.value'),draft.searchParams.get("body").replaceAll("\r",""));
+  console.log("PASS private deletion email draft and copy fallback without sending or deleting anything");
   await visit("/events?retry-events");
   await until('document.querySelector(".event-empty[role=alert]")?.textContent.includes("temporarily unavailable")');
   await evaluate('document.querySelector("#events-search").focus()');

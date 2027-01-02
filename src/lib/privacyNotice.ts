@@ -69,7 +69,7 @@ export const privacySections=[
   {
     title:"Account deletion and your rights",
     paragraphs:[
-      "Use Dashboard to edit your profile and Settings to change visibility or request account deletion. If you cannot sign in, contact the grievance officer by email. We may need to verify your identity. Never send passwords, verification codes or private tickets.",
+      "Edit your profile in Dashboard or change visibility in Settings. To request deletion, choose Request account deletion in Settings and send the email draft. You can also write directly to the grievance officer, even if you cannot sign in. We may need to verify your identity. Never send passwords, verification codes or private tickets.",
       "We aim to complete account deletion within 30 days of your request. We may need to keep specific records for legal obligations or to verify results and certificates. We will explain any exceptions. Deletion cannot recall copies other people have already saved.",
       "You may also ask us for a copy of your data, request corrections, withdraw consent or raise a complaint. Tell us which feature is involved and what you want us to do."
     ]

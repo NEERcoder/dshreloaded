@@ -25,6 +25,14 @@ Review due items daily using restricted admin access. Use confirmed end timestam
 
 Check just before and after deadlines on test copies. Verify removal from storage and records, document failures, retry and record completion. Reapply deletions if restoring a backup. The schedule adds no automated jobs or changes to the database.
 
+## Process a deletion request
+
+1. In Settings, **Request account deletion** prepares an email or lets the person copy a template. The request reaches the operator only when sent. The website cannot confirm receipt or start an automatic countdown.
+2. Monitor hello@javlin.space. Record the receipt time, case reference, owner and 30-day target privately. Acknowledge within 48 hours. Avoid recording personal information in public tickets or logs.
+3. Confirm account ownership through a secure channel tied to the account. A sender address alone is insufficient. Never request passwords, one-time codes or private ticket codes. For phone-only accounts, agree on a secure verification route first.
+4. Review the scope, connected records and lawful exceptions, including uploaded files, pending competitions and verification records. Check retention and cascade effects on other participants. Preserve only what is needed and explain the basis and duration to the requester. Revoke access and handle data removal through authorised controls once verified.
+5. Verify the result across the account, storage, search and relevant providers. Record any exceptions and confirm completion to the requester. Aim for 30 days from the original request. Follow up on delays.
+
 ## Check the browser flow
 
 1. In a fresh browser, open Privacy. Read the seven sections and the pending review notice. Tab to the buttons, use Space to choose Decline, then reload Settings. The choice should persist. No Google Analytics requests should occur on Events.

@@ -1,0 +1,22 @@
+#root .delete-request {
+  background:#fff; color:#19395b; margin:16px 0; border:1px solid #cbd8e9;
+  border-radius:14px; padding:0 clamp(14px,3vw,20px); overflow-wrap:anywhere;
+  font-size:1rem; line-height:1.5;
+}
+#root .delete-request[open] {padding-bottom:16px}
+#root .delete-request summary {
+  cursor:pointer; padding:14px 0; font-weight:700; color:#893427; min-height:48px;
+  scroll-margin-block:90px 140px;
+}
+#root .delete-request p {font:inherit;color:inherit;margin:0 0 12px}
+#root .delete-request > div {display:flex;flex-wrap:wrap;gap:10px}
+#root .delete-request :is(button,a) {
+  display:inline-flex; flex:1 1 145px; justify-content:center; align-items:center;
+  min-height:46px; padding:9px; border:1px solid #164d93; color:#164d93;
+  font-weight:650; border-radius:10px; text-align:center; scroll-margin-block:90px 140px;
+}
+#root .delete-request a {background:#0b4da2; color:white}
+#root .delete-request :focus-visible {outline:3px solid #094ba5;outline-offset:3px}
+#root .delete-request [role=status]:empty {display:none}
+#root .delete-request [role=status] {margin:12px 0 0}
+#root .delete-request textarea {margin-top:12px;width:100%;padding:10px;border:1px solid #496a93; border-radius:8px;font:inherit}

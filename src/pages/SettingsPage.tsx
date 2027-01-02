@@ -1,3 +1,4 @@
+import DeletionRequest from "../components/DeletionRequest";
 import UsageChoice from "../components/UsageChoice";
 import SoundSwitch from "../components/SoundSwitch";
 import { useEffect, useState } from "react";
@@ -147,6 +148,7 @@ export default function SettingsPage() {
             </>
           )}
           <UsageChoice />
+          <DeletionRequest />
         </div>
       </section>
     </PageShell>
