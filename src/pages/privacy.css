@@ -32,3 +32,16 @@
 #root .privacy-review p {font-size:1rem; line-height:1.5; color:#314963; margin:0 0 12px}
 #root .privacy-review {margin-top:16px; background:#edf4ff}
 #root .privacy-review p {margin:0}
+
+#root .privacy-notice > header .privacy-status {font-weight:650;color:#fff}
+#root .privacy-retention {background:white; padding:18px; margin-top:16px; border-radius:16px}
+#root .privacy-retention h2 {font-weight:750; font-size:1.25rem; color:#102949; line-height:1.3}
+#root .privacy-retention dl {margin-block:12px}
+#root .privacy-retention dl > div {border-top:1px solid #d3dfef;padding:12px 0;display:grid;gap:4px}
+#root .privacy-retention dt {font-size:1rem;font-weight:650;line-height:1.45}
+#root .privacy-retention :is(dd,p) {color:#314963;font-size:1rem;line-height:1.5;margin:0}
+#root .privacy-retention p {padding-top:14px;border-top:1px solid #d3dfef}
+#root .privacy-notice .privacy-settings {display:inline-flex;align-items:center;min-height:44px;margin:4px 0 10px;font-weight:650}
+@media(min-width:680px) {
+  #root .privacy-retention dl > div {grid-template-columns:35% 1fr;gap:18px}
+}

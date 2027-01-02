@@ -374,13 +374,15 @@ try {
   for (const width of [320,360,768,1280]) {
     await cmd("Emulation.setDeviceMetricsOverride",{width,height:800,deviceScaleFactor:1,mobile:width<600});
     await evaluate('document.querySelectorAll(".privacy-topics details").forEach(node=>node.open=true)');
-    await until('document.querySelector(".privacy-topics")?.innerText.includes("15-day retention")');
+    await until('document.querySelector(".privacy-retention")?.innerText.includes("kept indefinitely")');
     assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true,"Privacy overflow at "+width);
     const heights=await evaluate('Array.from(document.querySelectorAll(".privacy-topics summary,.usage-choice button"),node=>node.getBoundingClientRect().height)');
     assert.equal(heights.length,9);
     assert.ok(heights.every(h=>h>=44),"Privacy target height at "+width);
-    assert.equal(await evaluate('document.querySelectorAll(".privacy-notice a[href^=mailto]").length'),2);
-    assert.equal(await evaluate('document.querySelector(".privacy-review").innerText.includes("grievance contact")'),true);
+    assert.equal(await evaluate('document.querySelector(".privacy-notice a[href^=mailto]").href'),"mailto:hello@javlin.space");
+    assert.equal(await evaluate('document.querySelectorAll(".privacy-retention dt").length'),6);
+    assert.equal(await evaluate('document.querySelector(".privacy-review").innerText.includes("Nirpendra Singh")'),true);
+    assert.equal(await evaluate('document.querySelector(".privacy-review").innerText.includes("grievance officer")'),true);
   }
   console.log("PASS privacy notice and minimum control height at 320, 360, 768 and 1280px");
   await evaluate('document.querySelector(".usage-choice button:first-child").click()');

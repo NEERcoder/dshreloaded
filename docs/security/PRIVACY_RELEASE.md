@@ -6,16 +6,24 @@ The notice is a draft for review. Keep this change on the review branch until th
 
 1. Replace the exposed Google OAuth client secret in Google Cloud. Put the replacement in the backend secret store, verify a controlled Drive upload and read with an authorised test account, and disable the old secret. Review recent access. Keep credentials and tokens out of browser builds, chat, captures and logs. See [Drive and recovery](DRIVE_AND_RECOVERY.md).
 2. Confirm backups cover the database and file contents. Rehearse restoration into a separate test environment, record the time and verify file access controls. Check the Drive archive separately.
-3. Have the operator confirm its legal name, address, grievance contact, legal grounds, rules for minors, hosting locations and transfers. Verify that hello@javlin.space is monitored. Review the draft terms and privacy notice together.
-4. Approve the schedule below before promising automatic removal. A policy duration alone does not delete a file or record. No cleanup job for these three categories was added in this change.
+3. Nirpendra Singh operates JAVLIN personally and acts as grievance officer. Use hello@javlin.space and aim to reply within 48 hours. No street address is published at present. Confirm applicable notice and address requirements, legal grounds, hosting regions, international transfers, log and backup retention with a qualified reviewer. Review the draft terms alongside the notice.
+4. Confirm the mailbox is monitored, including weekends. Signup requires an age declaration for both phone and email. It does not independently verify age or check pre-existing accounts. Investigate reports of accounts belonging to minors privately.
+5. Check that only the named recipient receives the minimum required information after consent. The browser checkboxes are not a server-side consent ledger. Do not transfer historical entries to organisers without a valid basis and evidence of permission. Do not sell data, use recordings to train AI or share details for unrelated marketing without permission.
 
-| Data | Owner's limit | Starting point still needed | Evidence to collect on a test copy |
-| --- | --- | --- | --- |
-| Event answers | 15 days | Submission, event end or another timestamp | Answers expire while any required ticket and check-in records still work. |
-| Uploaded documents | 15 days | Upload, application decision or another timestamp | Check storage objects as well as links, references and duplicates. Confirm which uploads are covered. |
-| Direct messages | 15 days | Message sent, conversation closed or another timestamp | Check both participants, previews and notifications. Clarify team chat separately. |
+## Manual retention review
 
-For each category, test just before and after expiry, failed deletion and retry. Confirm how backups and restored copies age out. Review the separate 15-day assessment media expiry by checking actual Drive cleanup, including failed deletions. Do not infer cleanup from an expired link.
+Review due items daily using restricted admin access. Use confirmed end timestamps and record the time zone. Escalate missing dates, rescheduled events and ambiguous cases to the owner. Do not publish student details in an issue, spreadsheet or log. Test the process with synthetic data before release.
+
+| Category | Rule | Owner verification |
+| --- | --- | --- |
+| Event answers and event documents | 15 days after the event ends | Check event ID and end time. Remove the correct private event-docs objects and copies through Storage, then remove matching answers and references. Verify other tickets and check-in records remain usable. |
+| Temporary team messages | 15 days after the competition ends | Confirm team and competition IDs and the actual end time. Remove only team conversations due for cleanup, including related previews and alerts. Closing a chat only limits access. |
+| Direct messages | Indefinite, no timed expiry | Exclude one-to-one messages from every timed cleanup. Review account and connection deletion consequences separately. |
+| Assessment photos, audio and video | 15 days from original reservation | Verify the existing Drive purge including pending uploads, failed deletions and retries. An expired link alone does not prove deletion. |
+| Saved résumés | Until deletion or account closure | Check stored documents, references and linked files. Review any separately submitted application copies on their own basis. |
+| Results and certificate records | While verification remains necessary | Review the continuing need and retain only the evidence required. |
+
+Check just before and after deadlines on test copies. Verify removal from storage and records, document failures, retry and record completion. Reapply deletions if restoring a backup. The schedule adds no automated jobs or changes to the database.
 
 ## Check the browser flow
 

@@ -1,7 +1,7 @@
 import PageShell from "../components/PageShell";
 import UsageChoice from "../components/UsageChoice";
 import { Link } from "../lib/router";
-import { privacySummary, privacyReview, privacySections } from "../lib/privacyNotice";
+import { privacySummary, privacyReview, privacyContact, privacySections, retentionNote, retentionSchedule } from "../lib/privacyNotice";
 import { PAGE_META } from "../lib/seo";
 import "./privacy.css";
 
@@ -17,6 +17,7 @@ export default function PrivacyPolicyPage() {
       <Link href="/" className="privacy-home"><span aria-hidden="true">←</span> Back to home</Link>
       <header>
         <h1>Privacy &amp; your choices</h1>
+        <p className="privacy-status">Draft for review</p>
         <p>{privacySummary}</p>
       </header>
       <UsageChoice onPolicy />
@@ -29,8 +30,19 @@ export default function PrivacyPolicyPage() {
           </details>
         )}
       </section>
+      <section className="privacy-retention" aria-labelledby="retention">
+        <h2 id="retention">How long we keep information</h2>
+        <dl>
+          {retentionSchedule.map(([kind,duration])=>
+            <div key={kind}><dt>{kind}</dt><dd>{duration}</dd></div>
+          )}
+        </dl>
+        <p>{retentionNote}</p>
+      </section>
       <section className="privacy-review">
-        <h2>What still needs review</h2>
+        <h2>Privacy requests and complaints</h2>
+        <Paragraph text={privacyContact} />
+        <Link href="/settings" className="privacy-settings">Open Settings</Link>
         <Paragraph text={privacyReview} />
       </section>
     </article>
