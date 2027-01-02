@@ -3,7 +3,11 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { build } from "esbuild";
 import { loadEnv } from "vite";
+import { checkTarget } from "./pages-target.mjs";
 import { createClient } from "@supabase/supabase-js";
+
+const env = loadEnv("production",process.cwd(),"VITE_");
+checkTarget(process.env,env);
 
 const code = await build({
   stdin: { contents: ["privacyNotice","seo","detailRoute","jsonLd","campusPhotos","opportunityKind"].map(name=>
@@ -16,7 +20,6 @@ const {
 } = await import("data:text/javascript;base64," + Buffer.from(code.outputFiles[0].contents).toString("base64"));
 
 const base = await readFile("dist/index.html","utf8");
-const env = loadEnv("production",process.cwd(),"VITE_");
 const xml = '<?xml version="1.0" encoding="UTF-8"?>\n';
 const ns = ' xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"';
 const safe = value => String(value ?? "").replaceAll("&","&amp;").replaceAll("<","&lt;")
