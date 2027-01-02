@@ -363,6 +363,18 @@ try {
   assert.equal(await evaluate('document.querySelectorAll("iframe[sandbox]").length'),0);
   await visit("/privacy");
   await until('document.querySelector(".usage-choice button")');
+  for (const width of [320,360,768,1280]) {
+    await cmd("Emulation.setDeviceMetricsOverride",{width,height:800,deviceScaleFactor:1,mobile:width<600});
+    await evaluate('document.querySelectorAll(".privacy-topics details").forEach(node=>node.open=true)');
+    await until('document.querySelector(".privacy-topics")?.innerText.includes("15-day retention")');
+    assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true,"Privacy overflow at "+width);
+    const heights=await evaluate('Array.from(document.querySelectorAll(".privacy-topics summary,.usage-choice button"),node=>node.getBoundingClientRect().height)');
+    assert.equal(heights.length,9);
+    assert.ok(heights.every(h=>h>=44),"Privacy target height at "+width);
+    assert.equal(await evaluate('document.querySelectorAll(".privacy-notice a[href^=mailto]").length'),2);
+    assert.equal(await evaluate('document.querySelector(".privacy-review").innerText.includes("grievance contact")'),true);
+  }
+  console.log("PASS privacy notice and minimum control height at 320, 360, 768 and 1280px");
   await evaluate('document.querySelector(".usage-choice button:first-child").click()');
   await visit("/events");
   await until('document.querySelector(".event-tile a")');

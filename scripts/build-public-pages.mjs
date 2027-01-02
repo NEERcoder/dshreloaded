@@ -6,12 +6,12 @@ import { loadEnv } from "vite";
 import { createClient } from "@supabase/supabase-js";
 
 const code = await build({
-  stdin: { contents: ["seo","detailRoute","jsonLd","campusPhotos","opportunityKind"].map(name=>
+  stdin: { contents: ["privacyNotice","seo","detailRoute","jsonLd","campusPhotos","opportunityKind"].map(name=>
     'export * from "./src/lib/'+name+'.ts";').join("\n"), resolveDir:process.cwd() },
   format:"esm",platform:"node",bundle:true,write:false,
 });
 const {
-  SITE_URL:origin, PAGE_META, canonicalUrl, publicImage, campusPhotos, collegeMeta,
+  SITE_URL:origin, PAGE_META, privacySections, privacySummary, privacyReview, canonicalUrl, publicImage, campusPhotos, collegeMeta,
   collegeJsonLd, checkedDetailPath, eventPage, storyPage, opportunityMeta, webPageJsonLd, serializeJsonLd, isHackathonListing,
 } = await import("data:text/javascript;base64," + Buffer.from(code.outputFiles[0].contents).toString("base64"));
 
@@ -184,6 +184,11 @@ async function buildPages() {
     const home=path==="/";
     const heading=home ? "Internships, competitions and college reviews for students" : catalogue[path] || meta.title.split(" | ")[0];
     let body=para(meta.description);
+    if(path==="/privacy") {
+      body=para(privacySummary)+para("Analytics stays off without JavaScript. To change your choice, enable JavaScript and open Privacy or Settings.")+
+        privacySections.map(({title,paragraphs})=>"<h2>"+safe(title)+"</h2>"+paragraphs.map(para).join("")).join("")+
+        "<h2>What still needs review</h2>"+para(privacyReview);
+    }
     const items=listings.filter(o=>{
       if(home) return true;
       if(path==="/hackathons") return isHackathonListing(o);
