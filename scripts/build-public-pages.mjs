@@ -16,7 +16,7 @@ const code = await build({
   format:"esm",platform:"node",bundle:true,write:false,
 });
 const {
-  SITE_URL:origin, PAGE_META, privacySections, privacySummary, privacyReview, canonicalUrl, publicImage, campusPhotos, collegeMeta,
+  SITE_URL:origin, PAGE_META, privacySections, privacySummary, privacyContact, privacyReview, retentionNote, retentionSchedule, canonicalUrl, publicImage, campusPhotos, collegeMeta,
   collegeJsonLd, checkedDetailPath, eventPage, storyPage, opportunityMeta, webPageJsonLd, serializeJsonLd, isHackathonListing,
 } = await import("data:text/javascript;base64," + Buffer.from(code.outputFiles[0].contents).toString("base64"));
 
@@ -196,7 +196,9 @@ async function buildPages() {
     if(path==="/privacy") {
       body=para(privacySummary)+para("Analytics stays off without JavaScript. To change your choice, enable JavaScript and open Privacy or Settings.")+
         privacySections.map(({title,paragraphs})=>"<h2>"+safe(title)+"</h2>"+paragraphs.map(para).join("")).join("")+
-        "<h2>What still needs review</h2>"+para(privacyReview);
+        "<h2>How long we keep information</h2><dl>"+
+        retentionSchedule.map(([kind,duration])=>"<dt>"+safe(kind)+"</dt><dd>"+safe(duration)+"</dd>").join("")+
+        "</dl>"+para(retentionNote)+"<h2>Privacy requests and complaints</h2>"+para(privacyContact)+para(privacyReview);
     }
     const items=listings.filter(o=>{
       if(home) return true;

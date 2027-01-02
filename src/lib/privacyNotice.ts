@@ -1,64 +1,77 @@
-// Shared by the React route and the static page. Keep unverified practices
-// explicit until the operator and legal reviewer have confirmed them.
-export const privacySummary="Draft for review. This notice explains how JAVLIN uses information when you browse, register, apply or take an assessment.";
-export const privacyReview="The operator still needs to confirm its legal name and address, the grievance contact, legal grounds, age rules outside assessments, storage locations, international transfers and the remaining retention details. Contact hello@javlin.space before sharing information if you need clarification.";
+// Shared by the React route and the static page. Keep promises distinct from
+// operational checks that require evidence from the owner.
+export const privacySummary="Nirpendra Singh operates JAVLIN for people aged 18 and over. Here’s what we collect, who can see it and how to make a privacy request.";
+export const privacyContact="Nirpendra Singh is the operator and grievance officer. Email hello@javlin.space with a privacy concern or a request to access, correct or delete your data. We aim to respond within 48 hours.";
+export const privacyReview="Draft for review. JAVLIN handles deletion requests manually. Legal review and confirmation of storage locations, international transfer safeguards and retention of logs and backups are pending.";
+
+export const retentionNote="We review and remove expired event records and team messages manually. The periods below are our retention rules. Deletion can take longer if an end date is missing or a cleanup step fails. Contact us if a record remains beyond its deadline.";
+export const retentionSchedule=[
+  ["Event answers and uploaded event documents","15 days after the event ends."],
+  ["Temporary team messages","The chat closes when the competition ends. We keep the messages for 15 more days."],
+  ["Direct messages","No automatic expiry. Direct messages are kept indefinitely. Account or connection removal and verified deletion requests can affect what remains available."],
+  ["Assessment photos, audio and video","15 days from the time the system reserves the upload, including any retries."],
+  ["Saved résumés","Until you delete the résumé or close your account. A copy already submitted with an application is a separate record."],
+  ["Competition results and certificate records","Only while needed to verify participation and results."]
+];
 
 export const privacySections=[
   {
     title:"Your account and profile",
     paragraphs:[
-      "Supabase Authentication handles sign-in with an email address or mobile number and a password. Your profile includes your name, college, course, year of study and gender. A mobile number is required to complete your profile and is stored separately. You can add a photo, headline and Instagram handle.",
-      "New profiles start public. You can choose private before finishing setup or change it later in Dashboard or Settings. Public profiles can appear in Circle, college searches and direct links. People may see your education, photo, headline, Instagram handle, badges and the skills, experience and records you make public.",
-      "Private profiles are hidden from discovery. An existing connection can still see your name. During team formation, participants may see your name, college and photo. Active teammates can see basic profile details even when your profile is private. Your phone number and gender stay off public profiles. Anyone who already has your profile photo link can still open it."
+      "You must be at least 18 to create or use a JAVLIN account. If you believe a minor has an account, contact the grievance officer so we can investigate.",
+      "Supabase Authentication handles sign-in by email or mobile number and password. To complete your profile we ask for your name, college, course, year of study, gender and a mobile number. We store the number separately. You can add a photo, headline and Instagram handle.",
+      "New profiles start public. You can choose private during setup or later in Dashboard or Settings. A public profile can appear in Circle, college searches and direct links. People may see your education, photo, headline, Instagram handle, badges and the skills, experience and records you make public.",
+      "Private profiles are hidden from discovery. An existing connection can still see your name. During team formation, participants may see your name, college and photo. Active teammates can see basic profile details. Your phone number and gender stay off public profiles. People with a direct link to your profile photo may still open it."
     ]
   },
   {
     title:"Reviews, messages and notifications",
     paragraphs:[
-      "If a college review is approved, its display name or nickname, rating and text are public. Public content can appear in search results and cached copies. Leave personal contact details out of reviews and proof links.",
-      "JAVLIN stores connection requests, messages, membership changes and read status to run your inbox. Direct chats are for accepted connections. Team messages are visible to participants in that group. Leaving the chat does not cancel your competition entry. The group closes when the competition is marked finished. Other participants may keep copies of what they saw.",
-      "Push notifications are optional and require browser permission. Firebase Cloud Messaging uses a device token to deliver alerts. A notification can appear on your lock screen. You can turn off alerts in Settings or your browser independently of analytics."
+      "Approved college reviews show your display name or nickname, rating and text publicly. Public content can appear in search results and cached copies. Leave personal contact details out of reviews and proof links.",
+      "JAVLIN stores connection requests, messages, membership changes and read status to operate your inbox. Direct chats are for accepted connections. Team messages are visible to group participants. Leaving a group keeps your competition entry intact. Participants may keep copies of what they saw.",
+      "Optional push notifications use a Firebase Cloud Messaging device token and may appear on your lock screen. You can turn them off in Settings or your browser independently of analytics."
     ]
   },
   {
     title:"Events and QR tickets",
     paragraphs:[
-      "When you get a ticket on JAVLIN, we store your attendee name, answers, any requested uploads, the ticket code and check-in status. You and authorised JAVLIN administrators can access the registration. Administrators can review responses and download files to manage entry. Keep the single-use QR code private.",
-      "The separate List your event form for organisers is hosted by Tally. Information you enter there goes to the form owner through Tally. Other external registration and application sites have their own privacy practices."
+      "To issue and check your ticket, JAVLIN stores your attendee name, answers, any requested uploads, ticket code and check-in status. You and authorised JAVLIN administrators can access the registration. Administrators can review answers and download uploads to manage entry. Keep the single-use QR code private.",
+      "Tally hosts the separate List your event form for organisers. Information entered there goes to the form owner through Tally. External registration and application sites have their own privacy practices."
     ]
   },
   {
-    title:"Competitions, certificates and applications",
+    title:"Organisers, applications and certificates",
     paragraphs:[
-      "Before a competition registration, you can review the contact details you agree to share with JAVLIN and the named organiser, including your name, email and phone number. JAVLIN stores the roster, team invitations, registration status, entries and results. Contact details stay off team cards.",
-      "Certificates are generated on demand from registration data. Anyone with the verification link can see the name, college, team, competition, organiser and issue date on it, even if the profile is private. Sharing a link with a social network gives that service access to it.",
-      "JAVLIN can store résumés you create or upload. A submitted application can include a copy of your résumé, contact details, answers and documents for review by authorised recipients. Check the recipient and the information requested before submitting."
+      "We never sell student personal information. We never share contact details for unrelated marketing without your consent. We share only the details needed for the specific event, competition or internship with its organiser, and only after you explicitly agree.",
+      "For competitions, review your name, email and phone number before consenting. JAVLIN stores team invitations, rosters, entries, status and results. Contact details stay off team cards.",
+      "For internships, your application may include contact and education details, a résumé or link, answers and documents. Check the recipient and the contents of your résumé before submitting. An external résumé host controls access to a linked file.",
+      "We generate certificates on demand. Anyone with a verification link can see the name, college, team, competition, organiser and issue date, even for a private profile. Social networks you share with may also receive these details."
     ]
   },
   {
     title:"Assessments and recordings",
     paragraphs:[
-      "Monitored assessments require you to confirm you are at least 18 and agree to the rules and monitoring before starting. They need camera and microphone permission. Your device checks face presence, movement and sound levels. Facial landmarks are discarded. Page changes and interruptions can be recorded for review. Movement alone does not decide the result.",
-      "The pre-test screen describes what will be captured. Local checks save no photos, audio or video. Where recording is enabled, webcam photos, audio samples or interview clips go to private Google Drive storage for authorised JAVLIN administrators. These files are set to expire after 15 days. The operator needs to verify that cleanup has run.",
-      "Answers, marks, consent records and incident logs are stored separately. For a result appeal, use the assessment appeal option within 48 hours. Contact us about accessibility arrangements or deletion requests."
+      "Monitored assessments require separate agreement to the rules and monitoring, plus camera and microphone permission. Your device checks face presence, movement and sound levels. It discards facial landmarks. We may log page changes and interruptions for review. Movement alone does not decide the result.",
+      "The pre-test screen explains what will be captured. Local checks save no photos, audio or video. When recording is enabled, webcam photos, audio samples or interview clips go to private Google Drive storage for authorised JAVLIN administrators. We never use assessment recordings to train AI models.",
+      "We store answers, marks, consent records and incident logs separately. Appeal a result through the assessment appeal option within 48 hours. Contact us for accessibility arrangements or deletion requests."
     ]
   },
   {
-    title:"Storage and optional analytics",
+    title:"Storage, international transfers and analytics",
     paragraphs:[
-      "Cloudflare serves JAVLIN. Supabase handles accounts, application data and file storage. These services may process technical data such as IP addresses and request logs for delivery and security. Linked services such as YouTube can receive connection information when their content loads.",
-      "Your browser keeps sign-in information, preferences and some work in progress. If you choose to save a profile draft, the same tab can restore your name, college, course and year for one hour. Event drafts can remember your name and college for one hour. They exclude other answers and uploads.",
-      "Google Analytics is off until you allow it. Your choice applies to this browser, including on shared devices. If allowed, JAVLIN sends the public section viewed and a signal when an event ticket is confirmed. It uses a temporary measurement identifier. Google can receive technical information such as your IP address and browser type.",
-      "JAVLIN does not send ticket codes, event or student IDs, names, search terms, form answers or uploads in these analytics events. You can decline here or in Settings at any time. Changing your choice stops future measurement. Previously received data may remain with Google."
+      "Cloudflare delivers JAVLIN. Supabase handles accounts, application data and files. Google Drive stores assessment media and Firebase delivers alerts. These providers may store or process information outside India. The laws of those countries may differ from Indian law. We do not promise India-only storage.",
+      "Providers may process IP addresses and technical logs for delivery and security. Embedded services such as YouTube can receive connection information when their content loads.",
+      "Your browser keeps sign-in information and preferences. If you enable drafts, this tab can remember profile details or your name and college for an event for one hour. Event drafts exclude other answers and files.",
+      "Google Analytics is off until you allow it. Your choice applies to this browser, including on a shared device. If allowed, we report public section visits and confirmed event registrations with a temporary identifier. Google may receive your IP address and browser type.",
+      "Analytics events exclude ticket codes, event and student IDs, names, search terms, answers and uploads. To withdraw consent at any time, choose Decline here or in Settings. This stops future measurement. Google may retain data received earlier."
     ]
   },
   {
-    title:"Your choices, retention and contact",
+    title:"Account deletion and your rights",
     paragraphs:[
-      "Use Dashboard to edit profile details and Settings to change visibility. To request a copy, correction, deletion or account closure, email hello@javlin.space. Describe the feature and the request. Never include a password, verification code or private ticket. We may need to verify your identity.",
-      "JAVLIN has set a 15-day retention period for event answers, uploaded documents and direct messages. The start of each period and the deletion process still need confirmation. Files and messages may remain available beyond that period until cleanup is verified.",
-      "Retention for other account information, logs and backups is still under review. Restricting a profile or deleting data from JAVLIN cannot recall copies already shared with others.",
-      "If you are under 18, do not take a monitored assessment. Where parental or guardian consent is required, wait until it is in place before using the relevant feature."
+      "Edit your profile in Dashboard or change visibility in Settings. To request deletion, choose Request account deletion in Settings and send the email draft. You can also write directly to the grievance officer, even if you cannot sign in. We may need to verify your identity. Never send passwords, verification codes or private tickets.",
+      "We aim to complete account deletion within 30 days of your request. We may need to keep specific records for legal obligations or to verify results and certificates. We will explain any exceptions. Deletion cannot recall copies other people have already saved.",
+      "You may also ask us for a copy of your data, request corrections, withdraw consent or raise a complaint. Tell us which feature is involved and what you want us to do."
     ]
   }
 ];

@@ -91,13 +91,30 @@ test("A confirmation counts once with continuous consent, never after withdrawal
   }
 });
 
-import {privacySections,privacyReview} from "../src/lib/privacyNotice.ts";
-test("Static privacy copy covers sharing and flags unconfirmed retention and operator details",()=>{
+import {privacySections,privacyContact,privacyReview,retentionSchedule} from "../src/lib/privacyNotice.ts";
+test("Static privacy and terms identify the operator, age rule and review status",()=>{
   const html=readFileSync("dist/privacy.html","utf8");
   for(const section of privacySections)assert.ok(html.includes(section.title),section.title);
-  for(const item of ["Draft for review","Google Analytics is off","15-day retention period for event answers, uploaded documents and direct messages",
-    "deletion process still need confirmation","15 days","Google Drive","Tally","QR code","hello@javlin.space","grievance contact"])
+  for(const item of ["Draft for review","Google Analytics is off","Google Drive","Tally","QR code","hello@javlin.space",
+    "Nirpendra Singh","grievance officer","48 hours","at least 18","outside India","within 30 days",
+    "never sell","unrelated marketing without your consent","explicitly agree","never use assessment recordings to train AI",
+    "withdraw consent","manually",privacyReview,privacyContact])
     assert.ok(html.includes(item),item);
-  assert.ok(html.includes(privacyReview));
-  assert.doesNotMatch(html,/\[VERIFY|does not include advertising or third-party/);
+  const terms=readFileSync("src/pages/TermsPage.tsx","utf8");
+  assert.match(terms,/Nirpendra Singh/);
+  assert.match(terms,/at least 18/);
+  assert.doesNotMatch(terms+html,/REGISTERED\/NOTICE ADDRESS|VERIFY ELIGIBILITY|LEGAL ENTITY NAME|parental or guardian/);
+});
+
+test("Event and team expiry are separate from direct messages and saved résumés",()=>{
+  const html=readFileSync("dist/privacy.html","utf8");
+  assert.equal(retentionSchedule.length,6);
+  for(const [record,rule] of retentionSchedule) assert.ok(html.includes("<dt>"+record+"</dt><dd>"+rule+"</dd>"));
+  const rules=Object.fromEntries(retentionSchedule);
+  assert.match(rules["Event answers and uploaded event documents"],/15 days after the event ends/);
+  assert.match(rules["Temporary team messages"],/competition ends.*15 more days/);
+  assert.match(rules["Direct messages"],/indefinitely/);
+  assert.doesNotMatch(rules["Direct messages"],/15 days/);
+  assert.match(rules["Saved résumés"],/delete.*close your account/);
+  assert.match(rules["Assessment photos, audio and video"],/15 days.*reserves/);
 });

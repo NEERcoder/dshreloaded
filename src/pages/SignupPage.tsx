@@ -37,6 +37,7 @@ export default function SignupPage() {
   const [email, setEmail] = useState("");
   const [dialCode, setDialCode] = useState("+91");
   const [phone, setPhone] = useState("");
+  const [adult,setAdult] = useState(false);
   const [password, setPassword] = useState("");
 
   // Phone sign-up: Supabase sends an SMS code and only opens a session once
@@ -83,6 +84,10 @@ export default function SignupPage() {
       if (!phoneResult.ok) { fields.report("signup-account-phone",phoneResult.error); return false; }
     }
     if (password.length < 8) { fields.report("signup-password","Use at least 8 characters for your password."); return false; }
+    if (!adult) {
+      fields.report("signup-adult","You must be at least 18 to create a JAVLIN account. Confirm your age to continue.");
+      return false;
+    }
     return true;
   }
 
@@ -422,17 +427,24 @@ export default function SignupPage() {
             </p>
           )}
 
+          <label className="signup-adult" htmlFor="signup-adult">
+            <input type="checkbox" id="signup-adult" required checked={adult} disabled={submitting}
+              {...fieldHelp("signup-adult",fields.forField("signup-adult"))}
+              onChange={event=>setAdult(event.currentTarget.checked)} />
+            <span>I confirm that I’m at least 18 years old.</span>
+          </label>
+          <FieldProblem id="signup-adult" problem={fields.forField("signup-adult")} />
           <button type="submit" disabled={submitting} className={`${authPrimaryButton} !mt-4`}>
             {submitting ? "Creating account…" : "Create account"}
           </button>
         </form>
 
         <p className="mt-4 text-center text-base leading-normal text-balance text-ink-600">
-          By signing up, you agree to the{" "}
+          By signing up, you accept our{" "}
           <Link href="/terms" className={authLink}>
             Terms
           </Link>{" "}
-          and{" "}
+          and acknowledge our{" "}
           <Link href="/privacy" className={authLink}>
             Privacy&nbsp;Policy
           </Link>

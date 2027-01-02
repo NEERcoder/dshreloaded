@@ -48,3 +48,12 @@
   .auth-body { padding: 16px; }
   .auth-body .auth-switch { font-size: 13px; }
 }
+
+#root .auth-body .signup-adult {
+  display:flex; min-height:44px; align-items:center; gap:10px; cursor:pointer;
+  color:#19395b; font-weight:500; font-size:1rem; line-height:1.4;
+}
+#root .auth-body .signup-adult input[type=checkbox] {
+  flex:none; margin:0; height:20px; width:20px; min-height:0; accent-color:#0b4da2;
+}
+#root .signup-adult input:focus-visible {outline:3px solid #094ba5;outline-offset:3px}

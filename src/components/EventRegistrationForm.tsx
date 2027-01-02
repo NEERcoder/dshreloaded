@@ -4,6 +4,7 @@ import {perStep, ticketFields, ticketProblem, type TicketQuestion} from "../lib/
 
 type Props = {
   owner:string;
+  organizer:string;
   eventId:string;
   questions:TicketQuestion[];
   busy:boolean;
@@ -13,7 +14,7 @@ type Props = {
   register:(answers:FormData)=>void;
 };
 
-export default function EventRegistrationForm({owner,eventId,questions,busy,checking,error,clearError,register}:Props) {
+export default function EventRegistrationForm({owner,eventId,organizer,questions,busy,checking,error,clearError,register}:Props) {
   const fields = ticketFields(questions);
   const kind = `event-${eventId}` as const;
   const [initial] = useState(()=>readDraft(owner,kind));
@@ -41,6 +42,7 @@ export default function EventRegistrationForm({owner,eventId,questions,busy,chec
   const [answers, setAnswers] = useState<string[]>([]);
   const [invalid, setInvalid] = useState<Record<string,string>>({});
   const form = useRef<HTMLFormElement>(null);
+  const permission=useRef<HTMLInputElement>(null);
   const title = useRef<HTMLHeadingElement>(null);
   const notice = useRef<HTMLParagraphElement>(null);
   const uid = useId();
@@ -101,6 +103,9 @@ export default function EventRegistrationForm({owner,eventId,questions,busy,chec
         return typeof value==="string" ? value.trim() : value?.name ?? "";
       }));
       go(step+1);
+    } else if (data.get("shareEvent")!=="yes") {
+      nextFocus.current="shareEvent";
+      setInvalid({shareEvent:"Confirm how your details will be used to get your ticket."});
     } else register(data);
   }
 
@@ -122,6 +127,7 @@ export default function EventRegistrationForm({owner,eventId,questions,busy,chec
           name={field.name} maxLength={i===0?100:1500} autoComplete={i===0?"name":undefined}
           accept={upload?".jpg,.jpeg,.png,.pdf":undefined} aria-invalid={!!invalid[field.name]}
           aria-describedby={descriptions||undefined} onChange={()=>{
+            if (permission.current) permission.current.checked=false;
             if (remember && (i===0 || field===collegeField)) rememberBasics(true);
             if (invalid[field.name]) setInvalid(before=>({...before,[field.name]:""}));
             if(error) clearError();
@@ -136,7 +142,7 @@ export default function EventRegistrationForm({owner,eventId,questions,busy,chec
           onClick={()=>go(Math.floor(i/perStep),field.name)}>Edit</button>}
       </div>)}
     </dl>}
-    {Object.values(invalid).some(Boolean) && <p role="alert">Check the highlighted answers before continuing.</p>}
+    {Object.values(invalid).some(Boolean) && !invalid.shareEvent && <p role="alert">Check the highlighted answers before continuing.</p>}
     {step===0 && <label className="draft-choice">
       <input type="checkbox" disabled={locked} checked={remember} onChange={e=>rememberBasics(e.target.checked)}/>
       <span>Remember my name{collegeField?" and college":""} in this tab for one hour.
@@ -144,7 +150,15 @@ export default function EventRegistrationForm({owner,eventId,questions,busy,chec
       </span>
     </label>}
     {draftFailed && <p role="alert">This browser can’t save a draft. You can still register here.</p>}
-    <small>JAVLIN admins can review your details and uploads for event entry.</small>
+    {(!long || reviewing) && !checking && <>
+      <label className="draft-choice event-permission">
+        <input key={organizer} ref={permission} name="shareEvent" type="checkbox" value="yes" required disabled={busy}
+          aria-invalid={!!invalid.shareEvent} aria-describedby={invalid.shareEvent?uid+"-share-error":undefined}
+          onChange={()=>{if(invalid.shareEvent)setInvalid({});}}/>
+        <span>I agree to share my name{questions.length>0 ? ", answers and any uploads" : ""} with JAVLIN{organizer.trim() ? " and "+organizer : ""} only to manage this event registration.</span>
+      </label>
+      {invalid.shareEvent && <p className="field-problem" role="alert" id={uid+"-share-error"}>{invalid.shareEvent}</p>}
+    </>}
     <div className="ticket-actions">
       <button className="btn-primary" type="submit" disabled={busy}>
         {checking ? (busy ? "Checking…" : "Check ticket") : busy ? "Issuing…" :

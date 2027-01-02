@@ -83,13 +83,9 @@ export default function TermsPage() {
               <p>
                 These Terms govern your access to and use of JAVLIN, including its website and the
                 features described below. JAVLIN is operated by{" "}
-                <Ph>[LEGAL ENTITY NAME · REQUIRED BEFORE PUBLICATION]</Ph>. Using the platform means
+                Nirpendra Singh. Using the platform means
                 you accept these Terms and our <Link href="/privacy" className="font-semibold text-brand-blue hover:underline">Privacy Policy</Link>. If you do not
                 accept them, do not use the platform.
-              </p>
-              <p>
-                The JAVLIN brand name alone does not identify the legal contracting entity; the
-                operator&apos;s legal name and notice address above are required before publication.
               </p>
             </Section>
 
@@ -100,7 +96,7 @@ export default function TermsPage() {
                 secure. You are responsible for activity carried out through your account.
               </p>
               <p>
-                Minimum-age and eligibility rules: <Ph>[VERIFY ELIGIBILITY / AGE REQUIREMENTS]</Ph>.
+                You must be at least 18 years old to create or use a JAVLIN account.
                 Where an individual opportunity sets its own eligibility, that opportunity&apos;s rules
                 also apply to you.
               </p>
@@ -213,8 +209,8 @@ export default function TermsPage() {
                 <a href="mailto:hello@javlin.space" className="font-semibold text-brand-blue hover:underline">
                   hello@javlin.space
                 </a>
-                . Operator legal name: <Ph>[LEGAL ENTITY NAME · REQUIRED BEFORE PUBLICATION]</Ph>.
-                Address for notices: <Ph>[VERIFY REGISTERED/NOTICE ADDRESS]</Ph>.
+                . Nirpendra Singh operates JAVLIN and serves as grievance officer. We aim to
+                respond to privacy requests and complaints within 48 hours.
               </p>
             </Section>
           </div>

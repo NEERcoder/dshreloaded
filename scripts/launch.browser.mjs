@@ -216,6 +216,15 @@ function fixtures(){
         category:"announcement",published_at:"2026-12-01T10:00:00Z",updated_at:"2026-12-02T10:00:00Z"});
       data=!requested?[story(3)]:requested==="eq."+id(55)?[story(55)]:[];
     }
+    if(location.pathname.startsWith("/apply/")){
+      if(table==="student_resumes") data=[{id:id(66),title:"Sample résumé",kind:"external",external_url:"https://example.test/sample",is_default:true}];
+      if(table==="get_internship_application_form")
+        data={internship:{id:id(11),title:"Test internship",organization:"Learning Lab",accepting:true},questions:[]};
+      if(table==="submit_internship_application"){
+        window.submission=JSON.parse(options.body);
+        data={result:"created",applicationId:id(22),status:"submitted",submittedAt:"2026-10-12T13:00:00Z"};
+      }
+    }
     if(table==="student_chat")data=0;
     if(table==="colleges")data=[{id:id(96),name:"College",slug:"college",location:"Delhi",categories:[]}];
     if(table==="get_own_profile")data=location.search.includes("new-user")?[]:[{id:id(97),user_id:user.id,gender:"other",course:"BA",year_of_study:2,full_name:"Example Student",is_public:true}];
@@ -238,6 +247,14 @@ async function authForm(page, reply) {
     if(pass) fill(pass,"example-only");
     email.form.requestSubmit();
   })()`);
+  if(page==="signup") {
+    await until('document.activeElement.id==="signup-adult" && document.querySelector("#signup-adult-error")');
+    assert.equal(await evaluate('window.reads.some(([k])=>k==="signup")'),false);
+    assert.equal(await evaluate('document.querySelector("#signup-adult").checked'),false);
+    await evaluate('document.querySelector("#signup-adult").click()');
+    await until('!document.querySelector("#signup-adult-error")');
+    await evaluate('document.querySelector("#signup-email").form.requestSubmit()');
+  }
 }
 
 // Check rendered solid colours (including nested panels) instead of class names.
@@ -366,13 +383,15 @@ try {
   for (const width of [320,360,768,1280]) {
     await cmd("Emulation.setDeviceMetricsOverride",{width,height:800,deviceScaleFactor:1,mobile:width<600});
     await evaluate('document.querySelectorAll(".privacy-topics details").forEach(node=>node.open=true)');
-    await until('document.querySelector(".privacy-topics")?.innerText.includes("15-day retention")');
+    await until('document.querySelector(".privacy-retention")?.innerText.includes("kept indefinitely")');
     assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth'),true,"Privacy overflow at "+width);
     const heights=await evaluate('Array.from(document.querySelectorAll(".privacy-topics summary,.usage-choice button"),node=>node.getBoundingClientRect().height)');
     assert.equal(heights.length,9);
     assert.ok(heights.every(h=>h>=44),"Privacy target height at "+width);
-    assert.equal(await evaluate('document.querySelectorAll(".privacy-notice a[href^=mailto]").length'),2);
-    assert.equal(await evaluate('document.querySelector(".privacy-review").innerText.includes("grievance contact")'),true);
+    assert.equal(await evaluate('document.querySelector(".privacy-notice a[href^=mailto]").href'),"mailto:hello@javlin.space");
+    assert.equal(await evaluate('document.querySelectorAll(".privacy-retention dt").length'),6);
+    assert.equal(await evaluate('document.querySelector(".privacy-review").innerText.includes("Nirpendra Singh")'),true);
+    assert.equal(await evaluate('document.querySelector(".privacy-review").innerText.includes("grievance officer")'),true);
   }
   console.log("PASS privacy notice and minimum control height at 320, 360, 768 and 1280px");
   await evaluate('document.querySelector(".usage-choice button:first-child").click()');
@@ -399,6 +418,27 @@ try {
   assert.equal(await evaluate('window.testReports.length'),0);
   await evaluate('document.querySelector(".usage-choice button:first-child").click()');
   console.log("PASS optional analytics stays off before consent, isolates a public visit and exits on private routes");
+  for (const width of [320,768,1280]) {
+    await cmd("Emulation.setDeviceMetricsOverride",{width,height:800,deviceScaleFactor:1,mobile:width<600});
+    await evaluate('document.querySelector(".delete-request").open=true');
+    await until('document.querySelector(".delete-request button")?.offsetHeight>=44');
+    assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'));
+    assert.ok(await evaluate('document.querySelector(".delete-request a").offsetHeight>=44'));
+  }
+  const draft=new URL(await evaluate('document.querySelector(".delete-request a").href'));
+  assert.equal(draft.protocol,"mailto:");
+  assert.equal(draft.pathname,"hello@javlin.space");
+  assert.match(draft.searchParams.get("subject"),/deletion request/);
+  assert.match(draft.searchParams.get("body"),/delete my JAVLIN account/);
+  assert.doesNotMatch(decodeURIComponent(draft.href),/student@example|eeeeeeee|test-only|[?&](?:cc|bcc)=/i);
+  await evaluate(`Object.defineProperty(navigator,"clipboard",{value:{writeText:async text=>window.copiedRequest=text},configurable:true});
+    document.querySelector(".delete-request button").click()`);
+  await until('document.querySelector(".delete-request [role=status]").innerText.includes("Request copied")');
+  assert.equal(await evaluate("window.copiedRequest"),draft.searchParams.get("body"));
+  await evaluate('navigator.clipboard.writeText=async()=>{throw Error("Denied")};document.querySelector(".delete-request button").click()');
+  await until('document.activeElement.matches(".delete-request textarea")');
+  assert.equal(await evaluate('document.activeElement.value'),draft.searchParams.get("body").replaceAll("\r",""));
+  console.log("PASS private deletion email draft and copy fallback without sending or deleting anything");
   await visit("/events?retry-events");
   await until('document.querySelector(".event-empty[role=alert]")?.textContent.includes("temporarily unavailable")');
   await evaluate('document.querySelector("#events-search").focus()');
@@ -435,6 +475,21 @@ try {
     const files=new DataTransfer();
     files.items.add(new File(["%PDF-1.7"],"attachment.pdf",{type:"application/pdf"}));
     form.elements.q2.files=files.files;
+    form.requestSubmit();
+  })()`);
+  await until('document.activeElement.name==="shareEvent" && document.activeElement.getAttribute("aria-invalid")==="true"');
+  assert.equal(await evaluate('!!(window.uploads||window.registration)'),false);
+  assert.ok(await evaluate('document.querySelector(".event-permission").textContent.includes("Student Society")'));
+  await evaluate('document.querySelector("[name=shareEvent]").click()');
+  await evaluate(`(()=>{
+    const name=document.querySelector(".pass-form [name=name]");
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(name,"Revised Student");
+    name.dispatchEvent(new Event("input",{bubbles:true}));
+  })()`);
+  assert.equal(await evaluate('document.querySelector("[name=shareEvent]").checked'),false);
+  await evaluate('document.querySelector("[name=shareEvent]").click()');
+  await evaluate(`(()=>{
+    const form=document.querySelector("form.pass-form");
     form.requestSubmit(); form.requestSubmit();
   })()`);
   await until('document.querySelector("form.pass-form button")?.textContent==="Check ticket"');
@@ -509,6 +564,7 @@ try {
   await advance();
   await until('document.querySelector(".ticket-review")?.textContent.includes("sample.pdf")');
   assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'),true);
+  await evaluate('document.querySelector("[name=shareEvent]").click()');
   await evaluate('document.querySelector(".ticket-actions [type=button]").click()');
   await until('document.querySelector("[name=q3]").offsetWidth>0');
   assert.equal(await evaluate('document.querySelector("[name=q3]").value'),"Physics");
@@ -522,6 +578,8 @@ try {
   await advance();
   await until('document.querySelector(".ticket-review")');
   assert.equal(await evaluate('!!(window.uploads||window.registration)'),false);
+  assert.equal(await evaluate('document.querySelector("[name=shareEvent]").checked'),false);
+  await evaluate('document.querySelector("[name=shareEvent]").click()');
   await advance();
   await until('document.querySelector(".ticket-entry [type=submit]")?.textContent==="Check ticket"');
   assert.equal(await evaluate('window.uploads'),1);
@@ -730,6 +788,28 @@ try {
   assert.equal(await evaluate('window.reads.filter(([t])=>t==="student_connections").length'),1);
   console.log("PASS a failed assessment widget can retry without unmounting the dashboard");
 
+  await visit("/apply/eeeeeeee-1111-4222-8333-000000000011");
+  await until('[...document.querySelectorAll("main button")].some(el=>el.textContent==="Continue"&&!el.disabled)');
+  await evaluate('[...document.querySelectorAll("main button")].find(el=>el.textContent==="Continue").click()');
+  await until('document.querySelector("#apply-submit")');
+  assert.ok(await evaluate('document.querySelector("#apply-share").labels[0].textContent.includes("Learning Lab")'));
+  await evaluate('document.querySelector("#apply-submit").click()');
+  await until('document.activeElement.id==="apply-share" && document.querySelector("#apply-share-error")');
+  assert.equal(await evaluate('window.reads.some(([t])=>t==="submit_internship_application")'),false);
+  await evaluate('document.querySelector("#apply-share").click()');
+  await until('!document.querySelector("#apply-share-error")');
+  await evaluate('[...document.querySelectorAll("main button")].find(el=>el.textContent==="Change").click()');
+  await until('document.querySelector("section[aria-label=\'Choose a resume\']")');
+  await evaluate('[...document.querySelectorAll("main button")].find(el=>el.textContent==="Continue").click()');
+  await until('document.querySelector("#apply-share")');
+  assert.equal(await evaluate('document.querySelector("#apply-share").checked'),false);
+  await evaluate('document.querySelector("#apply-share").click()');
+  await evaluate('document.querySelector("#apply-submit").click()');
+  await until('document.body.innerText.includes("Application submitted")');
+  assert.equal(await evaluate('window.submission.p_share_phone'),false);
+  assert.equal(await evaluate('window.reads.filter(([t])=>t==="submit_internship_application").length'),1);
+  console.log("PASS consent precedes event uploads and internship submissions with phone sharing off");
+
   await cmd("Network.enable");
   await cmd("Network.setCacheDisabled",{cacheDisabled:true});
   await cmd("Network.setBlockedURLs",{urls:["*/assets/EventsPage-*.js"]});
@@ -759,6 +839,26 @@ try {
     await until('document.body.innerText.includes("Check your email") && !document.querySelector("#signup-email")');
   }
   console.log("PASS matching sign-in, recovery and pending signup screens");
+  await cmd("Emulation.setDeviceMetricsOverride",{width:320,height:710,deviceScaleFactor:1,mobile:true});
+  await visit("/signup");
+  await until('document.querySelector("#signup-adult")');
+  await evaluate('document.querySelector(".auth-method button:last-child").click()');
+  await until('document.querySelector("#signup-account-phone")');
+  await evaluate(`(()=>{
+    for(const [id,v] of [["signup-account-phone","9000000001"],["signup-password","example-only"]]){
+      const el=document.getElementById(id);
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(el,v);
+      el.dispatchEvent(new Event("input",{bubbles:true}));
+    }
+    document.querySelector("#signup-adult").form.requestSubmit();
+  })()`);
+  await until('document.activeElement.id==="signup-adult" && document.querySelector("#signup-adult-error")');
+  assert.equal(await evaluate('window.reads.some(([k])=>k==="signup")'),false);
+  assert.ok(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'));
+  await evaluate('document.querySelector("#signup-adult").click()');
+  await evaluate('document.querySelector("#signup-adult").form.requestSubmit()');
+  await until('window.reads.some(([k])=>k==="signup")');
+  console.log("PASS age confirmation before phone or email signup, including keyboard error focus");
 } finally {
   const closed=new Promise(resolve=>browser.once("close",resolve));
   browser.kill();
