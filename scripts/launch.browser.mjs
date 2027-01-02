@@ -216,6 +216,15 @@ function fixtures(){
         category:"announcement",published_at:"2026-12-01T10:00:00Z",updated_at:"2026-12-02T10:00:00Z"});
       data=!requested?[story(3)]:requested==="eq."+id(55)?[story(55)]:[];
     }
+    if(location.pathname.startsWith("/apply/")){
+      if(table==="student_resumes") data=[{id:id(66),title:"Sample résumé",kind:"external",external_url:"https://example.test/sample",is_default:true}];
+      if(table==="get_internship_application_form")
+        data={internship:{id:id(11),title:"Test internship",organization:"Learning Lab",accepting:true},questions:[]};
+      if(table==="submit_internship_application"){
+        window.submission=JSON.parse(options.body);
+        data={result:"created",applicationId:id(22),status:"submitted",submittedAt:"2026-10-12T13:00:00Z"};
+      }
+    }
     if(table==="student_chat")data=0;
     if(table==="colleges")data=[{id:id(96),name:"College",slug:"college",location:"Delhi",categories:[]}];
     if(table==="get_own_profile")data=location.search.includes("new-user")?[]:[{id:id(97),user_id:user.id,gender:"other",course:"BA",year_of_study:2,full_name:"Example Student",is_public:true}];
@@ -466,6 +475,21 @@ try {
     const files=new DataTransfer();
     files.items.add(new File(["%PDF-1.7"],"attachment.pdf",{type:"application/pdf"}));
     form.elements.q2.files=files.files;
+    form.requestSubmit();
+  })()`);
+  await until('document.activeElement.name==="shareEvent" && document.activeElement.getAttribute("aria-invalid")==="true"');
+  assert.equal(await evaluate('!!(window.uploads||window.registration)'),false);
+  assert.ok(await evaluate('document.querySelector(".event-permission").textContent.includes("Student Society")'));
+  await evaluate('document.querySelector("[name=shareEvent]").click()');
+  await evaluate(`(()=>{
+    const name=document.querySelector(".pass-form [name=name]");
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,"value").set.call(name,"Revised Student");
+    name.dispatchEvent(new Event("input",{bubbles:true}));
+  })()`);
+  assert.equal(await evaluate('document.querySelector("[name=shareEvent]").checked'),false);
+  await evaluate('document.querySelector("[name=shareEvent]").click()');
+  await evaluate(`(()=>{
+    const form=document.querySelector("form.pass-form");
     form.requestSubmit(); form.requestSubmit();
   })()`);
   await until('document.querySelector("form.pass-form button")?.textContent==="Check ticket"');
@@ -540,6 +564,7 @@ try {
   await advance();
   await until('document.querySelector(".ticket-review")?.textContent.includes("sample.pdf")');
   assert.equal(await evaluate('document.documentElement.scrollWidth<=innerWidth+1'),true);
+  await evaluate('document.querySelector("[name=shareEvent]").click()');
   await evaluate('document.querySelector(".ticket-actions [type=button]").click()');
   await until('document.querySelector("[name=q3]").offsetWidth>0');
   assert.equal(await evaluate('document.querySelector("[name=q3]").value'),"Physics");
@@ -553,6 +578,8 @@ try {
   await advance();
   await until('document.querySelector(".ticket-review")');
   assert.equal(await evaluate('!!(window.uploads||window.registration)'),false);
+  assert.equal(await evaluate('document.querySelector("[name=shareEvent]").checked'),false);
+  await evaluate('document.querySelector("[name=shareEvent]").click()');
   await advance();
   await until('document.querySelector(".ticket-entry [type=submit]")?.textContent==="Check ticket"');
   assert.equal(await evaluate('window.uploads'),1);
@@ -760,6 +787,28 @@ try {
   await until('document.body.innerText.includes("Test interview")');
   assert.equal(await evaluate('window.reads.filter(([t])=>t==="student_connections").length'),1);
   console.log("PASS a failed assessment widget can retry without unmounting the dashboard");
+
+  await visit("/apply/eeeeeeee-1111-4222-8333-000000000011");
+  await until('[...document.querySelectorAll("main button")].some(el=>el.textContent==="Continue"&&!el.disabled)');
+  await evaluate('[...document.querySelectorAll("main button")].find(el=>el.textContent==="Continue").click()');
+  await until('document.querySelector("#apply-submit")');
+  assert.ok(await evaluate('document.querySelector("#apply-share").labels[0].textContent.includes("Learning Lab")'));
+  await evaluate('document.querySelector("#apply-submit").click()');
+  await until('document.activeElement.id==="apply-share" && document.querySelector("#apply-share-error")');
+  assert.equal(await evaluate('window.reads.some(([t])=>t==="submit_internship_application")'),false);
+  await evaluate('document.querySelector("#apply-share").click()');
+  await until('!document.querySelector("#apply-share-error")');
+  await evaluate('[...document.querySelectorAll("main button")].find(el=>el.textContent==="Change").click()');
+  await until('document.querySelector("section[aria-label=\'Choose a resume\']")');
+  await evaluate('[...document.querySelectorAll("main button")].find(el=>el.textContent==="Continue").click()');
+  await until('document.querySelector("#apply-share")');
+  assert.equal(await evaluate('document.querySelector("#apply-share").checked'),false);
+  await evaluate('document.querySelector("#apply-share").click()');
+  await evaluate('document.querySelector("#apply-submit").click()');
+  await until('document.body.innerText.includes("Application submitted")');
+  assert.equal(await evaluate('window.submission.p_share_phone'),false);
+  assert.equal(await evaluate('window.reads.filter(([t])=>t==="submit_internship_application").length'),1);
+  console.log("PASS consent precedes event uploads and internship submissions with phone sharing off");
 
   await cmd("Network.enable");
   await cmd("Network.setCacheDisabled",{cacheDisabled:true});

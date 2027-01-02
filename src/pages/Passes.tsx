@@ -66,7 +66,7 @@ function OwnedPasses({holder,event}:{holder:string;event?:EventRecord}){
  if(!event)return <div className="pass-grid">{list.length?list.map(p=><Ticket key={p.token} p={p}/>):<Link href="/events">Explore free events →</Link>}</div>;
  const ticket=list.find(p=>p.event_id===event.id);
  if(ticket)return <Ticket p={ticket}/>;
- return <EventRegistrationForm owner={holder} eventId={event.id} questions={event.questions??[]} busy={busy} checking={checkOnly}
+ return <EventRegistrationForm owner={holder} eventId={event.id} organizer={event.organizer} questions={event.questions??[]} busy={busy} checking={checkOnly}
    error={error} clearError={()=>say("")} register={async form=>{
    if(pending.current)return;
    pending.current=true;
